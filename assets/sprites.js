@@ -340,7 +340,7 @@ window.SPRITES = {
   }
  },
  "hero": {
-  "cell": 298,
+  "cell": 304,
   "cellH": 291,
   "cols": 10,
   "anchor": [
@@ -1008,15 +1008,15 @@ window.SPRITES = {
   "waterH": 192
  },
  "carry": {
-  "cell": 335,
-  "cellH": 267,
+  "cell": 340,
+  "cellH": 264,
   "cols": 10,
   "anchor": [
-   115.34706214840482,
-   249.35614273693153
+   122.00728288998232,
+   246.71054642933214
   ],
-  "dxPick": 92.1,
-  "dxDrop": 116.6,
+  "dxPick": 89.4,
+  "dxDrop": 114.4,
   "anims": {
    "cpick": {
     "frames": [
