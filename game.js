@@ -45,9 +45,7 @@ function heroTf(e) {
 // thời lượng từng frame (giây)
 const ANIM = {
   hero: { idle: { fps: 15, loop: 1 }, run: { fps: 17, loop: 1 }, jump: { fps: 0 }, land: { d: [.03, .03, .03, .035, .035, .04] }, block: { fps: 0 },
-    attack1: { d: [.028, .028, .028, .028, .028, .03, .026, .026, .028, .03, .04, .04, .04, .045, .045, .045, .05, .05, .05] },
-    attack2: { d: [.026, .026, .028, .024, .024, .026, .03, .04, .04, .04, .045, .045, .045, .05, .05, .05] },
-    attack3: { d: [.045, .045, .045, .045, .05, .06, .03, .03, .032, .035, .06, .06, .06, .05, .05, .05, .05, .05, .05] },
+    slashd: { d: [.03, .028, .026, .026, .026, .026, .024, .024, .026, .028, .032, .04, .04, .042, .045, .05, .05, .05, .05, .05] }, slashh: { d: [.03, .028, .026, .026, .026, .026, .024, .024, .026, .028, .032, .04, .04, .042, .045, .05, .05, .05, .05, .05] }, slashu: { d: [.03, .028, .026, .026, .026, .026, .024, .024, .026, .028, .032, .04, .04, .042, .045, .05, .05, .05, .05, .05] },
     jattack: { d: [...Array(6).fill(.018), ...Array(6).fill(.026), ...Array(6).fill(.024), ...Array(6).fill(.03), ...Array(6).fill(.032)] },
     hurt: { fps: 38 }, hurt2: { fps: 38 }, hurt3: { fps: 38 }, turnf: { fps: 50 }, turnb: { fps: 54 },
     death: { d: [...Array(24).fill(.055), ...Array(6).fill(.2)] } },
@@ -60,7 +58,7 @@ const ANIM = {
     death: { d: [...Array(19).fill(.05), .12, .12, .12, .3] } },
 };
 // độ dời gốc (px) trong sprite ở frame đầu / cuối — để nối animation không bị giật
-const ROOT = { hero: { jattack: [0, 0], attack1: [0, 0], attack2: [0, 0], attack3: [0, 0] }, samurai: { attack1: [0, 10], attack2: [14, 12], attack3: [0, 30] }, ninja: { attack: [0, 0], throw: [0, 0] } };
+const ROOT = { hero: { jattack: [0, 0] }, samurai: { attack1: [0, 10], attack2: [14, 12], attack3: [0, 30] }, ninja: { attack: [0, 0], throw: [0, 0] } };
 
 function setAnim(e, a) { if (e.anim === a) return; e.anim = a; e.frame = 0; e.ft = 0; e.done = false; }
 function adv(e, dt) {
@@ -411,11 +409,15 @@ const TYPES = {
   elite: { sheet: 'elite', hp: 7, speed: 290, reach: 130, dmg: 2, wind: 0.7, throws: true, elite: true },
   boss: { sheet: 'elite', hp: 28, speed: 300, reach: 150, dmg: 2, wind: 0.62, throws: true, elite: true, boss: true, scale: 1.22 },
 };
+// 3 kiểu chém (chọn ngẫu nhiên, không lặp đòn vừa ra) x 3 nhịp combo (nhát 3 mạnh, đánh văng)
+const SLASH = {
+  slashd: { hit: [8, 10], range: [0, 200], lunge: { 6: 240, 7: 220, 8: 120 }, chain: 12, arc: [-120, 40, 150, 30] },
+  slashh: { hit: [8, 10], range: [0, 210], lunge: { 5: 220, 6: 240, 7: 140 }, chain: 12, arc: [170, -5, 165, 34], sy: 0.34 },
+  slashu: { hit: [7, 9], range: [0, 195], lunge: { 5: 200, 6: 240, 7: 140 }, chain: 12, arc: [130, -75, 150, 30] },
+};
+const STEP = [{ dmg: 1, kb: 230 }, { dmg: 1, kb: 250 }, { dmg: 2, kb: 560, heavy: true, lungeK: 1.6, range2: 25 }];
 const PATK = {
-  attack1: { hit: [7, 9], dmg: 1, range: [0, 190], kb: 230, lunge: { 6: 240, 7: 220, 8: 120 }, chain: 10, next: 'attack2', arc: [-120, 35, 140, 28] },
-  attack2: { hit: [4, 6], dmg: 1, range: [0, 190], kb: 250, lunge: { 3: 240, 4: 220, 5: 120 }, chain: 7, next: 'attack3', arc: [-110, 40, 145, 30] },
   jattack: { hit: [13, 18], dmg: 2, range: [-10, 210], kb: 320, lunge: {}, chain: 99, next: null, arc: [-95, 85, 165, 34], air: true },
-  attack3: { hit: [7, 10], dmg: 2, range: [10, 225], kb: 560, lunge: { 6: 420, 7: 340, 8: 160 }, chain: 99, next: null, arc: [-125, 45, 170, 40], heavy: true },
 };
 const SPEED = 300, JUMPV = 900, G = 2500;
 
@@ -463,7 +465,7 @@ function fx(nm, x, sc = 1, fps = 15, vx = 0) {
   }
 }
 function text(x, y, s, c, size = 26) { parts.push({ k: 'text', x, y, vx: 0, vy: -70, l: 0, m: 0.9, s, c, size }); }
-function arc(x, y, face, def, col) { arcs.push({ x, y, face, a0: def[0], a1: def[1], r: def[2], w: def[3], l: 0, m: 0.16, col }); }
+function arc(x, y, face, def, col, sy) { arcs.push({ x, y, face, a0: def[0], a1: def[1], r: def[2], w: def[3], l: 0, m: 0.16, col, sy: sy || 1 }); }
 
 /* ============================================================ combat */
 function hitEnemy(e, dmg, dir, kb, heavy) {
@@ -538,7 +540,14 @@ function drown(e) {
   text(P.x, GROUND - 260, 'Rơi xuống sông!', '#bfe9ff', 26); P.hp -= 1;
   if (P.hp <= 0) { P.hp = 0; P.state = 'dead'; setAnim(P, 'death'); sfx('death'); slow = 0.35; slowT = 1; P.deadT = 0; }
 }
-function startAttack(name) {
+function startAttack(name, step) {
+  if (name === 'slash') {
+    const opts = Object.keys(SLASH).filter(k => k !== P.lastSlash); name = opts[Math.floor(Math.random() * opts.length)]; P.lastSlash = name;
+    const B = SLASH[name], T = STEP[step], L = {};
+    for (const k in B.lunge) L[k] = B.lunge[k] * (T.lungeK || 1);
+    P.atk = Object.assign({}, B, T, { lunge: L, step, range: [B.range[0], B.range[1] + (T.range2 || 0)], next: step < 2 ? 'slash' : null, chain: step < 2 ? B.chain : 99,
+      arc: T.heavy ? [B.arc[0], B.arc[1], B.arc[2] + 18, B.arc[3] + 8] : B.arc });
+  } else P.atk = PATK[name];
   P.state = 'attack'; setAnim(P, name); P.hitSet = new Set(); P.buf = false; P.swung = false;
 }
 function updPlayer(dt) {
@@ -551,20 +560,19 @@ function updPlayer(dt) {
   if (p.state === 'dead') { adv(p, dt); p.vx *= Math.pow(0.05, dt); phys(p, dt); p.deadT += dt; return; }
   if (p.state === 'hurt') { adv(p, dt); p.hurtT -= dt; p.vx *= Math.pow(0.02, dt); if (p.hurtT <= 0) { p.state = 'idle'; } phys(p, dt); return; }
   if (p.state === 'attack') {
-    const A = PATK[p.anim]; adv(p, dt);
+    const A = p.atk; adv(p, dt);
     if (pressed.attack) p.buf = true;
     if (A.air) {
       // treo người lúc vung kiếm, chém xong thì lao xuống nhanh
       p.gs = p.frame < 12 ? 0.45 : 1.7;
       if (onG) { p.vx = 0; if (p.frame > 19) { p.wasAir = false; p.state = 'land'; setAnim(p, 'land'); phys(p, dt); return; } }
-    } else if (onG) p.vx = p.face * (A.lunge[p.frame] || 0) * (p.frame >= 2 && p.frame <= 3 ? 1 : 0.6);
-    if (p.frame >= A.hit[0] - 1 && !p.swung) { p.swung = true; sfx(A.heavy ? 'heavy' : 'swoosh'); grassKick(p.x + p.face * 60, A.heavy ? 7 : 4, 160); arc(p.x + p.face * 40, GROUND - p.z - (A.air ? 100 : 120), p.face, A.arc, A.heavy ? '150,215,255' : '110,180,255'); }
+    } else if (onG) p.vx = p.face * (A.lunge[p.frame] || 0);
+    if (p.frame >= A.hit[0] - 1 && !p.swung) { p.swung = true; sfx(A.heavy ? 'heavy' : 'swoosh'); grassKick(p.x + p.face * 60, A.heavy ? 7 : 4, 160); arc(p.x + p.face * 40, GROUND - p.z - (A.air ? 100 : A.sy ? 135 : 120), p.face, A.arc, A.heavy ? '150,215,255' : '110,180,255', A.sy); }
     if (p.frame >= A.hit[0] && p.frame <= A.hit[1]) doPlayerHits(A);
     if (A.next && p.buf && p.frame >= A.chain && onG) {
-      p.x += p.face * (ROOT[p.tab][p.anim][1] - ROOT[p.tab][A.next][0]);
       const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0); if (mv) p.face = mv;
-      startAttack(A.next);
-    } else if (p.done) { p.x += p.face * ROOT[p.tab][p.anim][1]; p.state = 'idle'; if (onG) p.wasAir = false; setAnim(p, onG ? 'idle' : 'jump'); }
+      startAttack(A.next, A.step + 1);
+    } else if (p.done) { p.x += p.face * ((ROOT[p.tab][p.anim] || [0, 0])[1]); p.state = 'idle'; if (onG) p.wasAir = false; setAnim(p, onG ? 'idle' : 'jump'); }
     phys(p, dt); return;
   }
   const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -587,7 +595,7 @@ function updPlayer(dt) {
     if (mv || pressed.attack || pressed.jump) p.state = 'idle';
     else { adv(p, dt); if (p.done) { p.state = 'idle'; setAnim(p, 'idle'); } phys(p, dt); return; }
   }
-  if (pressed.attack) { if (mv) p.face = mv; if (onG) { startAttack('attack1'); return; } if (!p.airAtk) { p.airAtk = true; p.vz = Math.max(p.vz, 140); startAttack('jattack'); return; } }
+  if (pressed.attack) { if (mv) p.face = mv; if (onG) { startAttack('slash', 0); return; } if (!p.airAtk) { p.airAtk = true; p.vz = Math.max(p.vz, 140); startAttack('jattack'); return; } }
   if (mv) { p.face = mv; p.vx = mv * SPEED; } else p.vx = 0;
   if (pressed.jump && onG) { p.vz = JUMPV; sfx('jump'); fx('fxjump', p.x, 1, 26, p.vx); }
   phys(p, dt);
@@ -741,8 +749,8 @@ function drawArc(a) {
   for (let i = 0; i <= n; i++) {
     const t = (i / n) * sweep, ang = toRad(a.a0 + (a.a1 - a.a0) * t);
     const th = a.w * Math.sin(Math.PI * (i / n)) * (0.4 + 0.6 * (i / n));
-    pts.push([a.x - camX + Math.cos(ang) * a.r, a.y + Math.sin(ang) * a.r]);
-    inner.push([a.x - camX + Math.cos(ang) * (a.r - th), a.y + Math.sin(ang) * (a.r - th)]);
+    pts.push([a.x - camX + Math.cos(ang) * a.r, a.y + Math.sin(ang) * a.r * a.sy]);
+    inner.push([a.x - camX + Math.cos(ang) * (a.r - th), a.y + Math.sin(ang) * (a.r - th) * a.sy]);
   }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); for (let i = inner.length - 1; i >= 0; i--) ctx.lineTo(inner[i][0], inner[i][1]);
