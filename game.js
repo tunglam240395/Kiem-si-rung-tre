@@ -44,7 +44,7 @@ function heroTf(e) {
 
 // thời lượng từng frame (giây)
 const ANIM = {
-  carry: { cpick: { fps: 22 }, cidle: { fps: 8, loop: 1 }, cwalk: { fps: 11, loop: 1 }, cdrop: { fps: 21 }, t1: { fps: 16 }, t2: { fps: 16 }, t3: { fps: 18 }, t4: { fps: 16 }, t5: { fps: 16 }, t6: { fps: 18 }, t7: { fps: 18 }, t8: { fps: 15 }, t9: { fps: 17 } },
+  carry: { cpick: { fps: 22 }, cidle: { fps: 8, loop: 1 }, cwalk: { fps: 11, loop: 1 }, cdrop: { fps: 21 }, t1: { fps: 16 }, t2: { fps: 16 }, t3: { fps: 18 }, t4: { fps: 24 }, t5: { fps: 16 }, t6: { fps: 18 }, t7: { fps: 18 }, t8: { fps: 15 }, t9: { fps: 17 } },
   hero: { idle: { fps: 15, loop: 1 }, run: { fps: 17, loop: 1 }, jump: { fps: 0 }, land: { d: [.03, .03, .03, .035, .035, .04] }, block: { fps: 0 },
     slashd: { d: [.03, .028, .026, .026, .026, .026, .024, .024, .026, .028, .032, .04, .04, .042, .045, .05, .05, .05, .05, .05] }, slashh: { d: [.03, .028, .026, .026, .026, .026, .024, .024, .026, .028, .032, .04, .04, .042, .045, .05, .05, .05, .05, .05] }, slashu: { d: [.03, .028, .026, .026, .026, .026, .024, .024, .026, .028, .032, .04, .04, .042, .045, .05, .05, .05, .05, .05] },
     jattack: { d: [...Array(6).fill(.018), ...Array(6).fill(.026), ...Array(6).fill(.024), ...Array(6).fill(.03), ...Array(6).fill(.032)] },
