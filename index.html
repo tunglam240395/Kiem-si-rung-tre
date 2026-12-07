@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiếm Sĩ Rừng Tre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,700;0,900;1,700&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: trầm, điện ảnh — một bức tranh mực rừng tre lúc hoàng hôn
+   IDEA: tấm bình phong sơn mài đóng khung màn hình game
+   PICTURE: chính khung game 16:9 là bức tranh, chiếm gần trọn màn hình đầu
+   COLOUR: nền xanh mực rất sẫm, giấy dó ngà cho chữ, đỏ son cổng torii làm điểm nhấn
+   TYPE: Noto Serif 900 cho tên game, Be Vietnam Pro cho chữ thường; LAYOUT: tiêu đề nhỏ, khung game, hàng phím điều khiển */
+:root{color-scheme:dark;--bg:#0b1411;--panel:#122019;--ink:#efe6d2;--mute:#a9b3a3;--red:#d4462f;--line:rgba(239,230,210,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+body{background:radial-gradient(1200px 600px at 70% -10%,#1d3a30 0%,transparent 60%),var(--bg);min-height:100vh}
+.wrap{max-width:1320px;margin:0 auto;padding:clamp(14px,2.4vw,28px) max(3vw,12px) 40px}
+header{display:flex;align-items:baseline;gap:14px 22px;flex-wrap:wrap;margin-bottom:14px}
+h1{font:900 clamp(28px,4vw,44px)/1.05 "Noto Serif",serif;margin:0;letter-spacing:.01em;text-wrap:balance}
+h1 span{color:var(--red)}
+header p{margin:0;color:var(--mute);max-width:62ch}
+.frame{position:relative;border-radius:12px;padding:8px;background:linear-gradient(160deg,#3a1d16,#1c0f0c 40%,#2a1510);box-shadow:0 20px 60px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,210,170,.12)}
+.screen{position:relative;aspect-ratio:16/9;width:100%;border-radius:6px;overflow:hidden;background:#20352f}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.touch{position:absolute;inset:auto 0 0 0;display:none;justify-content:space-between;padding:0 3% 3%;pointer-events:none}
+.touch .grp{display:flex;gap:10px;pointer-events:auto}
+.touch button{width:clamp(48px,9vw,74px);height:clamp(48px,9vw,74px);border-radius:50%;border:1.5px solid rgba(255,240,220,.45);background:rgba(15,25,20,.45);color:#fff3e0;font:700 14px "Be Vietnam Pro",sans-serif;backdrop-filter:blur(3px);-webkit-user-select:none;user-select:none;touch-action:none}
+.touch button:active,.touch button.on{background:rgba(212,70,47,.6)}
+@media (pointer:coarse){.touch{display:flex}}
+.keys{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:16px;color:var(--mute);font-size:15px}
+.keys div{display:flex;align-items:center;gap:8px}
+kbd{display:inline-block;min-width:30px;padding:3px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--line);border-bottom-width:3px;color:var(--ink);font:600 13px "Be Vietnam Pro",sans-serif;text-align:center}
+.tips{margin-top:14px;color:var(--mute);font-size:15px;max-width:80ch}
+.tips b{color:var(--ink)}
+.note{margin-top:10px;font-size:13px;color:#7f8a7c}
+@media (max-width:600px){header{flex-direction:column;gap:4px}.keys{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Kiếm Sĩ <span>Rừng Tre</span></h1>
+    <p>Một mình băng qua rừng thiêng, vượt cầu gỗ, nhảy qua từng chiếc bè giữa dòng sông, chém bay từng toán ninja Hắc Ảnh và hạ gục thủ lĩnh của chúng trên bè chiến.</p>
+  </header>
+  <div class="frame">
+    <div class="screen">
+      <canvas id="game" width="1280" height="720" tabindex="0" aria-label="Màn hình game"></canvas>
+      <div class="touch" id="touch">
+        <div class="grp"><button data-k="left" aria-label="Sang trái">◀</button><button data-k="right" aria-label="Sang phải">▶</button></div>
+        <div class="grp"><button data-k="block">Đỡ</button><button data-k="jump">Nhảy</button><button data-k="attack">Chém</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="keys">
+    <div><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Di chuyển</div>
+    <div><kbd>W</kbd> / <kbd>Space</kbd> Nhảy</div>
+    <div><kbd>J</kbd> / <kbd>Z</kbd> Chém (bấm liên tục: combo 3 đòn)</div>
+    <div><kbd>K</kbd> / <kbd>X</kbd> Giữ để đỡ</div>
+    <div><kbd>P</kbd> Tạm dừng</div>
+    <div><kbd>M</kbd> Tắt tiếng</div>
+  </div>
+  <p class="tips"><b>Hoá giải:</b> bấm đỡ ngay trước khi đòn chém tới để làm ninja choáng. <b>Phi tiêu:</b> nhảy qua, đỡ, hoặc chém trúng để đánh bật ngược lại kẻ ném.</p>
+  <p class="note">Nhân vật được dựng 3D và tạo animation trong Blender, sau đó render thành sprite 2D cel-shading.</p>
+</div>
+<script src="assets/sprites.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
