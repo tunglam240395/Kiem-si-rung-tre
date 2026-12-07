@@ -162,6 +162,38 @@ function drawRiverFront() {   // bè và bờ (sau lớp mặt đường)
   if (!RV || camX + W < RV.pierEnd) return;
   for (const r of RV.rafts) { const sx = r.x - camX; if (sx > W || sx + r.w < 0) continue; ctx.drawImage(IMG[r.nm], Math.round(sx), Math.round(GROUND + (RV.raftDrop || 0) + bobOf(r) - r.ay), r.w, r.h); }
 }
+// nước quanh bè (như ảnh mẫu): bóng phản chiếu lăn tăn, vòng gợn toả ra, viền bọt trắng sát mép gỗ
+function drawRaftWater() {
+  if (!RV) return;
+  const wl = GROUND + RV.waterTop + 10;
+  for (const r of RV.rafts) {
+    const sx = r.x - camX; if (sx > W + 80 || sx + r.w < -80) continue;
+    const img = IMG[r.nm], yR = GROUND + (RV.raftDrop || 0) + bobOf(r) - r.ay, cx = sx + r.w / 2;
+    // bóng phản chiếu: lật quanh mặt nước, cắt dải 3px lệch theo sóng, nhạt dần
+    const ky = img.height / r.h;
+    for (let y = 0; y < 70; y += 3) {
+      const srcY = (2 * wl - (wl + y) - yR) * ky; if (srcY < 0 || srcY >= img.height) continue;
+      const dx = Math.sin(y * 0.35 - clock * 3) * (1.5 + y * 0.05);
+      ctx.globalAlpha = 0.3 * (1 - y / 70); ctx.drawImage(img, 0, srcY, img.width, 3 * ky, sx + dx, wl + y, r.w, 3);
+    }
+    ctx.globalAlpha = 1; ctx.lineCap = 'round';
+    // vòng gợn toả ra
+    for (let i = 0; i < 3; i++) {
+      const t = (clock * 0.45 + i / 3) % 1;
+      ctx.strokeStyle = `rgba(235,248,255,${0.42 * (1 - t)})`; ctx.lineWidth = 2 - t;
+      ctx.beginPath(); ctx.ellipse(cx, wl + 2, r.w / 2 + 14 + t * 90, 9 + t * 12, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    // bọt trắng sát mép gỗ: chuỗi vệt bọt nhỏ không đều, trôi nhẹ; hai đầu bè bọt dày hơn
+    ctx.fillStyle = '#fff';
+    for (let k = 0, x = -14; x < r.w + 14; k++, x += 9) {
+      const n = Math.sin(k * 12.9898) * 43758.5453, rnd = n - Math.floor(n), end = Math.max(0, 1 - Math.min(x + 14, r.w + 14 - x) / 60);
+      const a = (0.35 + 0.45 * rnd) * (0.75 + 0.25 * Math.sin(clock * 2.2 + k * 1.7)) + end * 0.25;
+      const fy = wl + 1 + Math.sin(clock * 1.8 + k * 0.9) * 1.5 + (rnd - 0.5) * 3;
+      ctx.globalAlpha = Math.min(0.9, a); ctx.beginPath(); ctx.ellipse(sx + x + Math.sin(clock + k) * 2, fy, 5 + rnd * 7 + end * 6, 1.6 + rnd * 1.4 + end * 1.5, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
 function drawWaterLip() {   // vẽ lại mặt nước của nền (mờ) phủ lên phần chìm của bè / người rơi xuống sông
   if (!RV || camX + W < RV.pierEnd || camX > RV.bank.solid) return;
   const y0 = GROUND + RV.waterTop + 10, a = Math.max(0, RV.pierEnd + 40 - camX), b = Math.min(W, RV.bank.solid - 40 - camX);
@@ -548,7 +580,7 @@ function updSwim(p, dt) {
   if (mv) p.face = mv;
   p.vx += (mv * SPEED * SWIM_K - p.vx) * Math.min(1, dt * 4);
   if (pressed.jump && p.vz === 0) {   // bật lên khỏi mặt nước: đủ cao để lên bè / bờ
-    p.vz = Math.sqrt(2 * G * (-p.z + 120)); splash(p.x, 0.7); sfx('jump');
+    p.vz = Math.sqrt(2 * G * (-p.z + 120)); if (mv) p.vx = mv * SPEED; splash(p.x, 0.7); sfx('jump');
   }
   if (p.state !== 'hurt') { setAnim(p, S[p.sheet].anims.swim ? 'swim' : 'idle'); adv(p, dt); }
   if (mv && Math.random() < dt * 2.5) parts.push({ k: 'ripple', x: p.x - mv * 40, y: GROUND + RV.waterTop + 8, l: 0, m: 0.8, r: 24 });
@@ -1041,6 +1073,7 @@ function render(dt) {
   drawEntity(P);
   carryHint();
   drawWaterLip();
+  drawRaftWater();
   drawGrass(true);
   for (const a of arcs) drawArc(a);
   for (const s of shots) shuriken(s.x - camX, GROUND - s.h, s.rot, s.own);

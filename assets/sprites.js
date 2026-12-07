@@ -793,7 +793,7 @@ window.SPRITES = {
    "solid": 14115
   },
   "end": 14856,
-  "raftDrop": 74
+  "raftDrop": 84
  },
  "carry": {
   "cell": 340,
