@@ -44,6 +44,7 @@ function heroTf(e) {
 
 // thời lượng từng frame (giây)
 const ANIM = {
+  carry: { cpick: { fps: 22 }, cidle: { fps: 8, loop: 1 }, cwalk: { fps: 11, loop: 1 }, cdrop: { fps: 21 } },
   hero: { idle: { fps: 15, loop: 1 }, run: { fps: 17, loop: 1 }, jump: { fps: 0 }, land: { d: [.03, .03, .03, .035, .035, .04] }, block: { fps: 0 },
     slashd: { d: [.03, .028, .026, .026, .026, .026, .024, .024, .026, .028, .032, .04, .04, .042, .045, .05, .05, .05, .05, .05] }, slashh: { d: [.03, .028, .026, .026, .026, .026, .024, .024, .026, .028, .032, .04, .04, .042, .045, .05, .05, .05, .05, .05] }, slashu: { d: [.03, .028, .026, .026, .026, .026, .024, .024, .026, .028, .032, .04, .04, .042, .045, .05, .05, .05, .05, .05] },
     jattack: { d: [...Array(6).fill(.018), ...Array(6).fill(.026), ...Array(6).fill(.024), ...Array(6).fill(.03), ...Array(6).fill(.032)] },
@@ -58,7 +59,7 @@ const ANIM = {
     death: { d: [...Array(19).fill(.05), .12, .12, .12, .3] } },
 };
 // độ dời gốc (px) trong sprite ở frame đầu / cuối — để nối animation không bị giật
-const ROOT = { hero: { jattack: [0, 0] }, samurai: { attack1: [0, 10], attack2: [14, 12], attack3: [0, 30] }, ninja: { attack: [0, 0], throw: [0, 0] } };
+const ROOT = { carry: {}, hero: { jattack: [0, 0] }, samurai: { attack1: [0, 10], attack2: [14, 12], attack3: [0, 30] }, ninja: { attack: [0, 0], throw: [0, 0] } };
 
 function setAnim(e, a) { if (e.anim === a) return; e.anim = a; e.frame = 0; e.ft = 0; e.done = false; }
 function adv(e, dt) {
@@ -501,6 +502,7 @@ function doPlayerHits(A) {
 }
 function damagePlayer(dmg, src, proj) {
   if (P.inv > 0 || P.state === 'dead') return false;
+  if (P.carryE) releaseCarry();
   const facing = (src.x - P.x) * P.face > 0;
   if (P.state === 'block' && facing) {
     const bx = P.x + P.face * 55, by = GROUND - P.z - 150;
@@ -535,10 +537,50 @@ function drown(e) {
   if (e === P && P.state === 'dead') { P.fade = 0; return; }
   if (e !== P) { e.hp = 0; e.state = 'dead'; e.fade = 1.5; score += 100; text(e.x, GROUND - 60, 'Rơi sông! +100', '#bfe9ff', 22); return; }
   // đưa Nam lên lại chỗ đứng chắc chắn gần nhất, mất 1 máu
+  if (P.carryE) releaseCarry();
   let x = P.safeX || P.x; const r = raftAt(x); if (r) x = clamp(x, r.x + 180, r.x + r.w - 180);
   P.x = x; P.state = 'idle'; setAnim(P, 'idle'); P.inv = 1.4; P.flash = 1; redFlash = 1; sfx('hurt');
   text(P.x, GROUND - 260, 'Rơi xuống sông!', '#bfe9ff', 26); P.hp -= 1;
   if (P.hp <= 0) { P.hp = 0; P.state = 'dead'; setAnim(P, 'death'); sfx('death'); slow = 0.35; slowT = 1; P.deadT = 0; }
+}
+/* ---- bê xác: chỉ xác ninja đen (ảnh bê vẽ ninja đen) */
+const CARRY_DX = 70, CARRY_SPEED = 130;
+function corpseNear() {
+  if (P.z > 0 || P.wet || !(P.state === 'idle' || P.state === 'run' || P.state === 'land')) return null;
+  let best = null, bd = 150;
+  for (const e of enemies) {
+    if (e.state !== 'dead' || e.fade || e.wet || e.carried || e.elite || e.boss || e.sheet !== 'ninja' || e.deadT < 0.8 || !solidAt(e.x)) continue;
+    const d = Math.abs(e.x - P.x); if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+function setCarrySheet(on) { P.tab = P.sheet = on ? 'carry' : 'hero'; }
+function pickCorpse(e) {
+  P.carryE = e; e.carried = true; P.face = e.face; P.x = e.x - e.face * CARRY_DX; P.vx = 0;
+  setCarrySheet(true); P.state = 'cpick'; setAnim(P, 'cpick'); sfx('swoosh');
+}
+function releaseCarry() {
+  const e = P.carryE; if (!e) return;
+  e.carried = false; e.face = P.face; e.x = P.x + P.face * CARRY_DX; e.z = 0; e.vx = 0; e.vz = 0; e.deadT = Math.max(e.deadT, 1);
+  if (e.frame !== undefined) e.frame = S[e.sheet].anims.death.count - 1;
+  P.carryE = null; setCarrySheet(false); P.anim = ''; setAnim(P, 'idle'); P.state = 'idle';
+  grassKick(e.x, 5, 120); dust(e.x - 40, 4); dust(e.x + 40, 4);
+}
+function updCarry(p, dt, onG) {
+  const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  if (p.state === 'cpick') { p.vx = 0; adv(p, dt); if (p.done) { p.state = 'carry'; setAnim(p, 'cidle'); } }
+  else if (p.state === 'carry') {
+    if (pressed.carry) { p.state = 'cdrop'; p.vx = 0; setAnim(p, 'cdrop'); sfx('swoosh'); }
+    else {
+      if (mv) p.face = mv;
+      p.vx = mv && solidAt(p.x + mv * 60) ? mv * CARRY_SPEED : 0;
+      setAnim(p, p.vx ? 'cwalk' : 'cidle'); adv(p, dt);
+    }
+  } else if (p.state === 'cdrop') {
+    p.vx = 0; adv(p, dt);
+    if (p.done || (p.frame >= 16 && (pressed.attack || pressed.jump || mv))) { const atk = pressed.attack; releaseCarry(); if (atk) startAttack('slash', 0); }
+  }
+  phys(p, dt);
 }
 function startAttack(name, step) {
   if (name === 'slash') {
@@ -554,11 +596,13 @@ function updPlayer(dt) {
   const p = P, onG = p.z <= 0;
   p.gs = 1; if (onG && p.state !== 'attack') p.airAtk = false;
   if (onG && !p.wet && solidAt(p.x - 50) && solidAt(p.x + 50)) p.safeX = p.x;
-  if (p.wet) { if (p.anim !== "hurt") setAnim(p, "hurt"); p.vx *= 0.9; phys(p, dt); return; }
+  if (p.wet) { if (p.carryE) releaseCarry(); if (p.anim !== "hurt") setAnim(p, "hurt"); p.vx *= 0.9; phys(p, dt); return; }
   p.inv = Math.max(0, p.inv - dt); p.flash = Math.max(0, p.flash - dt * 5);
   p.comboT -= dt; if (p.comboT <= 0) p.combo = 0;
   if (p.state === 'dead') { adv(p, dt); p.vx *= Math.pow(0.05, dt); phys(p, dt); p.deadT += dt; return; }
   if (p.state === 'hurt') { adv(p, dt); p.hurtT -= dt; p.vx *= Math.pow(0.02, dt); if (p.hurtT <= 0) { p.state = 'idle'; } phys(p, dt); return; }
+  if (p.carryE) { updCarry(p, dt, onG); return; }
+  if (pressed.carry && onG) { const c = corpseNear(); if (c) { pickCorpse(c); phys(p, dt); return; } }
   if (p.state === 'attack') {
     const A = p.atk; adv(p, dt);
     if (pressed.attack) p.buf = true;
@@ -606,6 +650,7 @@ function updPlayer(dt) {
 function attackers() { let n = 0; for (const e of enemies) if (e.state === 'attack' || e.state === 'leap') n++; return n; }
 function onScreen(e) { return e.x > camX + 30 && e.x < camX + W - 30; }
 function updEnemy(e, dt) {
+  if (e.carried) return;
   e.flash = Math.max(0, e.flash - dt * 5);
   if (e.state !== 'leap' && (e.z > 0 || e.air)) { e.air = false; e.vz -= G * dt; e.z = Math.max(0, e.z + e.vz * dt); if (e.z === 0) e.vz = 0; }
   if (e.wet || (RV && e.z <= 0 && e.state !== 'leap' && !solidAt(e.x))) {   // rơi xuống sông
@@ -719,7 +764,7 @@ function updParts(dt) {
   for (const a of arcs) a.l += dt;
   arcs = arcs.filter((a) => a.l < a.m);
   // xác nằm lại trên đất; quá 12 xác thì xác cũ nhất mờ dần
-  const corpses = enemies.filter((e) => e.state === 'dead' && !e.fade);
+  const corpses = enemies.filter((e) => e.state === 'dead' && !e.fade && !e.carried);
   if (corpses.length > 12) { corpses.sort((a, b) => b.deadT - a.deadT); corpses[0].fade = 0.001; }
   for (const e of enemies) if (e.fade) e.fade += dt;
   enemies = enemies.filter((e) => !(e.fade > 1));
@@ -795,6 +840,19 @@ function shadowE0(e) {
   ctx.fillStyle = `rgba(10,6,2,${(lying ? 0.45 : 0.3) * k})`; ctx.beginPath(); ctx.ellipse(cx, GROUND + 1, hw + 4 * s, (lying ? 5.5 : 4.5) * s * k, 0, 0, Math.PI * 2); ctx.fill();
 }
 function shadow(x, z, s) { const k = clamp(1 - z / 300, 0.3, 1); ctx.fillStyle = `rgba(20,14,8,${0.35 * k})`; ctx.beginPath(); ctx.ellipse(x, GROUND + 2, 58 * s * k, 11 * s * k, 0, 0, Math.PI * 2); ctx.fill(); }
+let nearC = null;
+function carryHint() {
+  nearC = state === 'play' && !P.carryE ? corpseNear() : null;
+  const show = !!(nearC || P.carryE);
+  if (BTN_CARRY && BTN_CARRY._on !== show) { BTN_CARRY._on = show; BTN_CARRY.style.display = show ? '' : 'none'; }
+  if (!nearC) return;
+  const x = nearC.x + nearC.face * 30 - camX, y = GROUND - 150 + Math.sin(clock * 5) * 4;
+  ctx.save(); ctx.font = `700 17px ${FONT_U}`; ctx.textAlign = 'center';
+  const t = TOUCH ? 'Bê xác' : 'E · Bê xác', w = ctx.measureText(t).width + 26;
+  ctx.fillStyle = 'rgba(15,25,20,.72)'; roundRect(x - w / 2, y - 18, w, 30, 15); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,240,220,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = '#fff3e0'; ctx.fillText(t, x, y + 3); ctx.restore();
+}
 function drawEntity(e) {
   const x = e.x - camX, y = GROUND + bobAt(e.x) - e.z, s = e.scale || 1;
   let alpha = 1;
@@ -909,11 +967,12 @@ function render(dt) {
   drawBG3();
   mist();
   drawGrass(false);
-  for (const e of enemies) shadowE(e);
+  for (const e of enemies) if (!e.carried) shadowE(e);
   shadowE(P);
-  for (const e of enemies) if (e.state === 'dead') drawEntity(e);
+  for (const e of enemies) if (e.state === 'dead' && !e.carried) drawEntity(e);
   for (const e of enemies) if (e.state !== 'dead') drawEntity(e);
   drawEntity(P);
+  carryHint();
   drawWaterLip();
   drawGrass(true);
   for (const a of arcs) drawArc(a);
@@ -952,7 +1011,7 @@ function frame(ts) {
 }
 function start() { audioInit(); if (AU.a && AU.a.state === 'suspended') AU.a.resume(); newGame(); state = 'play'; cv.focus(); }
 const MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', KeyJ: 'attack', KeyZ: 'attack',
-  KeyK: 'block', KeyX: 'block', ShiftLeft: 'block', Enter: 'start', KeyP: 'pause', Escape: 'pause', KeyM: 'mute' };
+  KeyK: 'block', KeyX: 'block', KeyE: 'carry', KeyL: 'carry', ShiftLeft: 'block', Enter: 'start', KeyP: 'pause', Escape: 'pause', KeyM: 'mute' };
 function press(k) {
   if (!keys[k]) pressed[k] = true; keys[k] = true;
   if (k === 'start' && state !== 'play' && state !== 'pause') start();
@@ -963,6 +1022,8 @@ addEventListener('keydown', (e) => { const k = MAP[e.code]; if (!k) return; if (
 addEventListener('keyup', (e) => { const k = MAP[e.code]; if (k) keys[k] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 cv.addEventListener('pointerdown', (e) => { if (state === 'title' || state === 'over' || state === 'win') { e.preventDefault(); start(); } else if (state === 'play' && e.pointerType === 'mouse') { pressed.attack = true; } });
+const BTN_CARRY = document.querySelector('#touch [data-k="carry"]'), TOUCH = matchMedia('(pointer:coarse)').matches;
+if (BTN_CARRY) BTN_CARRY.style.display = 'none';
 for (const b of document.querySelectorAll('#touch button')) {
   const k = b.dataset.k;
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); if (state !== 'play' && state !== 'pause') start(); press(k); });
