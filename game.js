@@ -44,7 +44,7 @@ function heroTf(e) {
 
 // thời lượng từng frame (giây)
 const ANIM = {
-  carry: { cpick: { fps: 22 }, cidle: { fps: 8, loop: 1 }, cwalk: { fps: 11, loop: 1 }, cdrop: { fps: 21 }, t1: { fps: 16 }, t2: { fps: 16 }, t3: { fps: 18 }, t4: { fps: 16 }, t5: { fps: 16 } },
+  carry: { cpick: { fps: 22 }, cidle: { fps: 8, loop: 1 }, cwalk: { fps: 11, loop: 1 }, cdrop: { fps: 21 }, t1: { fps: 16 }, t2: { fps: 16 }, t3: { fps: 18 }, t4: { fps: 16 }, t5: { fps: 16 }, t6: { fps: 18 }, t7: { fps: 18 }, t8: { fps: 15 }, t9: { fps: 17 } },
   hero: { idle: { fps: 15, loop: 1 }, run: { fps: 17, loop: 1 }, jump: { fps: 0 }, land: { d: [.03, .03, .03, .035, .035, .04] }, block: { fps: 0 },
     slashd: { d: [.03, .028, .026, .026, .026, .026, .024, .024, .026, .028, .032, .04, .04, .042, .045, .05, .05, .05, .05, .05] }, slashh: { d: [.03, .028, .026, .026, .026, .026, .024, .024, .026, .028, .032, .04, .04, .042, .045, .05, .05, .05, .05, .05] }, slashu: { d: [.03, .028, .026, .026, .026, .026, .024, .024, .026, .028, .032, .04, .04, .042, .045, .05, .05, .05, .05, .05] },
     jattack: { d: [...Array(6).fill(.018), ...Array(6).fill(.026), ...Array(6).fill(.024), ...Array(6).fill(.03), ...Array(6).fill(.032)] },
@@ -502,7 +502,8 @@ function doPlayerHits(A) {
 }
 function damagePlayer(dmg, src, proj) {
   if (P.inv > 0 || P.state === 'dead') return false;
-  if (P.carryE) releaseCarry();
+  if (P.carryE && !P.carryE.carried) releaseCarry();     // đang đi tới xác: huỷ
+  if (P.state === 'rstop') { setCarrySheet(false); P.state = 'idle'; setAnim(P, 'idle'); }
   const facing = (src.x - P.x) * P.face > 0;
   if (P.state === 'block' && facing) {
     const bx = P.x + P.face * 55, by = GROUND - P.z - 150;
@@ -516,6 +517,8 @@ function damagePlayer(dmg, src, proj) {
   const dir = Math.sign(P.x - src.x) || 1;
   P.face = -dir; P.vx = dir * 280; P.combo = 0;
   burst(P.x, GROUND - P.z - 110, dir, 8, false);
+  if (P.hp <= 0 && P.carryE) releaseCarry();
+  if (P.carryE) { P.dropPending = false; P.state = 'carry'; startSeq(P, ['t9']); return true; }   // đang bê bị đánh: khung nối t9 (xác rơi)
   if (P.hp <= 0) { P.hp = 0; P.state = 'dead'; setAnim(P, 'death'); sfx('death'); slow = 0.35; slowT = 1; P.deadT = 0; }
   else { P.state = 'hurt'; P.hurtT = 0.4; const hs = ['hurt', 'hurt2', 'hurt3'].filter(k => S[P.sheet].anims[k]); setAnim(P, hs[Math.floor(Math.random() * hs.length)]); }
   return true;
@@ -586,11 +589,11 @@ function updCarry(p, dt, onG) {
   }
   if (p.state === 'cturn') { p.vx = 0; adv(p, dt); if (p.done) { p.face = -p.face; e.carried = true; setCarrySheet(true); startSeq(p, ['t1', 'cpick', 't2']); sfx('swoosh'); } phys(p, dt); return; }
   if (p.state === 'cseq') {
-    p.vx = 0; adv(p, dt);
-    if (p.anim === 't5' && p.frame >= 4 && (pressed.attack || pressed.jump || mv)) { const atk = pressed.attack; releaseCarry(); if (atk) startAttack('slash', 0); return; }
+    p.vx = p.anim === 't9' ? p.vx * Math.pow(0.02, dt) : 0; adv(p, dt);
+    if ((p.anim === 't5' && p.frame >= 4 || p.anim === 't9' && p.frame >= 8) && (pressed.attack || pressed.jump || mv)) { const atk = pressed.attack; releaseCarry(); if (atk) startAttack('slash', 0); return; }
     if (p.done) {
       if (p.seq.length) carryAnim(p, p.seq.shift());
-      else if (p.anim === 't5') { releaseCarry(); }
+      else if (p.anim === 't5' || p.anim === 't9') { releaseCarry(); }
       else { p.state = 'carry'; carryAnim(p, 'cidle'); }
     }
     phys(p, dt); return;
@@ -599,8 +602,9 @@ function updCarry(p, dt, onG) {
   if (pressed.carry) p.dropPending = true;
   const walking = p.anim === 'cwalk' || (p.anim === 't3' && !p.rev);
   if (p.dropPending && p.anim === 'cidle') { p.dropPending = false; startSeq(p, ['t4', 'cdrop', 't5']); sfx('swoosh'); phys(p, dt); return; }
-  const want = mv && !p.dropPending && solidAt(p.x + mv * 60);
-  if (want) p.face = mv;
+  if (p.anim === 't8') { p.vx = 0; adv(p, dt); if (p.done) { p.face = -p.face; carryAnim(p, 'cidle'); } phys(p, dt); return; }
+  if (mv && mv !== p.face && !p.dropPending && p.anim === 'cidle') { carryAnim(p, 't8'); p.vx = 0; phys(p, dt); return; }
+  const want = mv === p.face && !p.dropPending && solidAt(p.x + mv * 60);
   if (p.anim === 'cidle' && want) carryAnim(p, 't3');
   else if (p.anim === 'cwalk' && !want) carryAnim(p, 't3', true);
   else if (p.anim === 't3' && p.rev && want) { const f = p.frame; carryAnim(p, 't3'); p.frame = S.carry.anims.t3.count - 1 - f; }
@@ -626,12 +630,13 @@ function updPlayer(dt) {
   const p = P, onG = p.z <= 0;
   p.gs = 1; if (onG && p.state !== 'attack') p.airAtk = false;
   if (onG && !p.wet && solidAt(p.x - 50) && solidAt(p.x + 50)) p.safeX = p.x;
-  if (p.wet) { if (p.carryE) releaseCarry(); if (p.anim !== "hurt") setAnim(p, "hurt"); p.vx *= 0.9; phys(p, dt); return; }
+  if (p.wet) { if (p.carryE) releaseCarry(); if (p.state === 'rstop') { setCarrySheet(false); p.state = 'idle'; } if (p.anim !== "hurt") setAnim(p, "hurt"); p.vx *= 0.9; phys(p, dt); return; }
   p.inv = Math.max(0, p.inv - dt); p.flash = Math.max(0, p.flash - dt * 5);
   p.comboT -= dt; if (p.comboT <= 0) p.combo = 0;
   if (p.state === 'dead') { adv(p, dt); p.vx *= Math.pow(0.05, dt); phys(p, dt); p.deadT += dt; return; }
   if (p.state === 'hurt') { adv(p, dt); p.hurtT -= dt; p.vx *= Math.pow(0.02, dt); if (p.hurtT <= 0) { p.state = 'idle'; } phys(p, dt); return; }
   if (p.carryE) { updCarry(p, dt, onG); return; }
+  if (p.state === 'rstop' && updStop(p, dt)) return;
   if (pressed.carry && onG) { const c = corpseNear(); if (c && pickCorpse(c)) { phys(p, dt); return; } }
   if (p.state === 'attack') {
     const A = p.atk; adv(p, dt);
@@ -670,12 +675,22 @@ function updPlayer(dt) {
     else { adv(p, dt); if (p.done) { p.state = 'idle'; setAnim(p, 'idle'); } phys(p, dt); return; }
   }
   if (pressed.attack) { if (mv) p.face = mv; if (onG) { startAttack('slash', 0); return; } if (!p.airAtk) { p.airAtk = true; p.vz = Math.max(p.vz, 140); startAttack('jattack'); return; } }
-  if (mv) { p.face = mv; p.vx = mv * SPEED; } else p.vx = 0;
+  if (mv) { p.face = mv; p.vx = mv * SPEED; } else p.vx = p.anim === 'run' && onG && !p.wasAir ? p.face * SPEED : 0;
   if (pressed.jump && onG) { p.vz = JUMPV; sfx('jump'); fx('fxjump', p.x, 1, 26, p.vx); }
   phys(p, dt);
   if (p.z > 0) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - p.vz) / (2 * JUMPV)) * (n - 1)), 0, n - 1); p.wasAir = true; }
   else if (p.wasAir && !mv && S[p.sheet].anims.land) { p.wasAir = false; p.state = 'land'; setAnim(p, 'land'); }
+  else if (!mv && p.anim === 'run') {   // thả nút chạy: chạy nốt (nhanh gấp đôi) tới khung 0/10 rồi nối t6/t7 về thủ thế
+    p.wasAir = false; adv(p, dt); if (p.frame % 10) adv(p, dt);
+    if (p.frame % 10 === 0) { const a = p.frame ? 't7' : 't6'; setCarrySheet(true); p.anim = ''; setAnim(p, a); p.state = 'rstop'; } }
   else { p.wasAir = false; setAnim(p, mv ? 'run' : 'idle'); adv(p, dt); }
+}
+function updStop(p, dt) {          // khung nối chạy -> thủ thế (nằm trong sheet carry); bấm gì cũng huỷ ngay
+  const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  if (mv || pressed.attack || pressed.jump || keys.block || pressed.carry || p.z > 0) { setCarrySheet(false); p.state = 'idle'; p.anim = ''; setAnim(p, mv ? 'run' : 'idle'); return false; }
+  adv(p, dt); const n = S.carry.anims[p.anim].count; p.vx = p.face * SPEED * Math.max(0, 1 - (p.frame + 1) / (n * 0.6));
+  if (p.done) { setCarrySheet(false); p.state = 'idle'; p.anim = ''; setAnim(p, 'idle'); }
+  phys(p, dt); return true;
 }
 function attackers() { let n = 0; for (const e of enemies) if (e.state === 'attack' || e.state === 'leap') n++; return n; }
 function onScreen(e) { return e.x > camX + 30 && e.x < camX + W - 30; }
