@@ -1009,7 +1009,7 @@ window.SPRITES = {
  },
  "carry": {
   "cell": 321,
-  "cellH": 252,
+  "cellH": 267,
   "cols": 10,
   "anchor": [
    100.85605283554166,
