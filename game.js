@@ -375,13 +375,13 @@ const PROPS = [];
 
 /* ============================================================ game state */
 const RAFTC = (i, d) => (S.river ? S.river.rafts[i].x + S.river.rafts[i].w / 2 : d);
-const WAVES = [   // bản dễ: ít địch hơn, ra thưa hơn
+const WAVES = [   // bản thưa: mỗi ải 1–2 địch, ra cách xa nhau
   { at: 1300, name: 'Bìa rừng thiêng', list: [['ninja', 1, 0]] },
-  { at: 2650, name: 'Lối mòn trong rừng', list: [['ninja', 1, 0], ['thrower', -1, 2.5]] },
-  { at: 4350, name: 'Cầu gỗ qua thác', list: [['ninja', -1, 0], ['thrower', 1, 2.0], ['ninja', 1, 4.5]] },
-  { at: 6950, name: 'Bờ sông phong đỏ', list: [['ninja', 1, 0], ['elite', -1, 2.5], ['ninja', 1, 5.5]] },
-  { at: RAFTC(0, 11600), name: 'Bè tre giữa dòng', list: [['ninja', 1, 0], ['thrower', -1, 2.5], ['ninja', -1, 5.0]] },
-  { at: RAFTC(1, 13550), name: 'Bè gỗ trôi sông', list: [['ninja', -1, 0], ['elite', 1, 2.5], ['thrower', -1, 5.5]] },
+  { at: 2650, name: 'Lối mòn trong rừng', list: [['thrower', 1, 0]] },
+  { at: 4350, name: 'Cầu gỗ qua thác', list: [['ninja', -1, 0], ['thrower', 1, 4.0]] },
+  { at: 6950, name: 'Bờ sông phong đỏ', list: [['ninja', 1, 0], ['elite', -1, 5.0]] },
+  { at: RAFTC(0, 11600), name: 'Bè tre giữa dòng', list: [['ninja', 1, 0], ['thrower', -1, 4.5]] },
+  { at: RAFTC(1, 13550), name: 'Bè gỗ trôi sông', list: [['elite', 1, 0]] },
   { at: RAFTC(2, 15560), name: 'Thủ lĩnh Hắc Ảnh · Bè chiến', boss: true, list: [['boss', 1, 1.0]] },
 ];
 const WORLD_END = S.river ? S.river.end - 20 : 10560;
@@ -759,7 +759,7 @@ function updWaves(dt) {
   const ni = wave ? waveIdx + 1 : waveIdx;
   if (ni < WAVES.length && P.x > WAVES[ni].at - 120 && !(wave && wave.w.boss)) {
     waveIdx = ni; const w = WAVES[waveIdx];
-    wave = { w, t: 0, queue: w.list.map((l) => ({ type: l[0], side: l[1], at: l[2] })), reT: 6 };
+    wave = { w, t: 0, queue: w.list.map((l) => ({ type: l[0], side: l[1], at: l[2] })), reT: 18 };
     banner = { text: w.name, sub: w.boss ? 'Trận quyết đấu' : `Ải ${waveIdx + 1} / ${WAVES.length}`, t: 2.6 }; sfx('gong');
   }
   if (!wave) return;
@@ -767,7 +767,7 @@ function updWaves(dt) {
   for (const q of wave.queue) if (!q.done && wave.t >= q.at) { q.done = true; spawnEnemy(q.type, q.side); }
   const alive = enemies.filter((e) => e.state !== 'dead');
   if (wave.w.boss && alive.some((e) => e.boss)) {
-    wave.reT -= dt; if (wave.reT <= 0 && alive.length < 2) { wave.reT = 14; spawnEnemy(Math.random() < 0.5 ? 'ninja' : 'thrower', Math.random() < 0.5 ? 1 : -1); }
+    wave.reT -= dt; if (wave.reT <= 0 && alive.length < 2) { wave.reT = 24; spawnEnemy(Math.random() < 0.5 ? 'ninja' : 'thrower', Math.random() < 0.5 ? 1 : -1); }
   }
   if (wave.queue.every((q) => q.done) && (alive.length === 0 || (wave.w.boss && !alive.some((e) => e.boss)))) {
     if (wave.w.boss) { for (const e of alive) { e.hp = 0; e.state = 'dead'; setAnim(e, 'death'); } state = 'win'; banner = null; t0 = 0; saveBest(); }
