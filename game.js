@@ -429,7 +429,7 @@ try { best = +localStorage.getItem('ksrt-best') || 0; } catch (e) { best = 0; }
 function newGame() {
   P = { tab: 'hero', sheet: 'hero', scale: 1, x: 260, z: 0, vx: 0, vz: 0, face: 1, anim: 'idle', frame: 0, ft: 0, hp: 12, maxhp: 12, inv: 0, flash: 0,
     state: 'idle', buf: false, hitSet: new Set(), blockT: 0, combo: 0, comboT: 0, hurtT: 0, swung: false };
-  enemies = []; shots = []; parts = []; arcs = []; camX = 0; shake = 0; hitstop = 0; slow = 1; slowT = 0; score = 0; waveIdx = 0; wave = null; lock = null;
+  enemies = []; shots = []; parts = []; arcs = []; ghosts = []; camX = 0; shake = 0; hitstop = 0; slow = 1; slowT = 0; score = 0; waveIdx = 0; wave = null; lock = null;
   banner = { text: 'Ải đầu · Rừng thiêng bên sông', sub: 'Tiến về phía trước', t: 3 }; clock = 0; redFlash = 0;
 }
 function spawnEnemy(type, side) {
@@ -544,7 +544,9 @@ function drown(e) {
   if (P.hp <= 0) { P.hp = 0; P.state = 'dead'; setAnim(P, 'death'); sfx('death'); slow = 0.35; slowT = 1; P.deadT = 0; }
 }
 /* ---- bê xác: chỉ xác ninja đen (ảnh bê vẽ ninja đen) */
-const CARRY_DX = 70, CARRY_SPEED = 130;
+const CARRY_SPEED = 130, GHOST_T = 0.16;
+let ghosts = [];   // tư thế cũ mờ dần khi đổi anim (che chỗ giật hình)
+function ghostOf(e) { ghosts.push({ sheet: e.sheet, anim: e.anim, frame: e.frame, x: e.x, face: e.face, scale: e.scale || 1, l: 0 }); }
 function corpseNear() {
   if (P.z > 0 || P.wet || !(P.state === 'idle' || P.state === 'run' || P.state === 'land')) return null;
   let best = null, bd = 150;
@@ -556,18 +558,22 @@ function corpseNear() {
 }
 function setCarrySheet(on) { P.tab = P.sheet = on ? 'carry' : 'hero'; }
 function pickCorpse(e) {
-  P.carryE = e; e.carried = true; P.face = e.face; P.x = e.x - e.face * CARRY_DX; P.vx = 0;
+  ghostOf(P); ghostOf(e);
+  P.carryE = e; e.carried = true; P.face = e.face; P.vx = 0;
+  P.slide = { from: P.x, to: e.x - e.face * S.carry.dxPick, t: 0 };
   setCarrySheet(true); P.state = 'cpick'; setAnim(P, 'cpick'); sfx('swoosh');
 }
 function releaseCarry() {
   const e = P.carryE; if (!e) return;
-  e.carried = false; e.face = P.face; e.x = P.x + P.face * CARRY_DX; e.z = 0; e.vx = 0; e.vz = 0; e.deadT = Math.max(e.deadT, 1);
+  ghostOf(P);
+  e.carried = false; e.face = P.face; e.x = P.x + P.face * S.carry.dxDrop; e.z = 0; e.vx = 0; e.vz = 0; e.deadT = Math.max(e.deadT, 1); e.fadeIn = 0.001;
   if (e.frame !== undefined) e.frame = S[e.sheet].anims.death.count - 1;
   P.carryE = null; setCarrySheet(false); P.anim = ''; setAnim(P, 'idle'); P.state = 'idle';
   grassKick(e.x, 5, 120); dust(e.x - 40, 4); dust(e.x + 40, 4);
 }
 function updCarry(p, dt, onG) {
   const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  if (p.slide) { const sl = p.slide; sl.t = Math.min(1, sl.t + dt / 0.12); p.x = sl.from + (sl.to - sl.from) * (1 - (1 - sl.t) * (1 - sl.t)); if (sl.t >= 1) p.slide = null; }
   if (p.state === 'cpick') { p.vx = 0; adv(p, dt); if (p.done) { p.state = 'carry'; setAnim(p, 'cidle'); } }
   else if (p.state === 'carry') {
     if (pressed.carry) { p.state = 'cdrop'; p.vx = 0; setAnim(p, 'cdrop'); sfx('swoosh'); }
@@ -762,6 +768,8 @@ function updParts(dt) {
   }
   parts = parts.filter((q) => q.l < q.m);
   for (const a of arcs) a.l += dt;
+  for (const g of ghosts) g.l += dt; ghosts = ghosts.filter((g) => g.l < GHOST_T);
+  for (const e of enemies) if (e.fadeIn) { e.fadeIn += dt; if (e.fadeIn >= GHOST_T) e.fadeIn = 0; }
   arcs = arcs.filter((a) => a.l < a.m);
   // xác nằm lại trên đất; quá 12 xác thì xác cũ nhất mờ dần
   const corpses = enemies.filter((e) => e.state === 'dead' && !e.fade && !e.carried);
@@ -857,6 +865,7 @@ function drawEntity(e) {
   const x = e.x - camX, y = GROUND + bobAt(e.x) - e.z, s = e.scale || 1;
   let alpha = 1;
   if (e.fade) alpha = Math.max(0, 1 - e.fade);
+  if (e.fadeIn) alpha *= e.fadeIn / GHOST_T;
   if (e === P && P.inv > 0 && P.state !== 'dead' && Math.floor(P.inv * 14) % 2) alpha = 0.55;
   drawSprite(e.sheet, e.anim, e.frame, x, y, e.face, s, e.flash, alpha, e === P ? heroTf(e) : null);
   if (e.boss && e.state !== 'dead') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 + 0.08 * Math.sin(clock * 6); const g = ctx.createRadialGradient(x, y - 110, 10, x, y - 110, 150); g.addColorStop(0, 'rgba(255,80,60,1)'); g.addColorStop(1, 'rgba(255,40,40,0)'); ctx.fillStyle = g; ctx.fillRect(x - 150, y - 260, 300, 300); ctx.restore(); }
@@ -972,6 +981,7 @@ function render(dt) {
   for (const e of enemies) if (e.state === 'dead' && !e.carried) drawEntity(e);
   for (const e of enemies) if (e.state !== 'dead') drawEntity(e);
   drawEntity(P);
+  for (const g of ghosts) { const u = g.l / GHOST_T; drawSprite(g.sheet, g.anim, g.frame, g.x - camX, GROUND + bobAt(g.x), g.face, g.scale, 0, (1 - u) * (1 - u * 0.3)); }
   carryHint();
   drawWaterLip();
   drawGrass(true);
