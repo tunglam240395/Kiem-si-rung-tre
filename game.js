@@ -507,14 +507,43 @@ function damagePlayer(dmg, src, proj) {
 
 /* ============================================================ update */
 function phys(e, dt) {
+  const ox = e.x;
   e.x += e.vx * dt; e.vz -= G * (e.gs || 1) * dt; e.z += e.vz * dt;
-  if (e.z <= 0 && (e.wet || !solidAt(e.x))) {   // không có gì dưới chân: rơi xuống sông
+  if (e === P && e.wet && e.z > 0) e.wet = false;      // đã bật khỏi mặt nước
+  if (e === P && RV && e.z <= 0 && (e.wet || !solidAt(e.x))) swimPhys(e, ox);
+  else if (e.z <= 0 && (e.wet || !solidAt(e.x))) {   // không có gì dưới chân: rơi xuống sông
     if (!e.wet) { e.wet = true; splash(e.x, 1.2); }
     e.vx *= Math.pow(0.03, dt); e.vz = Math.max(e.vz, -260);
     if (e.z < -170) drown(e);
   } else if (e.z <= 0) { if (e.vz < -500) { grassKick(e.x, 8, 140); if (e === P) fx('fxland', e.x, 1, 13, e.vx); else fx('fxland', e.x, 0.6 * (e.scale || 1), 13, e.vx); } e.z = 0; e.vz = 0; }
   const lo = lock ? lock.min + 40 : 60, hi = lock ? lock.max - 40 : WORLD_END - 60;
   e.x = clamp(e.x, lo, hi);
+}
+// ---- Nam bơi: rơi xuống sông thì nổi ở mặt nước (không mất máu), bơi chậm, nhảy lên bè / bờ
+const SWIM_K = 0.55;
+function swimZ() { return S.swim ? -S.swim.depth : -170; }      // độ chìm khi nổi (chân dưới mặt nước)
+function swimPhys(p, ox) {
+  if (!p.wet) { p.wet = true; splash(p.x, 1.2); p.vz = Math.max(p.vz, -340); }
+  const zs = swimZ();
+  if (p.vz <= 0) { p.vz = Math.max(p.vz, -340); if (p.z <= zs + 6) { p.z = zs + Math.sin(clock * 2.4) * 5; p.vz = 0; } }
+  if (solidAt(p.x) && p.z < -30) p.x = ox;      // không luồn xuống dưới bè / bến: phải nhảy lên
+}
+function updSwim(p, dt) {
+  if (p.carryE) releaseCarry();
+  if (p.sheet !== 'hero') setCarrySheet(false);
+  p.inv = Math.max(0, p.inv - dt); p.flash = Math.max(0, p.flash - dt * 5);
+  if (p.state === 'dead') { adv(p, dt); p.vx *= Math.pow(0.05, dt); phys(p, dt); p.deadT += dt; return; }
+  if (p.state === 'hurt') { p.hurtT -= dt; if (p.hurtT <= 0) p.state = 'swim'; } else p.state = 'swim';
+  const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  if (mv) p.face = mv;
+  p.vx += (mv * SPEED * SWIM_K - p.vx) * Math.min(1, dt * 4);
+  if (pressed.jump && p.vz === 0) {   // bật lên khỏi mặt nước: đủ cao để lên bè / bờ
+    p.vz = Math.sqrt(2 * G * (-p.z + 120)); splash(p.x, 0.7); sfx('jump');
+  }
+  if (p.state !== 'hurt') { setAnim(p, S[p.sheet].anims.swim ? 'swim' : 'idle'); adv(p, dt); }
+  if (mv && Math.random() < dt * 2.5) parts.push({ k: 'ripple', x: p.x - mv * 40, y: GROUND + RV.waterTop + 8, l: 0, m: 0.8, r: 24 });
+  phys(p, dt);
+  if (!p.wet) { p.state = 'idle'; p.wasAir = true; }
 }
 function drown(e) {
   e.wet = false; e.z = 0; e.vz = 0; e.vx = 0;
@@ -611,7 +640,8 @@ function updPlayer(dt) {
   const p = P, onG = p.z <= 0;
   p.gs = 1; if (onG && p.state !== 'attack') p.airAtk = false;
   if (onG && !p.wet && solidAt(p.x - 50) && solidAt(p.x + 50)) p.safeX = p.x;
-  if (p.wet) { if (p.carryE) releaseCarry(); if (p.state === 'rstop') { setCarrySheet(false); p.state = 'idle'; } if (p.anim !== "hurt") setAnim(p, "hurt"); p.vx *= 0.9; phys(p, dt); return; }
+  if (p.wet) { updSwim(p, dt); return; }
+  if (p.state === 'swim') p.state = 'idle';
   p.inv = Math.max(0, p.inv - dt); p.flash = Math.max(0, p.flash - dt * 5);
   p.comboT -= dt; if (p.comboT <= 0) p.combo = 0;
   if (p.state === 'dead') { adv(p, dt); p.vx *= Math.pow(0.05, dt); phys(p, dt); p.deadT += dt; return; }
