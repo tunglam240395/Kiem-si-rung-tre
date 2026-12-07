@@ -151,13 +151,16 @@ function drawTiles(g, y0, y1) {
 function drawBG4() { drawTiles(ctx, 0, H); drawRiverFront(); }
 // ---- đoạn sông có bè (build_river.py): mặt nước lặp, bè nổi dập dềnh, bờ bên kia
 const RV = S.river || null;
-function raftAt(x) { if (!RV) return null; for (const r of RV.rafts) if (x >= r.x + 40 && x <= r.x + r.w - 40) return r; return null; }
+function raftAt(x) { if (!RV) return null; for (const r of RV.rafts) if (x >= r.x + 55 && x <= r.x + r.w - 55) return r; return null; }
 function solidAt(x) { return !RV || x < RV.pierEnd - 12 || x >= RV.bank.solid || !!raftAt(x); }
+// độ hạ mặt bè so với mặt đường (bè nổi sát mặt nước); null = nước
+function dropAt(x) { if (!RV || x < RV.pierEnd - 12 || x >= RV.bank.solid) return 0; return raftAt(x) ? (RV.raftDrop || 0) : null; }
+const hz = (e) => e.z - (e.base || 0);       // độ cao thật so với mặt đường
 function bobOf(r) { return r ? Math.sin(clock * 1.6 + r.x * 0.0013) * 4.5 : 0; }
 function bobAt(x) { return bobOf(raftAt(x)); }
 function drawRiverFront() {   // bè và bờ (sau lớp mặt đường)
   if (!RV || camX + W < RV.pierEnd) return;
-  for (const r of RV.rafts) { const sx = r.x - camX; if (sx > W || sx + r.w < 0) continue; ctx.drawImage(IMG[r.nm], Math.round(sx), Math.round(GROUND + bobOf(r) - r.ay)); }
+  for (const r of RV.rafts) { const sx = r.x - camX; if (sx > W || sx + r.w < 0) continue; ctx.drawImage(IMG[r.nm], Math.round(sx), Math.round(GROUND + (RV.raftDrop || 0) + bobOf(r) - r.ay), r.w, r.h); }
 }
 function drawWaterLip() {   // vẽ lại mặt nước của nền (mờ) phủ lên phần chìm của bè / người rơi xuống sông
   if (!RV || camX + W < RV.pierEnd || camX > RV.bank.solid) return;
@@ -380,9 +383,8 @@ const WAVES = [   // bản thưa: mỗi ải 1–2 địch, ra cách xa nhau
   { at: 2650, name: 'Lối mòn trong rừng', list: [['thrower', 1, 0]] },
   { at: 4350, name: 'Cầu gỗ qua thác', list: [['ninja', -1, 0], ['thrower', 1, 4.0]] },
   { at: 6950, name: 'Bờ sông phong đỏ', list: [['ninja', 1, 0], ['elite', -1, 5.0]] },
-  { at: RAFTC(0, 11600), name: 'Bè tre giữa dòng', list: [['ninja', 1, 0], ['thrower', -1, 4.5]] },
-  { at: RAFTC(1, 13550), name: 'Bè gỗ trôi sông', list: [['elite', 1, 0]] },
-  { at: RAFTC(2, 15560), name: 'Thủ lĩnh Hắc Ảnh · Bè chiến', boss: true, list: [['boss', 1, 1.0]] },
+  { at: RAFTC(0, 11600), name: 'Bè gỗ giữa dòng', list: [['ninja', 1, 0]] },
+  { at: S.river ? S.river.bank.solid + 250 : 15560, name: 'Thủ lĩnh Hắc Ảnh · Bờ bên kia', boss: true, list: [['boss', 1, 1.0]] },
 ];
 const WORLD_END = S.river ? S.river.end - 20 : 10560;
 const TYPES = {
@@ -421,7 +423,7 @@ function spawnEnemy(type, side) {
   const e = enemies[enemies.length - 1];
   if (!solidAt(x)) {
     const r = raftAt(lock ? (lock.min + lock.max) / 2 : P.x) || raftAt(P.x);
-    if (r) { e.x = side > 0 ? Math.min(r.x + r.w - 90, camX + W - 60) : Math.max(r.x + 90, camX + 60); e.z = 1; e.vz = 980; e.air = true; e.vx = -side * 120; splash(e.x, 0.9); }
+    if (r) { e.x = side > 0 ? Math.min(r.x + r.w - 90, camX + W - 60) : Math.max(r.x + 90, camX + 60); e.z = 1; e.base = RV.raftDrop || 0; e.vz = 980; e.air = true; e.vx = -side * 120; splash(e.x, 0.9); }
   }
 }
 
@@ -471,11 +473,11 @@ function doPlayerHits(A) {
   for (const e of enemies) {
     if (e.state === 'dead' || P.hitSet.has(e)) continue;
     const dx = (e.x - P.x) * P.face;
-    if (dx >= A.range[0] - 35 && dx <= A.range[1] + 25 * e.scale && (A.air ? P.z - e.z < 330 && P.z - e.z > -60 : Math.abs(e.z - P.z) < 160)) { P.hitSet.add(e); hitEnemy(e, A.dmg, P.face, A.kb, A.heavy); }
+    if (dx >= A.range[0] - 35 && dx <= A.range[1] + 25 * e.scale && (A.air ? hz(P) - hz(e) < 330 && hz(P) - hz(e) > -60 : Math.abs(hz(e) - hz(P)) < 160)) { P.hitSet.add(e); hitEnemy(e, A.dmg, P.face, A.kb, A.heavy); }
   }
   for (const s of shots) {
     if (s.own === 'p') continue;
-    const dx = (s.x - P.x) * P.face, dy = s.h - (P.z + 110);
+    const dx = (s.x - P.x) * P.face, dy = s.h - (hz(P) + 110);
     if (dx > -20 && dx < A.range[1] && Math.abs(dy) < 110) {
       s.own = 'p'; s.vx = P.face * 900; sfx('clang'); burst(s.x, GROUND - s.h, P.face, 8, false); text(s.x, GROUND - s.h - 40, 'Phản đòn!', '#bfe9ff', 22); score += 50;
     }
@@ -487,7 +489,7 @@ function damagePlayer(dmg, src, proj) {
   if (P.state === 'rstop') { setCarrySheet(false); P.state = 'idle'; setAnim(P, 'idle'); }
   const facing = (src.x - P.x) * P.face > 0;
   if (P.state === 'block' && facing) {
-    const bx = P.x + P.face * 55, by = GROUND - P.z - 150;
+    const bx = P.x + P.face * 55, by = GROUND - hz(P) - 150;
     if (P.blockT < 0.22) {
       sfx('parry'); burst(bx, by, -P.face, 18, true); text(bx, by - 50, 'Hoá giải!', '#bfe9ff', 30); slow = 0.3; slowT = 0.35; score += 150;
       if (!proj) { src.state = 'hurt'; src.hurtT = 1.0; setAnim(src, 'hurt'); src.vx = P.face * 320; src.flash = 1; }
@@ -497,7 +499,7 @@ function damagePlayer(dmg, src, proj) {
   P.hp -= dmg; P.inv = 0.9; P.flash = 1; redFlash = 1; sfx('hurt'); shake = Math.max(shake, 10); hitstop = 0.05;
   const dir = Math.sign(P.x - src.x) || 1;
   P.face = -dir; P.vx = dir * 280; P.combo = 0;
-  burst(P.x, GROUND - P.z - 110, dir, 8, false);
+  burst(P.x, GROUND - hz(P) - 110, dir, 8, false);
   if (P.hp <= 0 && P.carryE) releaseCarry();
   if (P.carryE) { P.dropPending = false; P.state = 'carry'; startSeq(P, ['t9']); return true; }   // đang bê bị đánh: khung nối t9 (xác rơi)
   if (P.hp <= 0) { P.hp = 0; P.state = 'dead'; setAnim(P, 'death'); sfx('death'); slow = 0.35; slowT = 1; P.deadT = 0; }
@@ -509,8 +511,7 @@ function damagePlayer(dmg, src, proj) {
 function phys(e, dt) {
   const ox = e.x;
   e.x += e.vx * dt; e.vz -= G * (e.gs || 1) * dt; e.z += e.vz * dt;
-  if (e === P && e.wet && e.z > 0) e.wet = false;      // đã bật khỏi mặt nước
-  if (e === P && RV && e.z <= 0 && (e.wet || !solidAt(e.x))) swimPhys(e, ox);
+  if (e === P && RV) physP(e, ox);
   else if (e.z <= 0 && (e.wet || !solidAt(e.x))) {   // không có gì dưới chân: rơi xuống sông
     if (!e.wet) { e.wet = true; splash(e.x, 1.2); }
     e.vx *= Math.pow(0.03, dt); e.vz = Math.max(e.vz, -260);
@@ -522,6 +523,15 @@ function phys(e, dt) {
 // ---- Nam bơi: rơi xuống sông thì nổi ở mặt nước (không mất máu), bơi chậm, nhảy lên bè / bờ
 const SWIM_K = 0.55;
 function swimZ() { return S.swim ? -S.swim.depth : -170; }      // độ chìm khi nổi (chân dưới mặt nước)
+function physP(e, ox) {          // Nam: đất (0) / mặt bè (thấp hơn) / nước (bơi)
+  const ab = hz(e), dr = dropAt(e.x);
+  if (e.wet && ab > -30) e.wet = false;                    // đã bật khỏi mặt nước
+  if (e.wet || (dr === null && ab <= 0 && e.vz <= 0)) { if (!e.wet) { e.base = 0; e.z = ab; } swimPhys(e, ox); }
+  else if (dr !== null && e.vz <= 0 && ab <= -dr) {
+    if (e.vz < -500) { grassKick(e.x, 8, 140); fx('fxland', e.x, 1, 13, e.vx); }
+    e.base = dr; e.z = 0; e.vz = 0;
+  }
+}
 function swimPhys(p, ox) {
   if (!p.wet) { p.wet = true; splash(p.x, 1.2); p.vz = Math.max(p.vz, -340); }
   const zs = swimZ();
@@ -657,7 +667,7 @@ function updPlayer(dt) {
       p.gs = p.frame < 12 ? 0.45 : 1.7;
       if (onG) { p.vx = 0; if (p.frame > 19) { p.wasAir = false; p.state = 'land'; setAnim(p, 'land'); phys(p, dt); return; } }
     } else if (onG) p.vx = p.face * (A.lunge[p.frame] || 0);
-    if (p.frame >= A.hit[0] - 1 && !p.swung) { p.swung = true; sfx(A.heavy ? 'heavy' : 'swoosh'); grassKick(p.x + p.face * 60, A.heavy ? 7 : 4, 160); arc(p.x + p.face * 40, GROUND - p.z - (A.air ? 100 : A.sy ? 135 : 120), p.face, A.arc, A.heavy ? '150,215,255' : '110,180,255', A.sy); }
+    if (p.frame >= A.hit[0] - 1 && !p.swung) { p.swung = true; sfx(A.heavy ? 'heavy' : 'swoosh'); grassKick(p.x + p.face * 60, A.heavy ? 7 : 4, 160); arc(p.x + p.face * 40, GROUND - hz(p) - (A.air ? 100 : A.sy ? 135 : 120), p.face, A.arc, A.heavy ? '150,215,255' : '110,180,255', A.sy); }
     if (p.frame >= A.hit[0] && p.frame <= A.hit[1]) doPlayerHits(A);
     if (A.next && p.buf && p.frame >= A.chain && onG) {
       const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0); if (mv) p.face = mv;
@@ -725,7 +735,7 @@ function updEnemy(e, dt) {
     if (e.frame === 8 && !e.swung) { e.swung = true; sfx('swoosh'); arc(e.x + e.face * 35 * e.scale, GROUND - 110 * e.scale, e.face, [-110, 40, 110 * e.scale, 20], '255,150,140'); }
     if (e.frame >= 8 && e.frame <= 10 && !e.hitDone) {
       const d = (P.x - e.x) * e.face;
-      if (d > -20 && d < reach + 30 && P.z < 120) { e.hitDone = true; damagePlayer(T.dmg, e, false); }
+      if (d > -20 && d < reach + 30 && hz(P) - hz(e) < 120) { e.hitDone = true; damagePlayer(T.dmg, e, false); }
     }
     if (e.done) { e.x += e.face * ROOT.ninja.attack[1]; e.state = 'idle'; e.cd = rand(0.9, 1.9) * (e.elite ? 0.6 : 1); setAnim(e, 'idle'); }
     e.x += e.vx * dt; return;
@@ -739,15 +749,15 @@ function updEnemy(e, dt) {
     }
     phys(e, dt); if (e.state === 'dead' || e.wet) return;
     const p = clamp((V - e.vz) / (2 * V), 0, 1); e.frame = Math.min(n - 1, 4 + Math.round(p * (n - 5)));
-    if (p > 0.5 && !e.swung) { e.swung = true; sfx('swoosh'); arc(e.x + e.face * 30 * e.scale, GROUND - e.z - 90 * e.scale, e.face, [-80, 80, 120 * e.scale, 22], '255,150,140'); }
-    if (p > 0.55 && !e.hitDone) { const d = (P.x - e.x) * e.face; if (d > -30 && d < reach + 40 && P.z < 140) { e.hitDone = true; damagePlayer(T.dmg, e, false); } }
+    if (p > 0.5 && !e.swung) { e.swung = true; sfx('swoosh'); arc(e.x + e.face * 30 * e.scale, GROUND - hz(e) - 90 * e.scale, e.face, [-80, 80, 120 * e.scale, 22], '255,150,140'); }
+    if (p > 0.55 && !e.hitDone) { const d = (P.x - e.x) * e.face; if (d > -30 && d < reach + 40 && hz(P) - hz(e) < 140) { e.hitDone = true; damagePlayer(T.dmg, e, false); } }
     if (e.z <= 0 && e.vz === 0) { e.air = false; e.state = 'idle'; e.cd = rand(0.8, 1.6); setAnim(e, 'idle'); }
     return;
   }
   if (e.state === 'throw') {
     adv(e, dt);
-    if (e.frame >= 10 && !e.thrown) { e.thrown = true; sfx('throw'); shots.push({ x: e.x + e.face * 50, h: 120, vx: e.face * (e.elite ? 620 : 520), rot: 0, own: 'e' });
-      if (e.boss) { shots.push({ x: e.x + e.face * 50, h: 50, vx: e.face * 560, rot: 1, own: 'e' }); } }
+    if (e.frame >= 10 && !e.thrown) { e.thrown = true; sfx('throw'); shots.push({ x: e.x + e.face * 50, h: 120 - (e.base || 0), vx: e.face * (e.elite ? 620 : 520), rot: 0, own: 'e' });
+      if (e.boss) { shots.push({ x: e.x + e.face * 50, h: 50 - (e.base || 0), vx: e.face * 560, rot: 1, own: 'e' }); } }
     if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); }
     return;
   }
@@ -758,7 +768,7 @@ function updEnemy(e, dt) {
   if (P.state !== 'dead') {
     const canThrow = (T.thrower || T.throws) && e.tcd <= 0 && onScreen(e) && ad > 260 && ad < 760;
     if (canThrow && (T.thrower || Math.random() < 0.02)) { e.state = 'throw'; setAnim(e, 'throw'); e.thrown = false; e.tcd = T.thrower ? rand(2.0, 3.2) : rand(3, 5); return; }
-    if (!T.thrower && !e.boss && e.cd <= 0 && ad > 230 && ad < 430 && P.z <= 0 && solidAt(P.x) && attackers() < 1 && Math.random() < dt * 0.9) {
+    if (!T.thrower && !e.boss && e.cd <= 0 && ad > 230 && ad < 430 && P.z <= 0 && solidAt(P.x) && dropAt(P.x) === dropAt(e.x) && attackers() < 1 && Math.random() < dt * 0.9) {
       e.state = 'leap'; setAnim(e, 'leap'); e.lt = 0; e.air = false; e.hitDone = false; e.swung = false; e.dist = ad; return; }
     if (T.thrower && ad > 160) { want = ad < 300 ? -1 : ad > 540 ? 1 : 0; }
     else if (ad > reach) want = 1;
@@ -776,7 +786,7 @@ function updShots(dt) {
   for (const s of shots) {
     s.x += s.vx * dt; s.rot += dt * 26;
     if (s.own === 'e') {
-      if (Math.abs(s.x - P.x) < 30 && s.h > P.z + 12 && s.h < P.z + 180) { if (damagePlayer(1, { x: s.x - Math.sign(s.vx) * 10 }, true)) s.dead = true; }
+      if (Math.abs(s.x - P.x) < 30 && s.h > hz(P) + 12 && s.h < hz(P) + 180) { if (damagePlayer(1, { x: s.x - Math.sign(s.vx) * 10 }, true)) s.dead = true; }
     } else {
       for (const e of enemies) if (e.state !== 'dead' && Math.abs(s.x - e.x) < 34) { hitEnemy(e, 2, Math.sign(s.vx), 300, true); s.dead = true; break; }
     }
@@ -884,7 +894,7 @@ function buildFoot(nm) {
 }
 function shadowE(e) {
   if (!solidAt(e.x) || e.wet) return;
-  const bo = bobAt(e.x); if (bo) { ctx.save(); ctx.translate(0, bo); shadowE0(e); ctx.restore(); } else shadowE0(e);
+  const bo = bobAt(e.x) + (dropAt(e.x) || 0); if (bo) { ctx.save(); ctx.translate(0, bo); shadowE0(e); ctx.restore(); } else shadowE0(e);
 }
 function shadowE0(e) {
   const m = S[e.sheet], a = m.anims[e.anim], idx = a.frames[Math.min(e.frame, a.count - 1)], ext = FOOT[e.sheet] && FOOT[e.sheet][idx];
@@ -911,7 +921,7 @@ function carryHint() {
   ctx.fillStyle = '#fff3e0'; ctx.fillText(t, x, y + 3); ctx.restore();
 }
 function drawEntity(e) {
-  const x = e.x - camX, y = GROUND + bobAt(e.x) - e.z, s = e.scale || 1;
+  const x = e.x - camX, y = GROUND + bobAt(e.x) - hz(e), s = e.scale || 1;
   let alpha = 1;
   if (e.fade) alpha = Math.max(0, 1 - e.fade);
   if (e === P && P.inv > 0 && P.state !== 'dead' && Math.floor(P.inv * 14) % 2) alpha = 0.55;
