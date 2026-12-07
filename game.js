@@ -755,10 +755,11 @@ function updShots(dt) {
   shots = shots.filter((s) => !s.dead);
 }
 function updWaves(dt) {
-  if (!wave && waveIdx < WAVES.length && P.x > WAVES[waveIdx].at - 120) {
-    const w = WAVES[waveIdx];
+  // đi lại tự do: tới mốc ải nào thì ải đó ra quân (không khoá màn hình, không bắt dọn sạch mới được đi tiếp)
+  const ni = wave ? waveIdx + 1 : waveIdx;
+  if (ni < WAVES.length && P.x > WAVES[ni].at - 120 && !(wave && wave.w.boss)) {
+    waveIdx = ni; const w = WAVES[waveIdx];
     wave = { w, t: 0, queue: w.list.map((l) => ({ type: l[0], side: l[1], at: l[2] })), reT: 6 };
-    lock = { min: w.at - W / 2, max: w.at + W / 2 };
     banner = { text: w.name, sub: w.boss ? 'Trận quyết đấu' : `Ải ${waveIdx + 1} / ${WAVES.length}`, t: 2.6 }; sfx('gong');
   }
   if (!wave) return;
