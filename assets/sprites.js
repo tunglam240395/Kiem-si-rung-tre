@@ -781,11 +781,11 @@ window.SPRITES = {
   "pierEnd": 7762,
   "rafts": [
    {
-    "nm": "raft_log",
+    "nm": "raft",
     "x": 10748,
     "w": 380,
-    "h": 104.6,
-    "ay": 75.2
+    "h": 55.9,
+    "ay": 14.1
    }
   ],
   "bank": {
@@ -793,7 +793,7 @@ window.SPRITES = {
    "solid": 14115
   },
   "end": 14856,
-  "raftDrop": 84
+  "raftDrop": 73
  },
  "carry": {
   "cell": 340,
