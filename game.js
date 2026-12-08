@@ -45,7 +45,7 @@ function heroTf(e) {
 // thời lượng từng frame (giây)
 const ANIM = {
   glide: { glide: { fps: 14, loop: 1 } },
-  swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 } },
+  swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
   soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
   carry: { cpick: { fps: 22 }, cidle: { fps: 8, loop: 1 }, cwalk: { fps: 11, loop: 1 }, cdrop: { fps: 21 }, t1: { fps: 16 }, t2: { fps: 16 }, t3: { fps: 18 }, t4: { fps: 24 }, t5: { fps: 16 }, t6: { fps: 18 }, t7: { fps: 18 }, t8: { fps: 15 }, t9: { fps: 17 } },
   hero: { idle: { fps: 15, loop: 1 }, run: { fps: 17, loop: 1 }, jump: { fps: 0 }, land: { d: [.03, .03, .03, .035, .035, .04] }, block: { fps: 0 },
@@ -756,8 +756,8 @@ function updSwim(p, dt) {
   p.state = 'swim';
   if (S.swim && p.sheet !== 'swim' && !p.dip) { p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; }
   const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), SA = S.swim && S.swim.anims;
-  let turning = p.sheet === 'swim' && p.anim === 'turn' && !p.done;
-  if (!turning && mv && mv !== p.face && SA && SA.turn && p.sheet === 'swim' && !p.dip) { p.anim = ''; setAnim(p, 'turn'); turning = true; }   // quay người dưới nước
+  let turning = p.sheet === 'swim' && /^turn/.test(p.anim) && !p.done;
+  if (!turning && mv && mv !== p.face && SA && SA.turn && p.sheet === 'swim' && !p.dip) { p.anim = ''; setAnim(p, SA.turn2 && Math.random() < 0.5 ? 'turn2' : 'turn'); turning = true; }   // quay qua mặt trước hoặc qua lưng (ngẫu nhiên)   // quay người dưới nước
   else if (mv && !turning) p.face = mv;
   p.vx += ((turning ? 0 : mv) * SPEED * SWIM_K - p.vx) * Math.min(1, dt * 4);
   if (pressed.jump && p.vz === 0 && !p.dip && !p.jprep) { p.jprep = JPREP; p.jo = 0; }   // bấm nhảy: nhún xuống lấy đà một nhịp rồi mới bật
