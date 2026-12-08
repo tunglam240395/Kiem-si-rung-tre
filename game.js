@@ -45,6 +45,7 @@ function heroTf(e) {
 // thời lượng từng frame (giây)
 const ANIM = {
   glide: { glide: { fps: 14, loop: 1 } },
+  gslash: { gslash: { fps: 22 } },
   cqua: { qpick: { fps: 20 }, qidle: { fps: 10, loop: 1 }, qrun: { fps: 25, loop: 1 }, qthrow: { fps: 22 } },   // Nam cầm xác quạ
   qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },   // quạ tự đếm khung (updCrows), không dùng adv
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
@@ -813,7 +814,10 @@ const SLASH = {
 const STEP = [{ dmg: 1, kb: 230 }, { dmg: 1, kb: 250 }, { dmg: 2, kb: 560, heavy: true, lungeK: 1.6, range2: 25 }];
 const PATK = {
   jattack: { hit: [13, 18], dmg: 2, range: [-10, 210], kb: 320, lunge: {}, chain: 99, next: null, arc: [-95, 85, 165, 34], air: true },
+  gslash: { hit: [5, 9], dmg: 2, range: [-10, 215], kb: 320, lunge: {}, chain: 99, next: null, arc: [-120, 40, 165, 34], air: true, gl: true },   // giữ nhảy (đang lướt) + chém
 };
+// chém khi lướt (sheet gslash 18 khung): vung kiếm qua vai chậm, nhát chém 6-9 nhanh, thu kiếm về dáng lướt
+const GSL_D = [...Array(5).fill(.034), ...Array(4).fill(.022), ...Array(4).fill(.034), ...Array(5).fill(.04)];
 const SPEED = 300, JUMPV = 900, G = 2500;
 const GLIDE_FPS = 14;
 const GLIDE_MAX = 2.2, GLIDE_G = 0.25, GLIDE_V = 140;   // lơ lửng khi giữ nút nhảy
@@ -1157,7 +1161,7 @@ function startAttack(name, step) {
     P.atk = Object.assign({}, B, T, { lunge: L, step, range: [B.range[0], B.range[1] + (T.range2 || 0)], next: step < 2 ? 'slash' : null, chain: step < 2 ? B.chain : 99,
       arc: T.heavy ? [B.arc[0], B.arc[1], B.arc[2] + 18, B.arc[3] + 8] : B.arc });
   } else P.atk = PATK[name];
-  P.state = 'attack'; setAnim(P, name); P.hitSet = new Set(); P.buf = false; P.swung = false;
+  P.state = 'attack'; setAnim(P, P.atk.gl ? 'jump' : name); P.hitSet = new Set(); P.buf = false; P.swung = false;
 }
 function updPlayer(dt) {
   const p = P, onG = p.z <= 0;
@@ -1173,6 +1177,7 @@ function updPlayer(dt) {
   if ((p.qc || p.state === 'qthrow') && updQua(p, dt)) return;
   if (p.state === 'rstop' && updStop(p, dt)) return;
   if (pressed.carry && onG) { const q = crowCorpseNear(), c = corpseNear(); if (q && (!c || Math.abs(q.x - p.x) < Math.abs(c.x - p.x)) && pickCrow(q)) { phys(p, dt); return; } if (c && pickCorpse(c)) { phys(p, dt); return; } }
+  if (p.state === 'attack' && p.atk.gl) { updGslash(p, dt, onG); return; }
   if (p.state === 'attack') {
     const A = p.atk; adv(p, dt);
     if (pressed.attack) p.buf = true;
@@ -1209,7 +1214,9 @@ function updPlayer(dt) {
     if (mv || pressed.attack || pressed.jump) p.state = 'idle';
     else { adv(p, dt); if (p.done) { p.state = 'idle'; setAnim(p, 'idle'); } phys(p, dt); return; }
   }
-  if (pressed.attack) { if (mv) p.face = mv; if (onG) { startAttack('slash', 0); return; } if (!p.airAtk) { p.airAtk = true; p.vz = Math.max(p.vz, 140); startAttack('jattack'); return; } }
+  if (pressed.attack) { if (mv) p.face = mv; if (onG) { startAttack('slash', 0); return; }
+    if (keys.jump && (p.gO || 0) >= 3 && S.gslash) { startAttack('gslash'); p.gsT = 0; p.gsF = 0; phys(p, dt); return; }
+    if (!p.airAtk) { p.airAtk = true; p.vz = Math.max(p.vz, 140); startAttack('jattack'); return; } }
   if (mv) { p.face = mv; p.vx = mv * SPEED; } else p.vx = p.anim === 'run' && onG && !p.wasAir ? p.face * SPEED : 0;
   if (pressed.jump && onG) { p.vz = JUMPV; sfx('jump'); if (dusty(p.x)) fx('fxjump', p.x, 1, 26, p.vx); else if ((p.base || 0) > 0) raftKick(p.x, -420); }
   // giữ nút nhảy khi đang rơi: Nam lơ lửng lâu hơn rồi rơi chậm dần (tối đa GLIDE_MAX giây, chạm đất mới dùng lại)
@@ -1227,6 +1234,21 @@ function updPlayer(dt) {
     p.wasAir = false; adv(p, dt); if (p.frame % 10) adv(p, dt);
     if (p.frame % 10 === 0) { const a = p.frame ? 't7' : 't6'; setCarrySheet(true); p.anim = ''; setAnim(p, a); p.state = 'rstop'; } }
   else { p.wasAir = false; setAnim(p, mv ? 'run' : 'idle'); adv(p, dt); }
+}
+function updGslash(p, dt, onG) {   // chém khi lướt: vẫn lơ lửng, chém xong về dáng lướt (còn giữ nhảy) hoặc rơi (đã thả)
+  const A = p.atk; p.gsT += dt; let f = 0, t = p.gsT;
+  while (f < GSL_D.length && t >= GSL_D[f]) { t -= GSL_D[f]; f++; }
+  const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  p.vx = mv * SPEED * 0.7; p.gs = GLIDE_G; p.vz = Math.max(p.vz, -GLIDE_V * 0.6);
+  if (f >= GSL_D.length || onG) {
+    p.state = 'idle'; p.gO = onG ? 0 : 6; p.gL = 0; setAnim(p, 'jump');
+    if (onG) { p.wasAir = false; p.state = 'land'; setAnim(p, 'land'); }
+    phys(p, dt); return;
+  }
+  p.gsF = f;
+  if (f >= A.hit[0] - 1 && !p.swung) { p.swung = true; sfx('swoosh'); arc(p.x + p.face * 40, GROUND - hz(p) - 110, p.face, A.arc, '110,180,255'); }
+  if (f >= A.hit[0] && f <= A.hit[1]) doPlayerHits(A);
+  phys(p, dt);
 }
 function updStop(p, dt) {          // khung nối chạy -> thủ thế (nằm trong sheet carry); bấm gì cũng huỷ ngay
   const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -1480,6 +1502,11 @@ function drawEntity(e) {
   let alpha = 1;
   if (e.fade) alpha = Math.max(0, 1 - e.fade);
   if (e === P && P.inv > 0 && P.state !== 'dead' && Math.floor(P.inv * 14) % 2) alpha = 0.55;
+  if (e === P && P.state === 'attack' && P.atk && P.atk.gl) {   // chém khi lướt: hoà nhanh từ dáng lướt sang sheet gslash
+    const m = Math.min(1, P.gsT / 0.07);
+    if (m < 1) drawSprite('glide', 'glide', 6, x, y, e.face, s, e.flash, alpha * (1 - m), null);
+    drawSprite('gslash', 'gslash', P.gsF, x, y, e.face, s, e.flash, alpha * m, null); return;
+  }
   if (e === P && P.gO > 0 && S.glide && P.state !== 'dead') {   // đang lơ lửng: vẽ sheet glide, hoà với khung nhảy lúc mới mở áo
     const n = S.glide.anims.glide.count, f = P.gO < 6 ? Math.floor(P.gO) : 6 + Math.floor(P.gL * GLIDE_FPS) % (n - 6), m = Math.min(1, P.gO / 1.5);
     if (m < 1) drawSprite(e.sheet, e.anim, e.frame, x, y, e.face, s, e.flash, alpha * (1 - m), null);
