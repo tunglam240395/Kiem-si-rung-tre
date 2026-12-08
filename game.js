@@ -674,7 +674,7 @@ const SWIM_K = 0.55;
 function swimZ() { return S.swim ? -S.swim.depth : -170; }      // độ chìm khi nổi (chân dưới mặt nước)
 function physP(e, ox) {          // Nam: đất (0) / mặt bè (thấp hơn) / nước (bơi)
   const ab = hz(e), dr = dropAt(e.x);
-  if (e.wet && ab > 0) e.wet = false;                    // đã bật khỏi mặt nước
+  if (e.wet && ab > 0) { e.wet = false; e.dip = false; }   // đã bật khỏi mặt nước
   if (e.wet || (dr === null && ab <= 0 && e.vz <= 0)) { if (!e.wet) { e.base = 0; e.z = ab; } swimPhys(e, ox); }
   else if (dr !== null && e.vz <= 0 && ab <= -dr + (e.z <= 0 ? 6 : 0)) {      // đang đứng thì bám theo dốc đầu cầu
     if (e.vz < -500 && dusty(e.x)) { grassKick(e.x, 8, 140); fx('fxland', e.x, 1, 13, e.vx); }
@@ -682,10 +682,14 @@ function physP(e, ox) {          // Nam: đất (0) / mặt bè (thấp hơn) / 
     e.base = dr; e.z = 0; e.vz = 0;
   }
 }
+// lúc rơi xuống / bật lên, Nam vẫn dùng sheet đứng (neo ở chân) và chìm thêm DIP_C cho tới khi cằm ngang mặt nước,
+// rồi mới đổi sang sheet bơi (neo ở cằm) -> đầu không nhảy vọt 170px khi đổi sheet
+const DIP_C = 170;      // cằm Nam cao hơn chân ~170px (sheet hero)
 function swimPhys(p, ox) {
-  if (!p.wet) { p.wet = true; splash(p.x, 1.2); p.vz = Math.max(p.vz, -340); }
   const zs = swimZ();
-  if (p.vz <= 0) { p.vz = Math.max(p.vz, -340); if (p.z <= zs + 6) { p.z = zs + Math.sin(clock * 2.4) * 5; p.vz = 0; } }
+  if (!p.wet) { p.wet = true; p.dip = true; splash(p.x, 1.2); p.vz = Math.max(p.vz, -520); }
+  if (p.dip) { if (p.vz <= 0) { p.vz = Math.max(p.vz, -520); if (p.z <= zs - DIP_C) { p.dip = false; p.z += DIP_C; p.vz = 0; if (S.swim) { p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; setAnim(p, 'swim'); } } } }
+  else if (p.vz <= 0) { p.vz = Math.max(p.vz, -340); if (p.z <= zs + 6) { p.z = zs + Math.sin(clock * 2.4) * 5; p.vz = 0; } }
   if (solidAt(p.x) && p.z < -30) p.x = ox;      // không luồn xuống dưới bè / bến: phải nhảy lên
 }
 function updSwim(p, dt) {
@@ -694,14 +698,16 @@ function updSwim(p, dt) {
   p.inv = Math.max(0, p.inv - dt); p.flash = Math.max(0, p.flash - dt * 5);
   if (p.state === 'dead') { adv(p, dt); p.vx *= Math.pow(0.05, dt); phys(p, dt); p.deadT += dt; return; }
   p.state = 'swim';
-  if (S.swim && p.sheet !== 'swim') { p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; }
+  if (S.swim && p.sheet !== 'swim' && !p.dip) { p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; }
   const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   if (mv) p.face = mv;
   p.vx += (mv * SPEED * SWIM_K - p.vx) * Math.min(1, dt * 4);
-  if (pressed.jump && p.vz === 0) {   // bật lên khỏi mặt nước: đủ cao để lên bè / bờ
+  if (pressed.jump && p.vz === 0 && !p.dip) {   // bật lên khỏi mặt nước: đủ cao để lên bè / bờ
+    if (S.swim) { p.dip = true; p.tab = p.sheet = 'hero'; p.anim = ''; p.rev = false; p.z -= DIP_C; }   // đổi sang sheet đứng ngay, giữ cằm tại chỗ
     p.vz = Math.sqrt(2 * G * (-p.z + 120)); if (mv) p.vx = mv * SPEED; splash(p.x, 0.7); sfx('jump');
   }
-  setAnim(p, S.swim ? 'swim' : 'idle'); adv(p, mv ? dt : dt * 0.35);     // bấm di chuyển: sải tay bơi; đứng yên: quạt nước chậm
+  if (p.dip) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), 0, n - 1); }
+  else { setAnim(p, S.swim ? 'swim' : 'idle'); adv(p, mv ? dt : dt * 0.35); }     // bấm di chuyển: sải tay bơi; đứng yên: quạt nước chậm
   if (mv && Math.random() < dt * 2.5) parts.push({ k: 'ripple', x: p.x - mv * 40, y: GROUND + RV.waterTop + 8, l: 0, m: 0.8, r: 24 });
   phys(p, dt);
   if (!p.wet) { p.state = 'idle'; p.wasAir = true; if (p.sheet === 'swim') { p.tab = p.sheet = 'hero'; p.anim = ''; setAnim(p, 'jump'); } }
