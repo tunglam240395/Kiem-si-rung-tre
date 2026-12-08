@@ -46,6 +46,7 @@ function heroTf(e) {
 const ANIM = {
   glide: { glide: { fps: 14, loop: 1 } },
   gslash: { gslash: { fps: 22 } },
+  pcharge: { charge: { fps: 20 }, strike: { fps: 22 } },
   cqua: { qpick: { fps: 20 }, qidle: { fps: 10, loop: 1 }, qrun: { fps: 25, loop: 1 }, qthrow: { fps: 22 } },   // Nam cầm xác quạ
   qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },   // quạ tự đếm khung (updCrows), không dùng adv
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
@@ -817,6 +818,9 @@ const PATK = {
   gslash: { hit: [5, 9], dmg: 2, range: [-10, 215], kb: 320, lunge: {}, chain: 99, next: null, arc: [-120, 40, 165, 34], air: true, gl: true },   // giữ nhảy (đang lướt) + chém
 };
 // chém khi lướt (sheet gslash 18 khung): vung kiếm qua vai chậm, nhát chém 6-9 nhanh, thu kiếm về dáng lướt
+// giữ nút chém: gồng (sheet pcharge 'charge': khung 0-7 vung kiếm lên, 8-17 lặp giữ thế); nhả: bổ mạnh ('strike', khung 5 = kiếm chạm đất)
+const CHARGE_HOLD = 0.22, CHARGE_FULL = 0.85, CH_UP = 0.05, CH_LOOP = 0.07;
+const ST_D = [.032, .03, .026, .024, .024, .03, .06, .06, .06, .06, .06, ...Array(7).fill(.045)];
 const GSL_D = [...Array(5).fill(.034), ...Array(4).fill(.022), ...Array(4).fill(.034), ...Array(5).fill(.04)];
 const SPEED = 300, JUMPV = 900, G = 2500;
 const GLIDE_FPS = 14;
@@ -1176,6 +1180,7 @@ function updPlayer(dt) {
   if (p.carryE) { updCarry(p, dt, onG); return; }
   if ((p.qc || p.state === 'qthrow') && updQua(p, dt)) return;
   if (p.state === 'rstop' && updStop(p, dt)) return;
+  if ((p.state === 'prep' || p.state === 'charge' || p.state === 'strike') && updCharge(p, dt, onG)) return;
   if (pressed.carry && onG) { const q = crowCorpseNear(), c = corpseNear(); if (q && (!c || Math.abs(q.x - p.x) < Math.abs(c.x - p.x)) && pickCrow(q)) { phys(p, dt); return; } if (c && pickCorpse(c)) { phys(p, dt); return; } }
   if (p.state === 'attack' && p.atk.gl) { updGslash(p, dt, onG); return; }
   if (p.state === 'attack') {
@@ -1214,7 +1219,7 @@ function updPlayer(dt) {
     if (mv || pressed.attack || pressed.jump) p.state = 'idle';
     else { adv(p, dt); if (p.done) { p.state = 'idle'; setAnim(p, 'idle'); } phys(p, dt); return; }
   }
-  if (pressed.attack) { if (mv) p.face = mv; if (onG) { startAttack('slash', 0); return; }
+  if (pressed.attack) { if (mv) p.face = mv; if (onG) { if (S.pcharge && keys.attack) { p.state = 'prep'; p.chT = 0; p.vx = 0; phys(p, dt); return; } startAttack('slash', 0); return; }
     if (keys.jump && (p.gO || 0) >= 3 && S.gslash) { startAttack('gslash'); p.gsT = 0; p.gsF = 0; phys(p, dt); return; }
     if (!p.airAtk) { p.airAtk = true; p.vz = Math.max(p.vz, 140); startAttack('jattack'); return; } }
   if (mv) { p.face = mv; p.vx = mv * SPEED; } else p.vx = p.anim === 'run' && onG && !p.wasAir ? p.face * SPEED : 0;
@@ -1234,6 +1239,39 @@ function updPlayer(dt) {
     p.wasAir = false; adv(p, dt); if (p.frame % 10) adv(p, dt);
     if (p.frame % 10 === 0) { const a = p.frame ? 't7' : 't6'; setCarrySheet(true); p.anim = ''; setAnim(p, a); p.state = 'rstop'; } }
   else { p.wasAir = false; setAnim(p, mv ? 'run' : 'idle'); adv(p, dt); }
+}
+function updCharge(p, dt, onG) {   // bấm nhanh = chém thường; giữ = gồng (đứng yên), nhả = bổ mạnh
+  const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0); p.vx = 0;
+  if (p.state === 'prep') {
+    if (!keys.attack) { p.state = 'idle'; if (mv) p.face = mv; startAttack('slash', 0); phys(p, dt); return true; }
+    if (pressed.jump || keys.block || !onG) { p.state = 'idle'; return false; }
+    p.chT += dt; if (p.chT >= CHARGE_HOLD) { p.state = 'charge'; p.chT = 0; p.chF = 0; p.chFull = false; }
+    setAnim(p, 'idle'); adv(p, dt); phys(p, dt); return true;
+  }
+  if (p.state === 'charge') {
+    if (pressed.jump || keys.block || !onG) { p.state = 'idle'; setAnim(p, 'idle'); return false; }
+    p.chT += dt; const up = 8 * CH_UP;
+    p.chF = p.chT < up ? Math.floor(p.chT / CH_UP) : 8 + Math.floor((p.chT - up) / CH_LOOP) % 10;
+    if (!p.chFull && p.chT >= CHARGE_FULL) { p.chFull = true; sfx('swoosh'); }
+    if (!keys.attack) {
+      const F = p.chFull; p.state = 'strike'; p.stT = 0; p.chF = 0; p.swung = false; p.stImp = false; p.hitSet = new Set();
+      p.atkS = { dmg: F ? 3 : 2, kb: F ? 720 : 450, range: [0, F ? 260 : 230], heavy: true, full: F };
+    }
+    phys(p, dt); return true;
+  }
+  // bổ xuống
+  const A = p.atkS; p.stT += dt; let f = 0, t = p.stT;
+  while (f < ST_D.length && t >= ST_D[f]) { t -= ST_D[f]; f++; }
+  if (f >= ST_D.length) { p.state = 'idle'; setAnim(p, 'idle'); phys(p, dt); return true; }
+  p.chF = f;
+  if (f >= 2 && !p.swung) { p.swung = true; sfx('heavy'); }
+  if (f >= 3 && f <= 6) doPlayerHits(A);
+  if (f >= 5 && !p.stImp) {   // kiếm chạm đất: rung màn hình, bụi, chậm thời gian
+    p.stImp = true; const ix = p.x + p.face * 165;
+    shake = Math.max(shake, A.full ? 16 : 10); hitstop = Math.max(hitstop, 0.05); slow = 0.35; slowT = A.full ? 0.28 : 0.14;
+    grassKick(ix, A.full ? 10 : 7, A.full ? 200 : 150); if (dusty(ix)) fx('fxland', ix, A.full ? 1.3 : 1, 13, 0);
+  }
+  phys(p, dt); return true;
 }
 function updGslash(p, dt, onG) {   // chém khi lướt: vẫn lơ lửng, chém xong về dáng lướt (còn giữ nhảy) hoặc rơi (đã thả)
   const A = p.atk; p.gsT += dt; let f = 0, t = p.gsT;
@@ -1502,6 +1540,10 @@ function drawEntity(e) {
   let alpha = 1;
   if (e.fade) alpha = Math.max(0, 1 - e.fade);
   if (e === P && P.inv > 0 && P.state !== 'dead' && Math.floor(P.inv * 14) % 2) alpha = 0.55;
+  if (e === P && (P.state === 'charge' || P.state === 'strike') && S.pcharge) {   // gồng / bổ mạnh: sheet pcharge; gồng đủ lực thì người run nhẹ
+    const j = P.state === 'charge' && P.chFull ? Math.sin(clock * 70) * 1.5 : 0;
+    drawSprite('pcharge', P.state, P.chF, x + j, y, e.face, s, e.flash, alpha, null); return;
+  }
   if (e === P && P.state === 'attack' && P.atk && P.atk.gl) {   // chém khi lướt: hoà nhanh từ dáng lướt sang sheet gslash
     const m = Math.min(1, P.gsT / 0.07);
     if (m < 1) drawSprite('glide', 'glide', 6, x, y, e.face, s, e.flash, alpha * (1 - m), null);
