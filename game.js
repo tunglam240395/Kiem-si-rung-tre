@@ -45,6 +45,7 @@ function heroTf(e) {
 // thời lượng từng frame (giây)
 const ANIM = {
   swim: { swim: { fps: 16, loop: 1 } },
+  soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
   carry: { cpick: { fps: 22 }, cidle: { fps: 8, loop: 1 }, cwalk: { fps: 11, loop: 1 }, cdrop: { fps: 21 }, t1: { fps: 16 }, t2: { fps: 16 }, t3: { fps: 18 }, t4: { fps: 24 }, t5: { fps: 16 }, t6: { fps: 18 }, t7: { fps: 18 }, t8: { fps: 15 }, t9: { fps: 17 } },
   hero: { idle: { fps: 15, loop: 1 }, run: { fps: 17, loop: 1 }, jump: { fps: 0 }, land: { d: [.03, .03, .03, .035, .035, .04] }, block: { fps: 0 },
     slashd: { d: [.03, .028, .026, .026, .026, .026, .024, .024, .026, .028, .032, .04, .04, .042, .045, .05, .05, .05, .05, .05] }, slashh: { d: [.03, .028, .026, .026, .026, .026, .024, .024, .026, .028, .032, .04, .04, .042, .045, .05, .05, .05, .05, .05] }, slashu: { d: [.03, .028, .026, .026, .026, .026, .024, .024, .026, .028, .032, .04, .04, .042, .045, .05, .05, .05, .05, .05] },
@@ -253,6 +254,60 @@ function updGrass(dt) {
     t.cd -= dt;
     if (t.br >= 0) { t.br += dt; if (t.br * 22 >= 12) { t.br = -1; t.cd = 0.15; } continue; }
     for (const e of ents) if (e.z < 30 && Math.abs(e.vx) > 70 && Math.abs(e.x - t.x) < 26 + 20 * t.sc) { brush(t, Math.sign(e.vx)); break; }
+  }
+}
+/* sóc: 5% mỗi điểm trên đất liền; ngồi/ăn, thấy người thì chạy ngang (xa người) hoặc chạy vào rừng (nhỏ dần, mờ dần) */
+let SOCS = [];
+function landAt(x) { const B = S.bg4 && S.bg4.bridge; if (B && x > B[0] - 120 && x < B[1] + 120) return false; if (RV && x > RV.pierEnd - 160 && x < RV.bank.solid + 80) return false; return x > 60 && x < WORLD_END - 60; }
+function initSocs() {
+  SOCS = []; if (!S.soc) return;
+  for (let x = 700; x < WORLD_END - 200; x += 120) if (landAt(x) && Math.random() < 0.05) SOCS.push(mkSoc(x + rand(-40, 40)));
+}
+function mkSoc(x) { const s = { tab: 'soc', sheet: 'soc', x, face: Math.random() < 0.5 ? 1 : -1, anim: '', frame: 0, ft: 0, st: 'sit', t: rand(1, 4), dep: 0, a: 1, vx: 0 }; setAnim(s, Math.random() < 0.5 ? 'eat' : 'idle'); s.frame = Math.floor(rand(0, 20)); return s; }
+function humans() { const l = P.state === 'dead' ? [] : [P]; for (const e of enemies) if (e.state !== 'dead' && !e.carried) l.push(e); return l; }
+function scareDir(s) {         // hướng tránh người: ngược tổng lực đẩy của mọi người trong 420px
+  let f = 0; for (const h of humans()) { const d = s.x - h.x; if (Math.abs(d) < 420) f += Math.sign(d || 1) * (420 - Math.abs(d)); }
+  return f === 0 ? s.face : Math.sign(f);
+}
+function updSocs(dt) {
+  for (const s of SOCS) {
+    if (s.x < camX - 900 || s.x > camX + W + 900) continue;
+    adv(s, dt); s.t -= dt;
+    let near = 1e9; for (const h of humans()) near = Math.min(near, Math.abs(h.x - s.x) + Math.max(0, hz(h)) * 0.5);
+    if (s.st === 'sit' || s.st === 'walk') {
+      if (near < 250) { s.st = 'alert'; s.t = rand(0.08, 0.25); setAnim(s, 'idle'); s.face = -scareDir(s); continue; }   // khựng lại nhìn người 1 nhịp
+      if (s.st === 'walk') { s.x += s.vx * dt; if (s.t <= 0 || !landAt(s.x + s.vx * 0.5)) { s.st = 'sit'; s.t = rand(2, 5); setAnim(s, Math.random() < 0.55 ? 'eat' : 'idle'); } continue; }
+      if (s.t <= 0) {
+        const r = Math.random();
+        if (r < 0.3) { s.st = 'walk'; s.face = Math.random() < 0.5 ? 1 : -1; s.vx = s.face * 95; s.t = rand(0.5, 0.9); setAnim(s, 'walk'); }
+        else { s.t = rand(2, 5); setAnim(s, r < 0.65 ? 'eat' : 'idle'); }
+      }
+      continue;
+    }
+    if (s.st === 'alert') {
+      if (s.t > 0) continue;
+      const dir = scareDir(s);
+      if (Math.random() < 0.5 && landAt(s.x + dir * 260)) { s.st = 'run'; s.face = dir; s.vx = 0; s.t = 0.35; setAnim(s, 'run'); }
+      else { s.st = 'flee'; s.face = dir; s.vx = dir * 60; setAnim(s, 'flee'); }
+      continue;
+    }
+    if (s.st === 'run') {
+      if (s.t <= 0) { s.t = 0.35; const d = scareDir(s); if (d !== s.face && near < 300) s.face = d; }   // người chặn đầu thì quay đầu
+      s.vx += (s.face * 520 - s.vx) * Math.min(1, dt * 6); s.x += s.vx * dt;
+      if (!landAt(s.x + s.face * 60)) { s.st = 'flee'; s.vx = s.face * 60; setAnim(s, 'flee'); }   // hết đất (cầu/sông): rẽ vào rừng
+      if (near > 1100 && (s.x < camX - 120 || s.x > camX + W + 120)) s.dead = true;
+      continue;
+    }
+    if (s.st === 'flee') { s.dep += dt / 1.5; s.x += s.vx * dt * (1 - s.dep); s.a = clamp((1 - s.dep) / 0.4, 0, 1); if (s.dep >= 1) s.dead = true; }
+  }
+  if (SOCS.some((s) => s.dead)) SOCS = SOCS.filter((s) => !s.dead);
+}
+function drawSocs() {
+  for (const s of SOCS) {
+    const x = s.x - camX; if (x < -100 || x > W + 100) continue;
+    const k = 1 - 0.62 * s.dep, y = GROUND - 2 - s.dep * 70;       // chạy vào rừng: lên phía trong, nhỏ dần
+    ctx.globalAlpha = 0.28 * s.a; ctx.fillStyle = '#1a1208'; ctx.beginPath(); ctx.ellipse(x, y + 1, 20 * k, 4 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    drawSprite('soc', s.anim, s.frame, x, y, s.face, k, 0, s.a);
   }
 }
 function drawGrass(front) {
@@ -470,6 +525,7 @@ function newGame() {
   P = { tab: 'hero', sheet: 'hero', scale: 1, x: 260, z: 0, vx: 0, vz: 0, face: 1, anim: 'idle', frame: 0, ft: 0, hp: 12, maxhp: 12, inv: 0, flash: 0,
     state: 'idle', buf: false, hitSet: new Set(), blockT: 0, combo: 0, comboT: 0, hurtT: 0, swung: false };
   enemies = []; shots = []; parts = []; arcs = []; camX = 0; shake = 0; hitstop = 0; slow = 1; slowT = 0; score = 0; waveIdx = 0; wave = null; lock = null;
+  initSocs();
   banner = { text: 'Ải đầu · Rừng thiêng bên sông', sub: 'Tiến về phía trước', t: 3 }; clock = 0; redFlash = 0;
 }
 function spawnEnemy(type, side) {
@@ -920,7 +976,7 @@ function update(dt) {
   const gdt = dt * slow;
   updPlayer(gdt);
   for (const e of enemies) updEnemy(e, gdt);
-  updShots(gdt); updParts(gdt); updWaves(gdt); updRafts(gdt);
+  updShots(gdt); updParts(gdt); updWaves(gdt); updRafts(gdt); updSocs(gdt);
   const target = lock ? (lock.min + lock.max) / 2 - W / 2 : P.x - W * 0.42 + P.face * 60;
   camX += (clamp(target, 0, WORLD_END - W) - camX) * Math.min(1, dt * (lock ? 3 : 5));
   if (P.state === 'dead' && P.deadT > 2.2 && state === 'play') { state = 'over'; saveBest(); }
@@ -1108,6 +1164,7 @@ function render(dt) {
   drawBG4();
   mist();
   drawGrass(false);
+  drawSocs();
   for (const e of enemies) if (!e.carried) shadowE(e);
   shadowE(P);
   for (const e of enemies) if (e.state === 'dead' && !e.carried) drawEntity(e);
@@ -1174,7 +1231,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 (async () => {
