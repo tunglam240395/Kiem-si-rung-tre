@@ -278,9 +278,11 @@ function updGrass(dt) {
 let SOCS = [];
 function landAt(x) { const B = S.bg4 && S.bg4.bridge; if (B && x > B[0] - 120 && x < B[1] + 120) return false; if (RV && x > RV.pierEnd - 160 && x < RV.bank.solid + 80) return false; return x > 60 && x < WORLD_END - 60; }
 let SOC_SPOTS = [];
+const SOC_GAP = 3500;
 function initSocs() {        // điểm 5% định sẵn; chỉ hiện 1 con một lúc: con hiện tại đi khuất mới tới lượt điểm kế tiếp phía trước
   SOCS = []; SOC_SPOTS = []; if (!S.soc) return;
-  for (let x = 700; x < WORLD_END - 200; x += 120) if (landAt(x) && Math.random() < 0.05) SOC_SPOTS.push(x + rand(-40, 40));
+  let last = -1e9;      // thưa: mỗi điểm cách điểm trước tối thiểu SOC_GAP
+  for (let x = 700; x < WORLD_END - 200; x += 120) if (x - last > SOC_GAP && landAt(x) && Math.random() < 0.05) { SOC_SPOTS.push(x + rand(-40, 40)); last = x; }
 }
 function spawnSocs() {
   for (const s of SOCS) if (s.st !== 'run' && s.st !== 'flee' && (s.x < camX - 300 || s.x > camX + W + 1500)) s.dead = true;   // bỏ lại phía sau thì thôi
@@ -675,7 +677,7 @@ const SWIM_K = 0.55;
 function swimZ() { return S.swim ? -S.swim.depth : -170; }      // độ chìm khi nổi (chân dưới mặt nước)
 function physP(e, ox) {          // Nam: đất (0) / mặt bè (thấp hơn) / nước (bơi)
   const ab = hz(e), dr = dropAt(e.x);
-  if (e.wet && ab > 0) { e.wet = false; e.dip = false; }   // đã bật khỏi mặt nước
+  if (e.wet && ab > 0) { e.wet = false; e.dip = false; e.jprep = 0; e.jo = 0; }   // đã bật khỏi mặt nước
   if (e.wet || (dr === null && ab <= 0 && e.vz <= 0)) { if (!e.wet) { e.base = 0; e.z = ab; } swimPhys(e, ox); }
   else if (dr !== null && e.vz <= 0 && ab <= -dr + (e.z <= 0 ? 6 : 0)) {      // đang đứng thì bám theo dốc đầu cầu
     if (e.vz < -500 && dusty(e.x)) { grassKick(e.x, 8, 140); fx('fxland', e.x, 1, 13, e.vx); }
@@ -685,13 +687,15 @@ function physP(e, ox) {          // Nam: đất (0) / mặt bè (thấp hơn) / 
 }
 // lúc rơi xuống / bật lên, Nam vẫn dùng sheet đứng (neo ở chân) và chìm thêm DIP_C cho tới khi cằm ngang mặt nước,
 // rồi mới đổi sang sheet bơi (neo ở cằm) -> đầu không nhảy vọt 170px khi đổi sheet
-const DIP_C = 170;      // cằm Nam cao hơn chân ~170px (sheet hero)
+const DIP_C = 170;
+const JPREP = 0.11, GHOST_T = 0.13;
+function ghostOf(p, dz) { p.ghost = { sheet: p.sheet, anim: p.anim, frame: p.frame, face: p.face, dz, t: GHOST_T }; }   // hình cũ mờ dần lúc đổi sheet (bơi <-> đứng)      // cằm Nam cao hơn chân ~170px (sheet hero)
 function swimPhys(p, ox) {
   const zs = swimZ();
   if (!p.wet) { p.wet = true; p.dip = true; p.splashed = false; p.vz = Math.max(p.vz, -520); }
   if (p.dip && !p.splashed && p.vz <= 0 && p.z <= -RV.waterTop) { p.splashed = true; splash(p.x, 1.2); }   // té nước đúng lúc chân chạm mặt nước
-  if (p.dip) { if (p.vz <= 0) { p.vz = Math.max(p.vz, -520); if (p.z <= zs - DIP_C) { p.dip = false; p.z += DIP_C; p.vz = 0; if (S.swim) { p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; setAnim(p, 'swim'); } } } }
-  else if (p.vz <= 0) { p.vz = Math.max(p.vz, -340); if (p.z <= zs + 6) { p.z = zs + Math.sin(clock * 2.4) * 5; p.vz = 0; } }
+  if (p.dip) { if (p.vz <= 0) { p.vz = Math.max(p.vz, -520); if (p.z <= zs - DIP_C) { p.dip = false; p.z += DIP_C; p.vz = 0; if (S.swim) { ghostOf(p, -DIP_C); p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; setAnim(p, (keys.right || keys.left) ? 'swim' : 'idle'); } } } }
+  else if (p.vz <= 0) { p.vz = Math.max(p.vz, -340); if (p.z <= zs + 6) { p.z = zs + Math.sin(clock * 2.4) * 5 - (p.jo || 0); p.vz = 0; } }
   if (solidAt(p.x) && p.z < -30) p.x = ox;      // không luồn xuống dưới bè / bến: phải nhảy lên
 }
 function updSwim(p, dt) {
@@ -706,9 +710,14 @@ function updSwim(p, dt) {
   if (!turning && mv && mv !== p.face && SA && SA.turn && p.sheet === 'swim' && !p.dip) { p.anim = ''; setAnim(p, 'turn'); turning = true; }   // quay người dưới nước
   else if (mv && !turning) p.face = mv;
   p.vx += ((turning ? 0 : mv) * SPEED * SWIM_K - p.vx) * Math.min(1, dt * 4);
-  if (pressed.jump && p.vz === 0 && !p.dip) {   // bật lên khỏi mặt nước: đủ cao để lên bè / bờ
-    if (S.swim) { p.dip = true; p.tab = p.sheet = 'hero'; p.anim = ''; p.rev = false; p.z -= DIP_C; }   // đổi sang sheet đứng ngay, giữ cằm tại chỗ
-    p.vz = Math.sqrt(2 * G * (-p.z + 120)); if (mv) p.vx = mv * SPEED; splash(p.x, 0.7); sfx('jump');
+  if (pressed.jump && p.vz === 0 && !p.dip && !p.jprep) { p.jprep = JPREP; p.jo = 0; }   // bấm nhảy: nhún xuống lấy đà một nhịp rồi mới bật
+  if (p.jprep) {
+    p.jprep = Math.max(0, p.jprep - dt); const u = 1 - p.jprep / JPREP; p.jo = 22 * Math.sin(u * Math.PI * 0.5);
+    if (!p.jprep) {   // bật lên khỏi mặt nước: đủ cao để lên bè / bờ
+      p.jo = 0;
+      if (S.swim) { ghostOf(p, DIP_C); p.dip = true; p.tab = p.sheet = 'hero'; p.anim = ''; p.rev = false; p.z -= DIP_C; }   // đổi sang sheet đứng, giữ cằm tại chỗ
+      p.vz = Math.sqrt(2 * G * (-p.z + 120)); if (mv) p.vx = mv * SPEED; splash(p.x, 0.7); sfx('jump');
+    }
   }
   if (p.dip) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), 0, n - 1); }
   else if (turning) { adv(p, dt); if (p.done) { p.face = -p.face; setAnim(p, mv ? 'swim' : 'idle'); } }   // quay xong: lật hướng (khung cuối đã quay mặt sang bên kia)
@@ -862,7 +871,7 @@ function updPlayer(dt) {
   if (mv) { p.face = mv; p.vx = mv * SPEED; } else p.vx = p.anim === 'run' && onG && !p.wasAir ? p.face * SPEED : 0;
   if (pressed.jump && onG) { p.vz = JUMPV; sfx('jump'); if (dusty(p.x)) fx('fxjump', p.x, 1, 26, p.vx); else if ((p.base || 0) > 0) raftKick(p.x, -420); }
   phys(p, dt);
-  if (p.z > 0) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - p.vz) / (2 * JUMPV)) * (n - 1)), 0, n - 1); p.wasAir = true; }
+  if (p.z > 0 || p.wet) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), 0, n - 1); p.wasAir = true; }   // vừa rơi xuống nước: giữ dáng nhảy, không lộ 1 khung tiếp đất
   else if (p.wasAir && !mv && S[p.sheet].anims.land) { p.wasAir = false; p.state = 'land'; setAnim(p, 'land'); }
   else if (!mv && p.anim === 'run') {   // thả nút chạy: chạy nốt (nhanh gấp đôi) tới khung 0/10 rồi nối t6/t7 về thủ thế
     p.wasAir = false; adv(p, dt); if (p.frame % 10) adv(p, dt);
@@ -1006,6 +1015,7 @@ function updParts(dt) {
 }
 function update(dt) {
   clock += dt;
+  if (P && P.ghost && (P.ghost.t -= dt) <= 0) P.ghost = null;
   if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
   redFlash = Math.max(0, redFlash - dt * 2.5); shake *= Math.pow(0.002, dt);
   if (slowT > 0) { slowT -= dt; if (slowT <= 0) slow = 1; }
@@ -1092,7 +1102,9 @@ function drawEntity(e) {
   let alpha = 1;
   if (e.fade) alpha = Math.max(0, 1 - e.fade);
   if (e === P && P.inv > 0 && P.state !== 'dead' && Math.floor(P.inv * 14) % 2) alpha = 0.55;
-  drawSprite(e.sheet, e.anim, e.rev ? S[e.sheet].anims[e.anim].count - 1 - e.frame : e.frame, x, y, e.face, s, e.flash, alpha, e === P ? heroTf(e) : null);
+  const g = e.ghost, k = g ? g.t / GHOST_T : 0;
+  if (g && S[g.sheet].anims[g.anim]) drawSprite(g.sheet, g.anim, g.frame, x, y - g.dz, g.face, s, 0, alpha * k, null);
+  drawSprite(e.sheet, e.anim, e.rev ? S[e.sheet].anims[e.anim].count - 1 - e.frame : e.frame, x, y, e.face, s, e.flash, alpha * (1 - k * 0.85), e === P ? heroTf(e) : null);
   if (e.boss && e.state !== 'dead') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 + 0.08 * Math.sin(clock * 6); const g = ctx.createRadialGradient(x, y - 110, 10, x, y - 110, 150); g.addColorStop(0, 'rgba(255,80,60,1)'); g.addColorStop(1, 'rgba(255,40,40,0)'); ctx.fillStyle = g; ctx.fillRect(x - 150, y - 260, 300, 300); ctx.restore(); }
 }
 function drawParts() {
