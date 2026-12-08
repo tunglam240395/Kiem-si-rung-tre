@@ -244,9 +244,13 @@ function drawRaftWater() {
 }
 function drawWaterLip() {   // vẽ lại mặt nước của nền (mờ) phủ lên phần chìm của bè / người rơi xuống sông
   if (!RV || camX + W < RV.pierEnd || camX > RV.bank.solid) return;
-  const y0 = GROUND + RV.waterTop + 10, a = Math.max(0, RV.pierEnd + 40 - camX), b = Math.min(W, RV.bank.solid - 40 - camX);
+  const y0 = GROUND + RV.waterTop + 10, a = Math.max(0, RV.pierEnd - 80 - camX), b = Math.min(W, RV.bank.solid - 40 - camX);
   if (b <= a) return;
   ctx.save(); ctx.beginPath(); ctx.rect(a, y0, b - a, H - y0); ctx.clip(); ctx.globalAlpha = 0.72; drawTiles(ctx, y0, H); drawWater(ctx, y0); ctx.restore();
+  // đá/bờ ở gần người xem hơn người bơi: vẽ đè trọn khối đá (tách sẵn theo chiều sâu, build_rivfront.py)
+  // chỉ quanh người đang dưới nước (người đứng trên bến/bờ không bị đá che)
+  const F = RV.front, sw = [P, ...enemies].filter((e) => e.wet && !e.carried);
+  if (F && IMG.rivfront && sw.length) { ctx.save(); ctx.beginPath(); for (const e of sw) ctx.rect(e.x - camX - 170, 0, 340, H); ctx.clip(); ctx.drawImage(IMG.rivfront, Math.round(F.x - camX), F.y); ctx.restore(); }
 }
 function splash(x, big = 1) {
   pushLeaves(x, GROUND + RV.waterTop + 10, 220 * big, 90 * big);   // té nước hất lá ra
@@ -1771,7 +1775,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spa
   if (S.leaves) IMG.leaves = await loadImg('assets/' + S.leaves.img);
   if (S.longqua) IMG.longqua = await loadImg('assets/' + S.longqua.img);
   if (S.bg4.water) BG.water = await Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f)));
-  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua']) if (S[nm]) buildFoot(nm); initGrass(); initPetals(); newGame(); camX = 0;
+  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua']) if (S[nm]) buildFoot(nm); initGrass(); initPetals(); newGame(); camX = 0;
   requestAnimationFrame(frame);
 })().catch((err) => { ctx.fillStyle = '#300'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillText('Lỗi tải tài nguyên: ' + err, W / 2, H / 2); });
 }
