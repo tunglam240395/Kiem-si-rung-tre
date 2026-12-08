@@ -45,6 +45,7 @@ function heroTf(e) {
 // thời lượng từng frame (giây)
 const ANIM = {
   glide: { glide: { fps: 14, loop: 1 } },
+  qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
   soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
   carry: { cpick: { fps: 22 }, cidle: { fps: 8, loop: 1 }, cwalk: { fps: 11, loop: 1 }, cdrop: { fps: 21 }, t1: { fps: 16 }, t2: { fps: 16 }, t3: { fps: 18 }, t4: { fps: 24 }, t5: { fps: 16 }, t6: { fps: 18 }, t7: { fps: 18 }, t8: { fps: 15 }, t9: { fps: 17 } },
@@ -322,6 +323,51 @@ function drawLeaves(front) {     // front=false: lá phía sau đường bơi (v
     const d = clamp((l.y - 400) / 320, 0, 1), dx = (0.5 + 3.2 * d) * (Math.sin(l.y * 0.13 - t * 2.1) + 0.45 * Math.sin(l.y * 0.051 + t * 1.3));   // lắc theo gợn nước như nền
     ctx.save(); ctx.translate(x + dx, l.y + Math.sin(t * 1.4 + l.ph) * 1.2); ctx.scale(1, 0.45); ctx.rotate(l.r); ctx.scale(1, 1 / 0.45);
     ctx.drawImage(im, l.sx, l.sy, l.w, l.h, -l.w / 2, -l.h / 2, l.w, l.h); ctx.restore();
+  }
+}
+// ---- quạ đậu trên lan can cầu (build_qua.py): người tới gần thì giật mình bay đi, cả đàn bay theo lần lượt
+let CROWS = [];
+const CROW_RAIL = [4780, 8460], CROW_RAIL_Y = 445;                      // thanh trên cùng lan can phía sau (toạ độ nền)
+const CROW_KNOBS = [[4748, 406], [5053, 401], [5582, 397], [6039, 394], [6371, 399], [6869, 398], [7116, 398], [8246, 400]];   // núm đầu cột [x, đỉnh]
+const CROW_SCARE = 260;
+function initCrows() {
+  CROWS = []; if (!S.qua || !S.bg4.bridge) return;
+  const spots = [];
+  for (const [x, y] of CROW_KNOBS) if (Math.random() < 0.5) spots.push([x, y + 3]);
+  for (let i = 0; i < 60 && spots.length < 14; i++) { const x = rand(CROW_RAIL[0], CROW_RAIL[1]); if (spots.every(([sx]) => Math.abs(sx - x) > 75)) spots.push([x, CROW_RAIL_Y]); }
+  for (const [x, y] of spots) {
+    const c = { x, y, face: Math.random() < 0.5 ? 1 : -1, st: 'sit', a: Math.random() < 0.7 ? 'idle' : 'idle2', f: 0, ft: rand(0, 2), wait: rand(0, 3), vx: 0, vy: 0, delay: -1 };
+    CROWS.push(c);
+  }
+}
+function scareCrow(c, dir, delay) { if (c.st !== 'sit' || (c.delay >= 0 && c.delay <= delay)) return; c.delay = delay; c.dir = dir; }
+function updCrows(dt) {
+  if (!CROWS.length) return;
+  const hs = humans();
+  for (const c of CROWS) {
+    if (c.st === 'sit') {
+      if (c.delay < 0) for (const h of hs) { const d = c.x - h.x; if (Math.abs(d) < CROW_SCARE) { scareCrow(c, Math.sign(d) || 1, 0); for (const o of CROWS) if (o !== c && Math.abs(o.x - c.x) < 700) scareCrow(o, Math.sign(o.x - h.x) || 1, 0.08 + Math.abs(o.x - c.x) / 900 + rand(0, 0.15)); } }   // con gần nhất bay trước, các con khác bay theo lần lượt
+      if (c.delay >= 0 && (c.delay -= dt) <= 0) { c.st = 'fly'; c.f = 0; c.ft = 0; c.face = c.dir; c.vx = 0; c.vy = 0; c.vmax = rand(230, 320); c.climb = rand(0.55, 0.9); continue; }
+      if (c.wait > 0) { c.wait -= dt; continue; }        // đứng im một lúc giữa các động tác
+      const n = S.qua.anims[c.a].count, fps = c.a === 'idle' ? 10 : 12;
+      c.ft += dt; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f++; if (c.f >= n) { c.f = 0; c.a = Math.random() < 0.7 ? 'idle' : 'idle2'; c.wait = rand(0.3, 2.5); if (Math.random() < 0.2) c.face = -c.face; break; } }
+    } else if (c.st === 'fly') {
+      const n = S.qua.anims.fly.count; c.ft += dt;
+      const fps = c.f < 8 ? 18 : 20; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f = c.f + 1 >= n ? 8 : c.f + 1; }
+      if (c.f >= 4) {   // rời lan can: tăng tốc bay chéo lên, xa dần
+        const sp = Math.hypot(c.vx, c.vy), tgt = c.vmax, k = Math.min(1, dt * 2.2);
+        c.vx += (c.dir * tgt - c.vx) * k; c.vy += (-tgt * c.climb - c.vy) * k;
+        c.x += c.vx * dt; c.y += c.vy * dt;
+      }
+      if (c.y < -120 || c.x < camX - 300 || c.x > camX + W + 300) c.dead = true;
+    }
+  }
+  CROWS = CROWS.filter((c) => !c.dead);
+}
+function drawCrows() {
+  for (const c of CROWS) {
+    const x = c.x - camX; if (x < -80 || x > W + 80) continue;
+    drawSprite('qua', c.st === 'fly' ? 'fly' : c.a, c.f, x, c.y, c.face, 1, 0, 1, null);
   }
 }
 let SOCS = [];
@@ -602,7 +648,7 @@ function newGame() {
   P = { tab: 'hero', sheet: 'hero', scale: 1, x: 260, z: 0, vx: 0, vz: 0, face: 1, anim: 'idle', frame: 0, ft: 0, hp: 12, maxhp: 12, inv: 0, flash: 0,
     state: 'idle', buf: false, hitSet: new Set(), blockT: 0, combo: 0, comboT: 0, hurtT: 0, swung: false };
   enemies = []; shots = []; parts = []; arcs = []; camX = 0; shake = 0; hitstop = 0; slow = 1; slowT = 0; score = 0; waveIdx = 0; wave = null; lock = null;
-  initSocs(); initLeaves();
+  initSocs(); initLeaves(); initCrows();
   banner = { text: 'Ải đầu · Rừng thiêng bên sông', sub: 'Tiến về phía trước', t: 3 }; clock = 0; redFlash = 0;
 }
 function spawnEnemy(type, side) {
@@ -1081,7 +1127,7 @@ function update(dt) {
   const gdt = dt * slow;
   updPlayer(gdt);
   for (const e of enemies) updEnemy(e, gdt);
-  updShots(gdt); updParts(gdt); updWaves(gdt); updRafts(gdt); updSocs(gdt); updLeaves(gdt);
+  updShots(gdt); updParts(gdt); updWaves(gdt); updRafts(gdt); updSocs(gdt); updLeaves(gdt); updCrows(gdt);
   const target = lock ? (lock.min + lock.max) / 2 - W / 2 : P.x - W * 0.42 + P.face * 60;
   camX += (clamp(target, 0, WORLD_END - W) - camX) * Math.min(1, dt * (lock ? 3 : 5));
   if (P.state === 'dead' && P.deadT > 2.2 && state === 'play') { state = 'over'; saveBest(); }
@@ -1275,6 +1321,7 @@ function render(dt) {
   // 2 lớp vẽ tách sẵn: cảnh xa trôi chậm, mặt đường (kèm cỏ/đá/lan can mọc trên nó) trôi theo nhân vật
   drawBG4();
   drawLeaves(false);
+  drawCrows();
   mist();
   drawGrass(false);
   drawSocs();
@@ -1345,7 +1392,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, star(i) { starKill(enemies[i], 1); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, star(i) { starKill(enemies[i], 1); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 (async () => {
