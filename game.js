@@ -150,6 +150,22 @@ function drawTiles(g, y0, y1) {
     const a = Math.max(0, -sx), b = Math.min(tw, W - sx); g.drawImage(BG.tiles[k], a, y0, b - a, y1 - y0, Math.round(sx + a), y0, b - a, y1 - y0);
   }
 }
+// mặt nước: lớp nước tách sẵn (giữ nguyên nét vẽ) được vẽ lại theo từng dải ngang lệch nhẹ -> gợn sóng dập dềnh;
+// gần chân trời gần như đứng yên, càng gần người xem càng gợn rõ
+function drawWater(g, yMin) {
+  if (!BG.water) return;
+  const t = clock;
+  for (let k = 0; k < S.bg4.water.length; k++) {
+    const [, tx, tw, y0] = S.bg4.water[k], sx = tx - camX; if (sx > W || sx + tw < 0) continue;
+    const im = BG.water[k], a = Math.max(0, -sx), b = Math.min(tw, W - sx);
+    for (let y = Math.max(y0, yMin || 0); y < H; y += 3) {
+      const d = clamp((y - 400) / 320, 0, 1), amp = 0.5 + 3.2 * d;
+      const dx = amp * (Math.sin(y * 0.13 - t * 2.1) + 0.45 * Math.sin(y * 0.051 + t * 1.3));
+      const sy = y - y0, h = Math.min(3, H - y);
+      g.drawImage(im, a, sy, b - a, h, Math.round(sx + a + dx), y + Math.round(Math.sin(y * 0.07 + t * 1.7) * d * 0.8), b - a, h);
+    }
+  }
+}
 // lớp che phía trước của cầu (cột gỗ + lan can thấp mép gần người xem), vẽ đè lên nhân vật
 function drawFront() {
   if (!BG.front) return;
@@ -157,7 +173,7 @@ function drawFront() {
   if (sx > W || sx + BG.front.width < 0) return;
   ctx.drawImage(BG.front, Math.round(sx), fy);
 }
-function drawBG4() { drawTiles(ctx, 0, H); drawRiverFront(); }
+function drawBG4() { drawTiles(ctx, 0, H); drawWater(ctx); drawRiverFront(); }
 // ---- đoạn sông có bè (build_river.py): mặt nước lặp, bè nổi dập dềnh, bờ bên kia
 const RV = S.river || null;
 function raftAt(x) { if (!RV) return null; for (const r of RV.rafts) if (x >= r.x + 55 && x <= r.x + r.w - 55) return r; return null; }
@@ -224,7 +240,7 @@ function drawWaterLip() {   // vẽ lại mặt nước của nền (mờ) phủ
   if (!RV || camX + W < RV.pierEnd || camX > RV.bank.solid) return;
   const y0 = GROUND + RV.waterTop + 10, a = Math.max(0, RV.pierEnd + 40 - camX), b = Math.min(W, RV.bank.solid - 40 - camX);
   if (b <= a) return;
-  ctx.save(); ctx.beginPath(); ctx.rect(a, y0, b - a, H - y0); ctx.clip(); ctx.globalAlpha = 0.72; drawTiles(ctx, y0, H); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(a, y0, b - a, H - y0); ctx.clip(); ctx.globalAlpha = 0.72; drawTiles(ctx, y0, H); drawWater(ctx, y0); ctx.restore();
 }
 function splash(x, big = 1) {
   sfx('land');
@@ -499,9 +515,9 @@ const PROPS = [];
 const RAFTC = (i, d) => (S.river ? S.river.rafts[i].x + S.river.rafts[i].w / 2 : d);
 const WAVES = [   // bản thưa: mỗi ải 1–2 địch, ra cách xa nhau
   { at: 1300, name: 'Bìa rừng thiêng', list: [['ninja', 1, 0]] },
-  { at: 2650, name: 'Lối mòn trong rừng', list: [['thrower', 1, 0]] },
-  { at: 4350, name: 'Cầu gỗ qua thác', list: [['ninja', -1, 0], ['thrower', 1, 4.0]] },
-  { at: 6950, name: 'Bờ sông phong đỏ', list: [['ninja', 1, 0], ['elite', -1, 5.0]] },
+  { at: S.bg4.bridge ? S.bg4.bridge[0] - 1300 : 2650, name: 'Lối mòn trong rừng', list: [['thrower', 1, 0]] },
+  { at: S.bg4.bridge ? (S.bg4.bridge[0] + S.bg4.bridge[1]) / 2 - 300 : 4350, name: 'Cầu gỗ qua thác', list: [['ninja', -1, 0], ['thrower', 1, 4.0]] },
+  { at: S.river ? S.river.pierEnd - 800 : 6950, name: 'Bờ sông phong đỏ', list: [['ninja', 1, 0], ['elite', -1, 5.0]] },
   { at: RAFTC(0, 11600), name: 'Bè gỗ giữa dòng', list: [['ninja', 1, 0]] },
   { at: S.river ? S.river.bank.solid + 250 : 15560, name: 'Thủ lĩnh Hắc Ảnh · Bờ bên kia', boss: true, list: [['boss', 1, 1.0]] },
 ];
@@ -1252,6 +1268,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spa
   try { IMG.portrait = await loadImg('assets/portrait.png'); } catch (e) { IMG.portrait = null; }
   BG.tiles = await Promise.all(S.bg4.tiles.map(([f]) => loadImg('assets/' + f)));
   if (S.bg4.front) BG.front = await loadImg('assets/' + S.bg4.front[0]);
+  if (S.bg4.water) BG.water = await Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f)));
   if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); } for (const nm of ['hero', 'ninja', 'elite']) buildFoot(nm); initGrass(); initPetals(); newGame(); camX = 0;
   requestAnimationFrame(frame);
 })().catch((err) => { ctx.fillStyle = '#300'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillText('Lỗi tải tài nguyên: ' + err, W / 2, H / 2); });
