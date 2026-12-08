@@ -44,7 +44,7 @@ function heroTf(e) {
 
 // thời lượng từng frame (giây)
 const ANIM = {
-  swim: { swim: { fps: 16, loop: 1 } },
+  swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 } },
   soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
   carry: { cpick: { fps: 22 }, cidle: { fps: 8, loop: 1 }, cwalk: { fps: 11, loop: 1 }, cdrop: { fps: 21 }, t1: { fps: 16 }, t2: { fps: 16 }, t3: { fps: 18 }, t4: { fps: 24 }, t5: { fps: 16 }, t6: { fps: 18 }, t7: { fps: 18 }, t8: { fps: 15 }, t9: { fps: 17 } },
   hero: { idle: { fps: 15, loop: 1 }, run: { fps: 17, loop: 1 }, jump: { fps: 0 }, land: { d: [.03, .03, .03, .035, .035, .04] }, block: { fps: 0 },
@@ -245,7 +245,8 @@ function drawWaterLip() {   // vẽ lại mặt nước của nền (mờ) phủ
 }
 function splash(x, big = 1) {
   sfx('land');
-  for (let i = 0; i < 16 * big; i++) parts.push({ k: 'drop', x: x + rand(-30, 30), y: GROUND + RV.waterTop + 4, vx: rand(-160, 160), vy: -rand(200, 620) * big, l: 0, m: rand(0.5, 0.9), r: rand(2.5, 6) });
+  if (S.fxsplash) parts.push({ k: 'fx', nm: 'fxsplash', x, y: GROUND + RV.waterTop + 10, vx: 0, vy: 0, l: 0, m: S.fxsplash.count / 22, sc: 0.55 + 0.45 * big, still: 1 });   // cột nước vẽ sẵn
+  for (let i = 0; i < (S.fxsplash ? 6 : 16) * big; i++) parts.push({ k: 'drop', x: x + rand(-30, 30), y: GROUND + RV.waterTop + 4, vx: rand(-160, 160), vy: -rand(200, 620) * big, l: 0, m: rand(0.5, 0.9), r: rand(2.5, 6) });
   parts.push({ k: 'ripple', x, y: GROUND + RV.waterTop + 8, l: 0, m: 0.9, r: 30 * big });
   parts.push({ k: 'ripple', x, y: GROUND + RV.waterTop + 8, l: -0.2, m: 1.1, r: 50 * big });
 }
@@ -687,7 +688,8 @@ function physP(e, ox) {          // Nam: đất (0) / mặt bè (thấp hơn) / 
 const DIP_C = 170;      // cằm Nam cao hơn chân ~170px (sheet hero)
 function swimPhys(p, ox) {
   const zs = swimZ();
-  if (!p.wet) { p.wet = true; p.dip = true; splash(p.x, 1.2); p.vz = Math.max(p.vz, -520); }
+  if (!p.wet) { p.wet = true; p.dip = true; p.splashed = false; p.vz = Math.max(p.vz, -520); }
+  if (p.dip && !p.splashed && p.vz <= 0 && p.z <= -RV.waterTop) { p.splashed = true; splash(p.x, 1.2); }   // té nước đúng lúc chân chạm mặt nước
   if (p.dip) { if (p.vz <= 0) { p.vz = Math.max(p.vz, -520); if (p.z <= zs - DIP_C) { p.dip = false; p.z += DIP_C; p.vz = 0; if (S.swim) { p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; setAnim(p, 'swim'); } } } }
   else if (p.vz <= 0) { p.vz = Math.max(p.vz, -340); if (p.z <= zs + 6) { p.z = zs + Math.sin(clock * 2.4) * 5; p.vz = 0; } }
   if (solidAt(p.x) && p.z < -30) p.x = ox;      // không luồn xuống dưới bè / bến: phải nhảy lên
@@ -699,15 +701,19 @@ function updSwim(p, dt) {
   if (p.state === 'dead') { adv(p, dt); p.vx *= Math.pow(0.05, dt); phys(p, dt); p.deadT += dt; return; }
   p.state = 'swim';
   if (S.swim && p.sheet !== 'swim' && !p.dip) { p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; }
-  const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-  if (mv) p.face = mv;
-  p.vx += (mv * SPEED * SWIM_K - p.vx) * Math.min(1, dt * 4);
+  const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), SA = S.swim && S.swim.anims;
+  let turning = p.sheet === 'swim' && p.anim === 'turn' && !p.done;
+  if (!turning && mv && mv !== p.face && SA && SA.turn && p.sheet === 'swim' && !p.dip) { p.anim = ''; setAnim(p, 'turn'); turning = true; }   // quay người dưới nước
+  else if (mv && !turning) p.face = mv;
+  p.vx += ((turning ? 0 : mv) * SPEED * SWIM_K - p.vx) * Math.min(1, dt * 4);
   if (pressed.jump && p.vz === 0 && !p.dip) {   // bật lên khỏi mặt nước: đủ cao để lên bè / bờ
     if (S.swim) { p.dip = true; p.tab = p.sheet = 'hero'; p.anim = ''; p.rev = false; p.z -= DIP_C; }   // đổi sang sheet đứng ngay, giữ cằm tại chỗ
     p.vz = Math.sqrt(2 * G * (-p.z + 120)); if (mv) p.vx = mv * SPEED; splash(p.x, 0.7); sfx('jump');
   }
   if (p.dip) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), 0, n - 1); }
-  else { setAnim(p, S.swim ? 'swim' : 'idle'); adv(p, mv ? dt : dt * 0.35); }     // bấm di chuyển: sải tay bơi; đứng yên: quạt nước chậm
+  else if (turning) { adv(p, dt); if (p.done) { p.face = -p.face; setAnim(p, mv ? 'swim' : 'idle'); } }   // quay xong: lật hướng (khung cuối đã quay mặt sang bên kia)
+  else if (SA && SA.idle) { setAnim(p, mv ? 'swim' : 'idle'); adv(p, dt); }      // bấm di chuyển: sải tay bơi; đứng yên: bơi đứng
+  else { setAnim(p, S.swim ? 'swim' : 'idle'); adv(p, mv ? dt : dt * 0.35); }
   if (mv && Math.random() < dt * 2.5) parts.push({ k: 'ripple', x: p.x - mv * 40, y: GROUND + RV.waterTop + 8, l: 0, m: 0.8, r: 24 });
   phys(p, dt);
   if (!p.wet) { p.state = 'idle'; p.wasAir = true; if (p.sheet === 'swim') { p.tab = p.sheet = 'hero'; p.anim = ''; setAnim(p, 'jump'); } }
@@ -982,7 +988,7 @@ function updParts(dt) {
     q.l += dt;
     if (q.k === 'ink') { q.vy += 1400 * dt; if (q.y > GROUND - 3) { q.y = GROUND - 3; q.vx = 0; q.vy = 0; } }
     if (q.k === 'spark') { q.vx *= 0.9; q.vy *= 0.9; }
-    if (q.k === 'fx') { q.vx *= Math.pow(0.15, dt); q.vy = -14; }
+    if (q.k === 'fx') { q.vx *= Math.pow(0.15, dt); q.vy = q.still ? 0 : -14; }
     if (q.k === 'puff') { const k = Math.pow(0.08, dt); q.vx *= k; q.vy = q.vy * k - 6 * dt; }
     if (q.k === 'drop') q.vy += 1500 * dt;
     if (q.k === 'pebble') { q.vy += 1700 * dt; if (q.y > GROUND - 2 && q.vy > 0) { q.y = GROUND - 2; q.vy *= -0.35; q.vx *= 0.5; q.b++; } }
