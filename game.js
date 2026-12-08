@@ -244,7 +244,7 @@ function drawWaterLip() {   // vẽ lại mặt nước của nền (mờ) phủ
   ctx.save(); ctx.beginPath(); ctx.rect(a, y0, b - a, H - y0); ctx.clip(); ctx.globalAlpha = 0.72; drawTiles(ctx, y0, H); drawWater(ctx, y0); ctx.restore();
 }
 function splash(x, big = 1) {
-  pushLeaves(x, GROUND + RV.waterTop + 10, 240 * big, 420 * big);   // té nước hất lá ra
+  pushLeaves(x, GROUND + RV.waterTop + 10, 220 * big, 90 * big);   // té nước hất lá ra
   sfx('land');
   if (S.fxsplash) parts.push({ k: 'fx', nm: 'fxsplash', x, y: GROUND + RV.waterTop + 10, vx: 0, vy: 0, l: 0, m: S.fxsplash.count / 22, sc: 0.55 + 0.45 * big, still: 1 });   // cột nước vẽ sẵn
   for (let i = 0; i < (S.fxsplash ? 6 : 16) * big; i++) parts.push({ k: 'drop', x: x + rand(-30, 30), y: GROUND + RV.waterTop + 4, vx: rand(-160, 160), vy: -rand(200, 620) * big, l: 0, m: rand(0.5, 0.9), r: rand(2.5, 6) });
@@ -280,25 +280,36 @@ function updGrass(dt) {
 let LEAVES = [];
 function initLeaves() { LEAVES = S.leaves && IMG.leaves ? S.leaves.items.map(([sx, sy, w, h, x, y]) => ({ sx, sy, w, h, x, y, vx: 0, vy: 0, r: 0, vr: 0, ph: rand(0, 6) })) : []; }
 const LEAF_Y0 = 572, LEAF_Y1 = 716;
-function pushLeaves(x, y, R, k, vx = 0) {        // đẩy lá ra khỏi điểm (x, y): R bán kính (px theo chiều ngang), k độ mạnh
+function pushLeaves(x, y, R, k) {        // té nước: hất lá ra khỏi điểm (x, y) một chút (k px/s ở tâm), nước cản nên dừng dần
   for (const l of LEAVES) {
     const dx = l.x - x, dy = (l.y - y) * 0.9, d = Math.hypot(dx, dy);
     if (d > R) continue;
     const u = 1 - d / R, nx = d ? dx / d : (Math.random() < 0.5 ? -1 : 1), ny = d ? dy / d : 0;
-    l.vx += (nx * k + vx * 0.5) * u; l.vy += ny * k * 0.3 * u; l.vr += (Math.random() - 0.5) * 3 * u * (k / 300);
+    l.vx += nx * k * u * u; l.vy += ny * k * 0.25 * u * u; l.vr += (Math.random() - 0.5) * 0.6 * u;
   }
 }
+// lá không bị "đẩy" trực tiếp: người bơi làm nước quanh mình chảy (dạt ra hai bên + kéo theo một ít),
+// lá chỉ bám theo dòng nước đó qua lực cản -> tăng tốc từ từ, chậm hơn người, trôi thêm một quãng ngắn rồi đứng lại
+const LEAF_DRAG = 1.1;          // 1/s: lá đuổi theo vận tốc nước (càng nhỏ càng ì)
 function updLeaves(dt) {
   if (!LEAVES.length || !RV) return;
-  const yl = GROUND + RV.waterTop + 10;
-  for (const e of [P, ...enemies]) if (e.wet && hz(e) < 40) pushLeaves(e.x + (e.vx > 0 ? 40 : e.vx < 0 ? -40 : 0), yl, 175, 2200 * dt, e.vx * dt * 2.5);   // người dưới nước rẽ lá
-  const x0 = RV.pierEnd + 40, x1 = RV.bank.solid - 40;
+  const yl = GROUND + RV.waterTop + 10, x0 = RV.pierEnd + 40, x1 = RV.bank.solid - 40, kd = 1 - Math.exp(-LEAF_DRAG * dt);
+  const sw = [P, ...enemies].filter((e) => e.wet && hz(e) < 40);
   for (const l of LEAVES) {
+    let wx = 0, wy = 0;
+    for (const e of sw) {
+      const dx = l.x - e.x, dy = (l.y - yl) * 0.9, d = Math.hypot(dx, dy), R = 190;
+      if (d > R) continue;
+      const u = 1 - d / R, s = u * u * (3 - 2 * u), nx = d ? dx / d : 1, ny = d ? dy / d : 0;
+      const sp = Math.min(1, Math.abs(e.vx) / 120);                 // đứng yên đạp nước nhẹ, bơi thì sóng rẽ mạnh hơn
+      wx += (nx * (25 + 50 * sp) + e.vx * 0.3) * s; wy += ny * (10 + 18 * sp) * s;
+    }
+    l.vx += (wx - l.vx) * kd; l.vy += (wy - l.vy) * kd;
+    l.vr += (clamp(wx * 0.004 + wy * 0.006, -0.35, 0.35) - l.vr) * kd;
     l.x += l.vx * dt; l.y += l.vy * dt; l.r += l.vr * dt;
-    const k = Math.pow(0.45, dt); l.vx *= k; l.vy *= k; l.vr *= Math.pow(0.3, dt);
-    if (l.y < LEAF_Y0) { l.y = LEAF_Y0; l.vy = Math.abs(l.vy) * 0.3; } if (l.y > LEAF_Y1) { l.y = LEAF_Y1; l.vy = -Math.abs(l.vy) * 0.3; }
-    if (l.x < x0) { l.x = x0; l.vx = Math.abs(l.vx) * 0.3; } if (l.x > x1) { l.x = x1; l.vx = -Math.abs(l.vx) * 0.3; }
-    if (Math.abs(l.vx) > 90 && Math.random() < dt * 3) parts.push({ k: 'ripple', x: l.x, y: l.y + 2, l: 0, m: 0.8, r: 14 });
+    if (l.y < LEAF_Y0) { l.y = LEAF_Y0; l.vy = 0; } if (l.y > LEAF_Y1) { l.y = LEAF_Y1; l.vy = 0; }
+    if (l.x < x0) { l.x = x0; l.vx = 0; } if (l.x > x1) { l.x = x1; l.vx = 0; }
+    if (Math.abs(l.vx) > 35 && Math.random() < dt * 1.2) parts.push({ k: 'ripple', x: l.x, y: l.y + 2, l: 0, m: 1.1, r: 12 });
   }
 }
 function drawLeaves(front) {     // front=false: lá phía sau đường bơi (vẽ trước người); true: lá phía trước (vẽ đè lên phần chìm)
