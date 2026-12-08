@@ -371,7 +371,7 @@ function killCrow(c, dir) {
   featherBurst(c.x, by, dir);
   sfx('hit'); burst(c.x, by, dir, 4, false);
   c.df = c.st === 'fly' || c.st === 'back' ? c.f : 9; c.dfa = c.st === 'fly' || c.st === 'back' ? c.fa : 'fly';
-  c.st = 'die'; c.dir = dir; c.sc = 1; c.vx = dir * rand(140, 230) + (c.vx || 0) * 0.3; c.vy = -rand(120, 220); c.rot = 0; c.vr = dir * rand(7, 11);
+  c.st = 'die'; c.dir = dir; c.sc = 1; c.kf = 1; c.kt = 0; if (S.qua.anims.die) c.face = -dir;   // quay mặt về phía người chém, bị hất ngược ra sau c.vx = dir * rand(140, 230) + (c.vx || 0) * 0.3; c.vy = -rand(120, 220); c.rot = 0; c.vr = dir * rand(7, 11);
   c.corpse = null; c.gnd = false; c.dt = 0;
   for (const o of CROWS) if (o !== c && Math.abs(o.x - c.x) < 900) scareCrow(o, Math.sign(o.x - c.x) || 1, 0.05 + Math.abs(o.x - c.x) / 1200 + rand(0, 0.15));   // cả đàn hoảng bay
 }
@@ -380,6 +380,7 @@ function featherBurst(x, y, dir) {   // lông bung ra khi trúng đòn: văng m�
   for (let i = 0; i < n; i++) { dropFeather(x + rand(-10, 10), y + rand(-12, 12), 0); const f = FEATHERS[FEATHERS.length - 1]; if (!f) return; const a = rand(-Math.PI, 0) , v = rand(120, 320); f.vx = Math.cos(a) * v + dir * rand(60, 160); f.vy = Math.sin(a) * v * 0.8; f.spin *= 1.6; }
 }
 function updDeadCrow(c, dt) {
+  c.kt += dt; while (c.kt >= 1 / 16) { c.kt -= 1 / 16; c.kf = c.st === 'dead' ? Math.min(11, Math.max(9, c.kf + 1)) : Math.min(8, c.kf + 1); }   // sheet 'die': 1-2 trúng đòn, 3-8 rơi lộn (giữ 8 tới khi chạm đất), 9-11 nằm
   if (c.st === 'dead') { if (c.sink && (c.sink -= dt * 0.5) <= 0) c.dead = true; return; }
   c.dt += dt; c.vy += 1100 * dt; c.vx *= Math.exp(-0.8 * dt); c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt;
   if (!c.gy) c.gy = deckY(c.x) + rand(-12, 10);
@@ -472,7 +473,13 @@ function drawCrows(layer) {
   for (const c of CROWS) {
     if (c.st === 'gone' || (c.st === 'die' ? 2 : c.gnd || c.st === 'dead' || (c.corpse && c.st === 'land') ? (c.dy < 0 ? 1 : 2) : 0) !== layer) continue;
     const x = c.x - camX; if (x < -80 || x > W + 80) continue;
-    if (c.st === 'die' || c.st === 'dead') {   // tạm thời (chưa có sheet quạ chết): khung bay xoay lộn khi rơi, khung đứng đặt nằm nghiêng khi chạm đất
+    if ((c.st === 'die' || c.st === 'dead') && S.qua.anims.die) {
+      const dd = c.st === 'dead';
+      if (dd && !c.sink) { ctx.fillStyle = 'rgba(12,8,4,.35)'; ctx.beginPath(); ctx.ellipse(x, c.y + 1, 26, 4.5, 0, 0, Math.PI * 2); ctx.fill(); }
+      drawSprite('qua', 'die', c.kf, x, c.y, c.face, 1, 0, dd && c.sink ? Math.max(0, c.sink) : 1, null);
+      continue;
+    }
+    if (c.st === 'die' || c.st === 'dead') {   // dự phòng khi chưa có sheet (chưa có sheet quạ chết): khung bay xoay lộn khi rơi, khung đứng đặt nằm nghiêng khi chạm đất
       const dd = c.st === 'dead', a = dd && c.sink ? Math.max(0, c.sink) : 1, cy = dd ? c.y - 11 : c.y - 25;
       if (dd && !c.sink) { ctx.fillStyle = 'rgba(12,8,4,.35)'; ctx.beginPath(); ctx.ellipse(x, c.y + 1, 30, 5, 0, 0, Math.PI * 2); ctx.fill(); }
       ctx.save(); ctx.translate(x, cy); ctx.rotate(c.rot); drawSprite('qua', dd ? 'idle' : c.dfa, dd ? 0 : c.df, 0, dd ? 25 : 25, c.face, 1, 0, a, null); ctx.restore();
