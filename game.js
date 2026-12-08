@@ -1170,7 +1170,7 @@ function updPlayer(dt) {
   if (p.state === 'dead') { adv(p, dt); p.vx *= Math.pow(0.05, dt); phys(p, dt); p.deadT += dt; return; }
   if (p.state === 'hurt') { adv(p, dt); p.hurtT -= dt; p.vx *= Math.pow(0.02, dt); if (p.hurtT <= 0) { p.state = 'idle'; } phys(p, dt); return; }
   if (p.carryE) { updCarry(p, dt, onG); return; }
-  if (p.qc && updQua(p, dt)) return;
+  if ((p.qc || p.state === 'qthrow') && updQua(p, dt)) return;
   if (p.state === 'rstop' && updStop(p, dt)) return;
   if (pressed.carry && onG) { const q = crowCorpseNear(), c = corpseNear(); if (q && (!c || Math.abs(q.x - p.x) < Math.abs(c.x - p.x)) && pickCrow(q)) { phys(p, dt); return; } if (c && pickCorpse(c)) { phys(p, dt); return; } }
   if (p.state === 'attack') {
