@@ -407,12 +407,13 @@ function updCrows(dt) {
         const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy) || 1, v = Math.min(380, 60 + d * 1.6), k = Math.min(1, dt * 3);   // bay về, chậm dần khi tới gần
         c.vx += (dx / d * v - c.vx) * k; c.vy += (dy / d * v - c.vy) * k; c.x += c.vx * dt; c.y += c.vy * dt;
         if (Math.abs(c.vx) > 20) c.face = Math.sign(c.vx);
-        if (d < 55) { c.st = 'land'; c.f = 7; c.ft = 0; c.lx = c.x; c.ly = c.y; c.lt = 0; }
-      } else {   // hạ cánh: đoạn cất cánh (khung 7 -> 0) chạy ngược, trượt nốt vào chỗ đậu
-        c.ft += dt; while (c.ft >= 1 / 20) { c.ft -= 1 / 20; c.f--; }
-        const u = Math.min(1, (c.lt += dt) / 0.4), e = 1 - (1 - u) * (1 - u);
+        if (d < 60) { const L = S.qua.anims.land; c.st = 'land'; c.la = L ? 'land' : null; c.f = L ? 0 : 7; c.ft = 0; c.lx = c.x; c.ly = c.y; c.lt = 0; }
+      } else {   // hạ cánh: anim 'land' (lượn tới, hãm cánh, chạm chân khung ~8, xếp cánh); chưa có thì chạy ngược đoạn cất cánh
+        const LN = c.la ? S.qua.anims.land.count : 0, LF = 16, TD = c.la ? 8 / LF : 0.4;   // TD: lúc chân chạm chỗ đậu
+        c.ft += dt; while (c.ft >= 1 / (c.la ? LF : 20)) { c.ft -= 1 / (c.la ? LF : 20); c.f += c.la ? 1 : -1; }
+        const u = Math.min(1, (c.lt += dt) / TD), e = 1 - (1 - u) * (1 - u);
         c.x = c.lx + (c.tx - c.lx) * e; c.y = c.ly + (c.ty - c.ly) * e;
-        if (c.f <= 0) {
+        if (c.la ? c.f >= LN : c.f <= 0) {
           c.st = 'sit'; c.x = c.tx; c.y = c.ty; c.gnd = !!c.corpse; c.delay = -1;
           if (c.gnd) c.face = Math.sign(c.corpse.x - c.x) || 1;     // quay mặt vào xác
           crowAct(c); c.f = c.act[1]; c.wait = rand(0.3, 1.2);
@@ -437,7 +438,7 @@ function drawCrows(layer) {
   for (const c of CROWS) {
     if (c.st === 'gone' || (c.gnd || (c.corpse && c.st === 'land') ? (c.dy < 0 ? 1 : 2) : 0) !== layer) continue;
     const x = c.x - camX; if (x < -80 || x > W + 80) continue;
-    drawSprite('qua', c.st === 'fly' || c.st === 'back' || c.st === 'land' ? c.fa : c.a, Math.max(0, c.f), x, c.y, c.face, c.st === 'fly' ? c.sc : 1, 0, c.st === 'fly' && c.sc < 0.6 ? (c.sc - 0.35) / 0.25 : 1, null);
+    drawSprite('qua', c.st === 'land' && c.la ? 'land' : c.st === 'fly' || c.st === 'back' || c.st === 'land' ? c.fa : c.a, Math.max(0, c.f), x, c.y, c.face, c.st === 'fly' ? c.sc : 1, 0, c.st === 'fly' && c.sc < 0.6 ? (c.sc - 0.35) / 0.25 : 1, null);
   }
 }
 // lông quạ rơi khi quạ cất cánh (sprite từng chiếc trong S.longqua.items: [sx, sy, w, h]); ít và ngẫu nhiên
