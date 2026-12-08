@@ -59,7 +59,7 @@ const ANIM = {
     attack: { windN: 8, d: [...Array(8).fill(.05), .035, .035, .04, ...Array(9).fill(.045)] },
     throw: { d: [...Array(8).fill(.055), .035, .035, ...Array(6).fill(.05)] }, hurt: { fps: 32 }, leap: { fps: 0 },
     death: { d: [...Array(19).fill(.05), .12, .12, .12, .3] },
-    back: { fps: 14, loop: 1 }, deathstar: { d: [...Array(10).fill(.055), ...Array(17).fill(.09), 1] } },
+    back: { fps: 14, loop: 1 }, back2: { fps: 16, loop: 1 }, back3: { fps: 14, loop: 1 }, deathstar: { d: [...Array(10).fill(.055), ...Array(17).fill(.09), 1] } },
 };
 // độ dời gốc (px) trong sprite ở frame đầu / cuối — để nối animation không bị giật
 const ROOT = { carry: {}, hero: { jattack: [0, 0] }, samurai: { attack1: [0, 10], attack2: [14, 12], attack3: [0, 30] }, ninja: { attack: [0, 0], throw: [0, 0] } };
@@ -934,7 +934,8 @@ function updEnemy(e, dt) {
   e.x += e.vx * dt;
   // lùi (đi ngược hướng mặt): anim đi lùi riêng nếu sheet đã có
   const back = Math.abs(e.vx) > 25 && Math.sign(e.vx) !== e.face && S[e.sheet].anims.back;
-  setAnim(e, back ? 'back' : Math.abs(e.vx) > 25 ? 'run' : 'idle'); adv(e, dt);
+  if (back && !/^back/.test(e.anim)) { const v = ['back', 'back2', 'back3'].filter((k) => S[e.sheet].anims[k]); e.bk = v[Math.floor(Math.random() * v.length)]; }   // mỗi lần lùi chọn ngẫu nhiên 1 trong 3 kiểu
+  setAnim(e, back ? e.bk : Math.abs(e.vx) > 25 ? 'run' : 'idle'); adv(e, dt);
 }
 function updShots(dt) {
   for (const s of shots) {
