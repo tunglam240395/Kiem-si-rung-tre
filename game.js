@@ -340,6 +340,7 @@ function initCrows() {
     crowAct(c); c.f = Math.floor(rand(c.act[1], c.act[2])); CROWS.push(c);
   }
 }
+// quay đầu: idle3 khung 0-11 là nhảy quay từ phải sang trái (vẽ lật nếu đang nhìn trái), xong mới đổi c.face
 // các động tác khi đậu: [anim, khung đầu, khung cuối, tỉ lệ chọn]; anim mới (idle3...) có trong sprites thì tự thêm vào
 function crowActs() {
   const A = S.qua.anims, L = [['idle', 0, A.idle.count - 1, 4], ['idle2', 0, 11, 2], ['idle2', 12, A.idle2.count - 1, 2]];   // nhìn quanh / rỉa lông / kêu
@@ -363,7 +364,7 @@ function updCrows(dt) {
       if (c.delay >= 0 && (c.delay -= dt) <= 0) { const fl = Object.keys(S.qua.anims).filter((k) => /^fly\d*$/.test(k)), fa = fl[Math.floor(Math.random() * fl.length)], st = FLY_STYLE[fa] || {}; c.st = 'fly'; c.fa = fa; c.fst = st; c.f = 0; c.ft = 0; c.face = c.dir; c.vx = 0; c.vy = 0; c.sc = 1; c.vmax = rand(420, 540) * (st.v || 1); c.climb = rand(...(st.climb || [0.55, 0.9])); continue; }   // mỗi con chọn ngẫu nhiên một kiểu bay
       if (c.wait > 0) { c.wait -= dt; continue; }        // đứng im một lúc giữa các động tác
       const [, f0, f1] = c.act, fps = 11 * c.sp;
-      c.ft += dt; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f++; if (c.f > f1) { crowAct(c); c.wait = rand(0.2, 2.2); if (Math.random() < 0.2) c.face = -c.face; break; } }
+      c.ft += dt; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f++; if (c.f > f1) { if (c.turn) { c.turn = false; c.face = -c.face; } crowAct(c); c.wait = rand(0.2, 2.2); if (Math.random() < 0.2 && S.qua.anims.idle3) { c.act = ['idle3', 0, 11, 0]; c.a = 'idle3'; c.f = 0; c.turn = true; c.wait = rand(0.2, 1.2); } break; } }
     } else if (c.st === 'fly') {
       const n = S.qua.anims[c.fa].count, st = c.fst; c.ft += dt;
       const fps = c.f < 8 ? 28 : (st.fps || 30); while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f = c.f + 1 >= n ? 8 : c.f + 1; if (c.f === 5 && Math.random() < 0.3) dropFeather(c.x, c.y - 30, c.vx); }   // vỗ cánh mạnh lúc cất cánh: thỉnh thoảng rụng 1 chiếc lông
@@ -385,30 +386,55 @@ function drawCrows() {
   }
 }
 // lông quạ rơi khi quạ cất cánh (sprite từng chiếc trong S.longqua.items: [sx, sy, w, h]); ít và ngẫu nhiên
+// rơi kiểu "lá rơi": lúc đầu lộn vòng, rồi đung đưa qua lại như con lắc — rơi nhanh nhất ở giữa nhịp, gần như lơ lửng ở hai đầu,
+// đầu đang đi tới chúc xuống; chạm mặt cầu thì nằm lại đó (không biến mất), rơi xuống sông thì chìm dần
 let FEATHERS = [];
+const FEATHER_MAX = 40;
+const deckY = (x) => GROUND + bridgeDrop(x);
+function overWater(x) { const B = S.bg4 && S.bg4.bridge; return !!RV && !(B && x > B[0] && x < B[1]) && x > RV.pierEnd && x < RV.bank.solid; }
 function dropFeather(x, y, vx) {
   if (!S.longqua || !IMG.longqua) return;
   const it = S.longqua.items[Math.floor(Math.random() * S.longqua.items.length)];
-  FEATHERS.push({ it, x, y, vx: vx * 0.15 + rand(-30, 30), vy: rand(-20, 10), r: rand(0, 6.28), vr: rand(-2, 2), ph: rand(0, 6.28), sw: rand(1.6, 2.6), sc: rand(0.75, 1.05), t: 0, life: rand(3.5, 5) });
+  const a0 = it[3] > it[2] * 1.2 ? Math.PI / 2 : 0;                   // góc để thân lông nằm ngang (tư thế rơi ổn định)
+  FEATHERS.push({ it, a0, x, y, xc: x, vx: vx * 0.15 + rand(-30, 30), vy: rand(-25, 5), r: rand(0, 6.28), spin: rand(5, 9) * (Math.random() < 0.5 ? -1 : 1),
+    ph: rand(0, 6.28), w: rand(2.6, 3.6), A: rand(18, 32), vt: rand(38, 52), tilt: rand(0.45, 0.7), sc: rand(0.75, 1.05), t: 0, gy: 0, rest: 0, sink: 0 });
 }
 function updFeathers(dt) {
   for (const f of FEATHERS) {
-    f.t += dt; f.vy = Math.min(f.vy + 160 * dt, 55);                       // lông nhẹ: rơi chậm, nhanh chóng tới tốc độ rơi giới hạn
-    f.vx *= Math.pow(0.4, dt);
-    const sway = Math.sin(f.t * f.sw + f.ph);                                // đung đưa qua lại như lá
-    f.x += (f.vx + sway * 45) * dt; f.y += f.vy * (0.6 + 0.4 * Math.abs(sway)) * dt;
-    f.r += (f.vr + sway * 1.2) * dt;
-    if (f.y > GROUND + 40 || f.t > f.life) f.dead = true;
+    if (f.sink) { if ((f.sink -= dt * 0.6) <= 0) f.dead = true; f.y += 3 * dt; continue; }   // trên mặt sông: chìm dần
+    if (f.rest) { f.rest += dt; f.r += (f.rf - f.r) * (1 - Math.exp(-14 * dt)); continue; }   // nằm yên trên mặt cầu
+    f.t += dt;
+    const k = Math.min(1, f.t / 0.9);                                    // độ "vào nhịp" đung đưa: 0 lúc vừa rụng -> 1
+    f.vy += (f.vt - f.vy) * (1 - Math.exp(-3 * dt));                      // lực cản lớn: nhanh chóng đạt tốc độ rơi giới hạn
+    f.vx *= Math.exp(-1.6 * dt); f.xc += f.vx * dt;                       // đà ngang ban đầu mất dần
+    f.ph += f.w * dt;
+    const c = Math.cos(f.ph);
+    f.x = f.xc + f.A * k * Math.sin(f.ph);
+    f.y += f.vy * ((1 - k) + k * (0.15 + 1.25 * c * c)) * dt;             // giữa nhịp rơi nhanh, hai đầu nhịp gần như dừng
+    f.spin *= Math.exp(-2.5 * dt); f.r += f.spin * dt;                    // lộn vòng lúc đầu tắt dần
+    let tg = f.a0 + f.tilt * c, d = ((tg - f.r) % Math.PI + 1.5 * Math.PI) % Math.PI - Math.PI / 2;   // lông đối xứng nên chỉ cần khớp theo chu kỳ PI
+    f.r += d * (1 - Math.exp(-6 * k * dt));
+    if (!f.gy) f.gy = deckY(f.x) + rand(-16, 10);                         // điểm chạm: chỗ nào đó trên mặt cầu (gần/xa)
+    if (f.y >= f.gy) {
+      f.y = f.gy;
+      if (overWater(f.x)) { f.sink = 1; continue; }
+      let dd = ((f.a0 + rand(-0.2, 0.2) - f.r) % Math.PI + 1.5 * Math.PI) % Math.PI - Math.PI / 2;
+      f.rf = f.r + dd; f.rest = 1e-3;                                       // ngả nằm phẳng xuống mặt sàn
+    }
   }
   FEATHERS = FEATHERS.filter((f) => !f.dead);
+  const rs = FEATHERS.filter((f) => f.rest);
+  if (rs.length > FEATHER_MAX) { const old = new Set(rs.slice(0, rs.length - FEATHER_MAX)); FEATHERS = FEATHERS.filter((f) => !old.has(f)); }
 }
-function drawFeathers() {
+// back=true: lông đã nằm ở phía sau chân người (vẽ trước người); false: phần còn lại (vẽ sau người, trước lan can trước)
+function drawFeathers(back) {
   if (!FEATHERS.length) return;
   const im = IMG.longqua;
   for (const f of FEATHERS) {
+    if ((f.rest > 0 && f.y < deckY(f.x)) !== back) continue;
     const x = f.x - camX; if (x < -60 || x > W + 60) continue;
-    const [sx, sy, w, h] = f.it, a = Math.min(1, (f.life - f.t) / 0.8);
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, f.y); ctx.rotate(f.r); ctx.scale(f.sc, f.sc); ctx.drawImage(im, sx, sy, w, h, -w / 2, -h / 2, w, h); ctx.restore();
+    const [sx, sy, w, h] = f.it;
+    ctx.save(); ctx.globalAlpha = f.sink ? Math.max(0, f.sink) : 1; ctx.translate(x, f.y - (f.rest ? 2 : 0)); ctx.rotate(f.r); ctx.scale(f.sc, f.sc); ctx.drawImage(im, sx, sy, w, h, -w / 2, -h / 2, w, h); ctx.restore();
   }
   ctx.globalAlpha = 1;
 }
@@ -1367,11 +1393,13 @@ function render(dt) {
   mist();
   drawGrass(false);
   drawSocs();
+  drawFeathers(true);
   for (const e of enemies) if (!e.carried) shadowE(e);
   shadowE(P);
   for (const e of enemies) if (e.state === 'dead' && !e.carried) drawEntity(e);
   for (const e of enemies) if (e.state !== 'dead') drawEntity(e);
   drawEntity(P);
+  drawFeathers(false);
   drawFront();
   carryHint();
   drawWaterLip();
@@ -1381,7 +1409,6 @@ function render(dt) {
   for (const a of arcs) drawArc(a);
   for (const s of shots) shuriken(s.x - camX, GROUND - s.h, s.rot, s.own);
   drawParts();
-  drawFeathers();
   drawPetals(dt);
   ctx.restore();
   const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,6,4,.5)');
@@ -1435,7 +1462,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, star(i) { starKill(enemies[i], 1); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 (async () => {
