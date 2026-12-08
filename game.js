@@ -1299,6 +1299,32 @@ function buildFoot(nm) {
 function shadowE(e) {
   if (!solidAt(e.x) || e.wet) return;
   const bo = bobAt(e.x) + (dropAt(e.x) || 0); if (bo) { ctx.save(); ctx.translate(0, bo); shadowE0(e); ctx.restore(); } else shadowE0(e);
+  if (e.state === 'dead' && e.deadT > 0.6) contactShadow(e);
+}
+// bóng tiếp xúc cho xác nằm: lấy đúng mép dưới hình từng cột, tô tối ngay sát dưới đó rồi làm mờ -> thân dính xuống đất
+const CONTACT = {};
+function contactOf(nm, i) {
+  const key = nm + ':' + i; if (key in CONTACT) return CONTACT[key];
+  const m = S[nm], cw = m.cell, ch = m.cellH || m.cell, L = 9, PAD = L + 4;
+  const [c, g] = mk(cw, ch); g.drawImage(IMG[nm].img, (i % m.cols) * cw, Math.floor(i / m.cols) * ch, cw, ch, 0, 0, cw, ch);
+  const d = g.getImageData(0, 0, cw, ch).data, H = ch + PAD, A = new Float32Array(cw * H); let sum = 0, n = 0;
+  for (let x = 0; x < cw; x++) {
+    let yb = -1; for (let y = ch - 1; y >= 0; y--) if (d[(y * cw + x) * 4 + 3] > 110) { yb = y; break; }
+    if (yb < 0) continue; sum += yb; n++;
+    for (let k = -3; k <= L; k++) { const y = yb + k; if (y >= 0 && y < H) A[y * cw + x] = Math.max(A[y * cw + x], k < 0 ? 1 : 1 - k / L); }
+  }
+  const B = new Float32Array(cw * H), R = 4;                                      // làm mờ ngang rồi dọc (hộp)
+  for (let y = 0; y < H; y++) { let a = 0; for (let x = -R; x < cw + R; x++) { if (x + R < cw) a += A[y * cw + x + R]; if (x - R - 1 >= 0) a -= A[y * cw + x - R - 1]; if (x >= 0 && x < cw) B[y * cw + x] = a / (2 * R + 1); } }
+  const [c2, g2] = mk(cw, H), im = g2.createImageData(cw, H);
+  for (let x = 0; x < cw; x++) for (let y = 0; y < H; y++) { let a = 0; for (let k = -2; k <= 2; k++) { const yy = y + k; if (yy >= 0 && yy < H) a += B[yy * cw + x]; } const o = (y * cw + x) * 4; im.data[o] = 12; im.data[o + 1] = 8; im.data[o + 2] = 4; im.data[o + 3] = Math.min(255, a / 5 * 255); }
+  g2.putImageData(im, 0, 0);
+  return (CONTACT[key] = n ? { c: c2, yb: sum / n } : null);
+}
+function contactShadow(e) {
+  const m = S[e.sheet], a = m.anims[e.anim], idx = a.frames[Math.min(e.frame, a.count - 1)], cs = contactOf(e.sheet, idx); if (!cs) return;
+  const s = e.scale || 1, x = e.x - camX, y = GROUND + bobAt(e.x) - hz(e);
+  ctx.save(); ctx.translate(x, y); ctx.scale(e.face * s, s); ctx.globalAlpha = 0.7 * (e.fade ? Math.max(0, 1 - e.fade) : 1);
+  ctx.drawImage(cs.c, -m.anchor[0], -m.anchor[1]); ctx.restore();
 }
 function shadowE0(e) {
   const m = S[e.sheet], a = m.anims[e.anim], idx = a.frames[Math.min(e.frame, a.count - 1)], ext = FOOT[e.sheet] && FOOT[e.sheet][idx];
@@ -1306,9 +1332,9 @@ function shadowE0(e) {
   if (!ext) return shadow(e.x - camX, e.z, s);
   let [l, r] = ext; if (e.face < 0) [l, r] = [-r, -l];
   const k = clamp(1 - e.z / 300, 0.3, 1), cx = e.x - camX + ((l + r) / 2) * s, hw = ((r - l) / 2) * s * k;
-  const lying = e.state === 'dead' && e.deadT > 0.6;
-  ctx.fillStyle = `rgba(18,12,6,${(lying ? 0.32 : 0.26) * k})`; ctx.beginPath(); ctx.ellipse(cx, GROUND + 2, hw + 20 * s, (lying ? 12 : 10) * s * k, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = `rgba(10,6,2,${(lying ? 0.45 : 0.3) * k})`; ctx.beginPath(); ctx.ellipse(cx, GROUND + 1, hw + 4 * s, (lying ? 5.5 : 4.5) * s * k, 0, 0, Math.PI * 2); ctx.fill();
+  const lying = e.state === 'dead' && e.deadT > 0.6, cs = lying && contactOf(e.sheet, idx), gy = cs ? GROUND + Math.min(2, (cs.yb - m.anchor[1]) * s + 3) : GROUND + 2;   // xác nằm: bóng nền dời lên đúng chỗ thân chạm đất
+  ctx.fillStyle = `rgba(18,12,6,${(lying ? 0.32 : 0.26) * k})`; ctx.beginPath(); ctx.ellipse(cx, gy, hw + 20 * s, (lying ? 12 : 10) * s * k, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = `rgba(10,6,2,${(lying ? 0.45 : 0.3) * k})`; ctx.beginPath(); ctx.ellipse(cx, gy - 1, hw + 4 * s, (lying ? 5.5 : 4.5) * s * k, 0, 0, Math.PI * 2); ctx.fill();
 }
 function shadow(x, z, s) { const k = clamp(1 - z / 300, 0.3, 1); ctx.fillStyle = `rgba(20,14,8,${0.35 * k})`; ctx.beginPath(); ctx.ellipse(x, GROUND + 2, 58 * s * k, 11 * s * k, 0, 0, Math.PI * 2); ctx.fill(); }
 let nearC = null;
@@ -1519,7 +1545,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 (async () => {
