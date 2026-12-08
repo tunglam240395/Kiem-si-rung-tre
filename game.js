@@ -1364,7 +1364,6 @@ function render(dt) {
   drawBG4();
   drawLeaves(false);
   drawCrows();
-  drawFeathers();
   mist();
   drawGrass(false);
   drawSocs();
@@ -1382,6 +1381,7 @@ function render(dt) {
   for (const a of arcs) drawArc(a);
   for (const s of shots) shuriken(s.x - camX, GROUND - s.h, s.rot, s.own);
   drawParts();
+  drawFeathers();
   drawPetals(dt);
   ctx.restore();
   const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,6,4,.5)');
