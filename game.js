@@ -336,9 +336,20 @@ function initCrows() {
   for (const [x, y] of CROW_KNOBS) if (Math.random() < 0.5) spots.push([x, y + 3]);
   for (let i = 0; i < 60 && spots.length < 14; i++) { const x = rand(CROW_RAIL[0], CROW_RAIL[1]); if (spots.every(([sx]) => Math.abs(sx - x) > 75)) spots.push([x, CROW_RAIL_Y]); }
   for (const [x, y] of spots) {
-    const c = { x, y, face: Math.random() < 0.5 ? 1 : -1, st: 'sit', a: Math.random() < 0.7 ? 'idle' : 'idle2', f: 0, ft: rand(0, 2), wait: rand(0, 3), vx: 0, vy: 0, delay: -1 };
-    CROWS.push(c);
+    const c = { x, y, face: Math.random() < 0.5 ? 1 : -1, st: 'sit', ft: 0, wait: rand(0, 3), vx: 0, vy: 0, delay: -1 };
+    crowAct(c); c.f = Math.floor(rand(c.act[1], c.act[2])); CROWS.push(c);
   }
+}
+// các động tác khi đậu: [anim, khung đầu, khung cuối, tỉ lệ chọn]; anim mới (idle3...) có trong sprites thì tự thêm vào
+function crowActs() {
+  const A = S.qua.anims, L = [['idle', 0, A.idle.count - 1, 4], ['idle2', 0, 11, 2], ['idle2', 12, A.idle2.count - 1, 2]];   // nhìn quanh / rỉa lông / kêu
+  for (const k of Object.keys(A)) if (/^idle\d/.test(k) && k !== 'idle2') L.push([k, 0, A[k].count - 1, 2]);
+  return L;
+}
+function crowAct(c) {
+  const L = crowActs(), tot = L.reduce((t, a) => t + a[3], 0); let r = Math.random() * tot, a = L[0];
+  for (const x of L) { r -= x[3]; if (r <= 0) { a = x; break; } }
+  c.act = a; c.a = a[0]; c.f = a[1]; c.ft = 0; c.sp = rand(0.85, 1.2);     // mỗi lần làm nhanh chậm khác nhau một chút
 }
 function scareCrow(c, dir, delay) { if (c.st !== 'sit' || (c.delay >= 0 && c.delay <= delay)) return; c.delay = delay; c.dir = dir; }
 function updCrows(dt) {
@@ -347,15 +358,15 @@ function updCrows(dt) {
   for (const c of CROWS) {
     if (c.st === 'sit') {
       if (c.delay < 0) for (const h of hs) { const d = c.x - h.x; if (Math.abs(d) < CROW_SCARE) { scareCrow(c, Math.sign(d) || 1, 0); for (const o of CROWS) if (o !== c && Math.abs(o.x - c.x) < 700) scareCrow(o, Math.sign(o.x - h.x) || 1, 0.08 + Math.abs(o.x - c.x) / 900 + rand(0, 0.15)); } }   // con gần nhất bay trước, các con khác bay theo lần lượt
-      if (c.delay >= 0 && (c.delay -= dt) <= 0) { c.st = 'fly'; c.f = 0; c.ft = 0; c.face = c.dir; c.vx = 0; c.vy = 0; c.vmax = rand(230, 320); c.climb = rand(0.55, 0.9); continue; }
+      if (c.delay >= 0 && (c.delay -= dt) <= 0) { c.st = 'fly'; c.f = 0; c.ft = 0; c.face = c.dir; c.vx = 0; c.vy = 0; c.vmax = rand(420, 540); c.climb = rand(0.55, 0.9); continue; }
       if (c.wait > 0) { c.wait -= dt; continue; }        // đứng im một lúc giữa các động tác
-      const n = S.qua.anims[c.a].count, fps = c.a === 'idle' ? 10 : 12;
-      c.ft += dt; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f++; if (c.f >= n) { c.f = 0; c.a = Math.random() < 0.7 ? 'idle' : 'idle2'; c.wait = rand(0.3, 2.5); if (Math.random() < 0.2) c.face = -c.face; break; } }
+      const [, f0, f1] = c.act, fps = 11 * c.sp;
+      c.ft += dt; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f++; if (c.f > f1) { crowAct(c); c.wait = rand(0.2, 2.2); if (Math.random() < 0.2) c.face = -c.face; break; } }
     } else if (c.st === 'fly') {
       const n = S.qua.anims.fly.count; c.ft += dt;
-      const fps = c.f < 8 ? 18 : 20; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f = c.f + 1 >= n ? 8 : c.f + 1; }
+      const fps = c.f < 8 ? 28 : 30; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f = c.f + 1 >= n ? 8 : c.f + 1; }
       if (c.f >= 4) {   // rời lan can: tăng tốc bay chéo lên, xa dần
-        const sp = Math.hypot(c.vx, c.vy), tgt = c.vmax, k = Math.min(1, dt * 2.2);
+        const tgt = c.vmax, k = Math.min(1, dt * 4);
         c.vx += (c.dir * tgt - c.vx) * k; c.vy += (-tgt * c.climb - c.vy) * k;
         c.x += c.vx * dt; c.y += c.vy * dt;
       }
