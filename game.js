@@ -326,11 +326,10 @@ function drawLeaves(front) {     // front=false: lá phía sau đường bơi (v
 let SOCS = [];
 function landAt(x) { const B = S.bg4 && S.bg4.bridge; if (B && x > B[0] - 120 && x < B[1] + 120) return false; if (RV && x > RV.pierEnd - 160 && x < RV.bank.solid + 80) return false; return x > 60 && x < WORLD_END - 60; }
 let SOC_SPOTS = [];
-const SOC_GAP = 3500;
-function initSocs() {        // điểm 5% định sẵn; chỉ hiện 1 con một lúc: con hiện tại đi khuất mới tới lượt điểm kế tiếp phía trước
+function initSocs() {        // cả màn chỉ 1 con sóc, ở một chỗ đất ngẫu nhiên
   SOCS = []; SOC_SPOTS = []; if (!S.soc) return;
-  let last = -1e9;      // thưa: mỗi điểm cách điểm trước tối thiểu SOC_GAP
-  for (let x = 700; x < WORLD_END - 200; x += 120) if (x - last > SOC_GAP && landAt(x) && Math.random() < 0.05) { SOC_SPOTS.push(x + rand(-40, 40)); last = x; }
+  const land = []; for (let x = 1500; x < WORLD_END - 200; x += 120) if (landAt(x)) land.push(x);
+  if (land.length) SOC_SPOTS.push(land[Math.floor(Math.random() * land.length)] + rand(-40, 40));
 }
 function spawnSocs() {
   for (const s of SOCS) if (s.st !== 'run' && s.st !== 'flee' && (s.x < camX - 300 || s.x > camX + W + 1500)) s.dead = true;   // bỏ lại phía sau thì thôi
