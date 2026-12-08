@@ -44,6 +44,7 @@ function heroTf(e) {
 
 // thời lượng từng frame (giây)
 const ANIM = {
+  glide: { glide: { fps: 14, loop: 1 } },
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 } },
   soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
   carry: { cpick: { fps: 22 }, cidle: { fps: 8, loop: 1 }, cwalk: { fps: 11, loop: 1 }, cdrop: { fps: 21 }, t1: { fps: 16 }, t2: { fps: 16 }, t3: { fps: 18 }, t4: { fps: 24 }, t5: { fps: 16 }, t6: { fps: 18 }, t7: { fps: 18 }, t8: { fps: 15 }, t9: { fps: 17 } },
@@ -590,6 +591,7 @@ const PATK = {
   jattack: { hit: [13, 18], dmg: 2, range: [-10, 210], kb: 320, lunge: {}, chain: 99, next: null, arc: [-95, 85, 165, 34], air: true },
 };
 const SPEED = 300, JUMPV = 900, G = 2500;
+const GLIDE_FPS = 14;
 const GLIDE_MAX = 2.2, GLIDE_G = 0.25, GLIDE_V = 140;   // lơ lửng khi giữ nút nhảy
 
 const keys = {}, pressed = {};
@@ -924,8 +926,10 @@ function updPlayer(dt) {
   p.gs = glide ? GLIDE_G : 1;
   if (glide) { p.glideT = (p.glideT || 0) + dt; p.vz = Math.max(p.vz, -GLIDE_V * Math.min(1, 0.2 + 0.8 * p.glideT)); }   // mới đầu treo gần như đứng yên, sau rơi dần nhanh lên tới GLIDE_V
   phys(p, dt);
-  if (glide && S[p.sheet].anims.glide) { if (p.anim !== 'glide') { p.anim = ''; setAnim(p, 'glide'); } adv(p, dt); p.wasAir = true; }
-  else if (p.z > 0 || p.wet) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), 0, n - 1); p.wasAir = true; }   // vừa rơi xuống nước: giữ dáng nhảy, không lộ 1 khung tiếp đất
+  // hình lơ lửng (sheet glide): gO = độ mở áo 0..6 (khung 0-5 chuyển tiếp), mở dần khi lượn, khép nhanh khi thả nút; xong thì lặp khung 6-23
+  p.gO = clamp((p.gO || 0) + (glide ? 1 : -1.6) * GLIDE_FPS * dt, 0, 6); p.gL = glide && p.gO >= 6 ? (p.gL || 0) + dt : p.gO >= 6 ? p.gL : 0;
+  if (onG || p.wet) p.gO = 0;
+  if (p.z > 0 || p.wet) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), 0, n - 1); p.wasAir = true; }   // vừa rơi xuống nước: giữ dáng nhảy, không lộ 1 khung tiếp đất
   else if (p.wasAir && !mv && S[p.sheet].anims.land) { p.wasAir = false; p.state = 'land'; setAnim(p, 'land'); }
   else if (!mv && p.anim === 'run') {   // thả nút chạy: chạy nốt (nhanh gấp đôi) tới khung 0/10 rồi nối t6/t7 về thủ thế
     p.wasAir = false; adv(p, dt); if (p.frame % 10) adv(p, dt);
@@ -1156,6 +1160,11 @@ function drawEntity(e) {
   let alpha = 1;
   if (e.fade) alpha = Math.max(0, 1 - e.fade);
   if (e === P && P.inv > 0 && P.state !== 'dead' && Math.floor(P.inv * 14) % 2) alpha = 0.55;
+  if (e === P && P.gO > 0 && S.glide && P.state !== 'dead') {   // đang lơ lửng: vẽ sheet glide, hoà với khung nhảy lúc mới mở áo
+    const n = S.glide.anims.glide.count, f = P.gO < 6 ? Math.floor(P.gO) : 6 + Math.floor(P.gL * GLIDE_FPS) % (n - 6), m = Math.min(1, P.gO / 1.5);
+    if (m < 1) drawSprite(e.sheet, e.anim, e.frame, x, y, e.face, s, e.flash, alpha * (1 - m), null);
+    drawSprite('glide', 'glide', f, x, y, e.face, s, e.flash, alpha * m, null); return;
+  }
   const g = e.ghost, k = g ? g.t / GHOST_T : 0;
   if (g && S[g.sheet].anims[g.anim]) drawSprite(g.sheet, g.anim, g.frame, x, y - g.dz, g.face, s, 0, alpha * k, null);
   drawSprite(e.sheet, e.anim, e.rev ? S[e.sheet].anims[e.anim].count - 1 - e.frame : e.frame, x, y, e.face, s, e.flash, alpha * (1 - k * 0.85), e === P ? heroTf(e) : null);
