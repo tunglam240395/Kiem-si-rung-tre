@@ -336,7 +336,7 @@ function initCrows() {
   for (const [x, y] of CROW_KNOBS) if (Math.random() < 0.5) spots.push([x, y + 3]);
   for (let i = 0; i < 60 && spots.length < 14; i++) { const x = rand(CROW_RAIL[0], CROW_RAIL[1]); if (spots.every(([sx]) => Math.abs(sx - x) > 75)) spots.push([x, CROW_RAIL_Y]); }
   for (const [x, y] of spots) {
-    const c = { x, y, face: Math.random() < 0.5 ? 1 : -1, st: 'sit', ft: 0, wait: rand(0, 3), vx: 0, vy: 0, delay: -1 };
+    const c = { x, y, hx: x, hy: y, face: Math.random() < 0.5 ? 1 : -1, st: 'sit', ft: 0, wait: rand(0, 3), vx: 0, vy: 0, delay: -1 };
     crowAct(c); c.f = Math.floor(rand(c.act[1], c.act[2])); CROWS.push(c);
   }
 }
@@ -347,24 +347,77 @@ function crowActs() {
   for (const k of Object.keys(A)) if (/^idle\d/.test(k) && k !== 'idle2') L.push([k, 0, A[k].count - 1, 2]);
   return L;
 }
+const CROW_PECK = 'idle5';   // cúi mổ: quạ đậu quanh xác hay làm động tác này
 function crowAct(c) {
-  const L = crowActs(), tot = L.reduce((t, a) => t + a[3], 0); let r = Math.random() * tot, a = L[0];
+  const L = crowActs(); if (c.gnd && S.qua.anims[CROW_PECK]) L.push([CROW_PECK, 0, S.qua.anims[CROW_PECK].count - 1, 8]);
+  const tot = L.reduce((t, a) => t + a[3], 0); let r = Math.random() * tot, a = L[0];
   for (const x of L) { r -= x[3]; if (r <= 0) { a = x; break; } }
   c.act = a; c.a = a[0]; c.f = a[1]; c.ft = 0; c.sp = rand(0.85, 1.2);     // mỗi lần làm nhanh chậm khác nhau một chút
 }
 // kiểu bay: climb = độ dốc bay lên, v = hệ số tốc độ, fps = nhịp vỗ cánh đoạn bay, away = bay vào sâu (nhỏ dần rồi mất)
 const FLY_STYLE = { fly2: { climb: [1.4, 1.9], v: 0.9 }, fly3: { climb: [0.4, 0.65], fps: 22 }, fly4: { climb: [0.35, 0.6], v: 0.6, away: 1 }, fly5: { climb: [0.7, 1.1], fps: 34 }, fly6: { climb: [0.3, 0.55] } };
 function scareCrow(c, dir, delay) { if (c.st !== 'sit' || (c.delay >= 0 && c.delay <= delay)) return; c.delay = delay; c.dir = dir; }
+// ---- quạ quay về: bay đi khuất rồi, sau một lúc không có người gần thì bay về; có xác thì đậu quanh xác, không thì về chỗ cũ trên lan can
+const CROW_AROUND = 4;                                                           // tối đa mấy con quanh một xác
+function crowGone(c) { c.st = 'gone'; c.gt = rand(5, 12); c.corpse = null; c.gnd = false; c.sc = 1; }
+function corpseOk(e) { return !!e && enemies.includes(e) && e.state === 'dead' && !e.carried && !e.fade && !e.wet && e.deadT > 1.5 && solidAt(e.x) && !raftAt(e.x); }
+function corpseY(e) { return GROUND + bobAt(e.x) - hz(e); }
+function crowSpotBusy(x, y, r) { for (const h of humans()) if (Math.abs(h.x - x) < r) return true; return false; }
+function crowPick(c) {
+  const cs = enemies.filter((e) => corpseOk(e) && !crowSpotBusy(e.x, 0, 600) && CROWS.filter((o) => o.corpse === e).length < CROW_AROUND);
+  if (cs.length && Math.random() < 0.85) {
+    const e = cs[Math.floor(Math.random() * cs.length)], side = Math.random() < 0.5 ? -1 : 1;
+    let ox = 0, ok = false; for (let i = 0; i < 10 && !ok; i++) { ox = side * rand(95, 175) * (i < 5 ? 1 : -1); ok = CROWS.every((o) => o.corpse !== e || Math.abs(o.tx - (e.x + ox)) > 40); }   // không đậu chồng lên nhau
+    if (ok) {
+    c.corpse = e; c.dy = rand(-10, 10); c.tx = e.x + ox; c.ty = corpseY(e) + c.dy; return true;
+    }
+  }
+  if (crowSpotBusy(c.hx, 0, 600) || CROWS.some((o) => o !== c && o.st !== 'gone' && o.tx === c.hx && o.ty === c.hy)) return false;
+  c.corpse = null; c.tx = c.hx; c.ty = c.hy; return true;
+}
+function crowAbort(c) {
+  const h = humans().reduce((b, o) => (!b || Math.abs(o.x - c.x) < Math.abs(b.x - c.x) ? o : b), null);
+  c.st = 'fly'; c.dir = h ? Math.sign(c.x - h.x) || 1 : c.face; c.face = c.dir; c.f = Math.max(8, c.f); c.corpse = null; c.gnd = false;
+  c.vmax = rand(420, 540) * (c.fst.v || 1); c.climb = rand(...(c.fst.climb || [0.55, 0.9]));
+}
 function updCrows(dt) {
   if (!CROWS.length) return;
   const hs = humans();
   for (const c of CROWS) {
     if (c.st === 'sit') {
+      if (c.gnd && !corpseOk(c.corpse)) { scareCrow(c, Math.random() < 0.5 ? 1 : -1, rand(0, 0.4)); }   // xác bị mang đi / rơi sông: bay đi
       if (c.delay < 0) for (const h of hs) { const d = c.x - h.x; if (Math.abs(d) < CROW_SCARE) { scareCrow(c, Math.sign(d) || 1, 0); for (const o of CROWS) if (o !== c && Math.abs(o.x - c.x) < 700) scareCrow(o, Math.sign(o.x - h.x) || 1, 0.08 + Math.abs(o.x - c.x) / 900 + rand(0, 0.15)); } }   // con gần nhất bay trước, các con khác bay theo lần lượt
-      if (c.delay >= 0 && (c.delay -= dt) <= 0) { const fl = Object.keys(S.qua.anims).filter((k) => /^fly\d*$/.test(k)), fa = fl[Math.floor(Math.random() * fl.length)], st = FLY_STYLE[fa] || {}; c.st = 'fly'; c.fa = fa; c.fst = st; c.f = 0; c.ft = 0; c.face = c.dir; c.vx = 0; c.vy = 0; c.sc = 1; c.vmax = rand(420, 540) * (st.v || 1); c.climb = rand(...(st.climb || [0.55, 0.9])); continue; }   // mỗi con chọn ngẫu nhiên một kiểu bay
+      if (c.delay >= 0 && (c.delay -= dt) <= 0) { const fl = Object.keys(S.qua.anims).filter((k) => /^fly\d*$/.test(k)), fa = fl[Math.floor(Math.random() * fl.length)], st = FLY_STYLE[fa] || {}; c.st = 'fly'; c.corpse = null; c.gnd = false; c.fa = fa; c.fst = st; c.f = 0; c.ft = 0; c.face = c.dir; c.vx = 0; c.vy = 0; c.sc = 1; c.vmax = rand(420, 540) * (st.v || 1); c.climb = rand(...(st.climb || [0.55, 0.9])); continue; }   // mỗi con chọn ngẫu nhiên một kiểu bay
       if (c.wait > 0) { c.wait -= dt; continue; }        // đứng im một lúc giữa các động tác
       const [, f0, f1] = c.act, fps = 11 * c.sp;
-      c.ft += dt; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f++; if (c.f > f1) { if (c.turn) { c.turn = false; c.face = -c.face; } crowAct(c); c.wait = rand(0.2, 2.2); if (Math.random() < 0.2) { const T = Object.keys(S.qua.anims).filter((k) => /^turn\d*$/.test(k)); if (T.length) { const k = T[Math.floor(Math.random() * T.length)]; c.act = [k, 0, S.qua.anims[k].count - 1, 0]; c.a = k; c.f = 0; c.turn = true; c.wait = rand(0.2, 1.2); } else c.face = -c.face; } break; } }
+      c.ft += dt; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f++; if (c.f > f1) { if (c.turn) { c.turn = false; c.face = -c.face; } crowAct(c); c.wait = rand(0.2, 2.2); if (c.gnd ? c.face !== (Math.sign(c.corpse.x - c.x) || 1) && Math.random() < 0.5 : Math.random() < 0.2) { const T = Object.keys(S.qua.anims).filter((k) => /^turn\d*$/.test(k)); if (T.length) { const k = T[Math.floor(Math.random() * T.length)]; c.act = [k, 0, S.qua.anims[k].count - 1, 0]; c.a = k; c.f = 0; c.turn = true; c.wait = rand(0.2, 1.2); } else c.face = -c.face; } break; } }
+    } else if (c.st === 'gone') {
+      if ((c.gt -= dt) > 0) continue;
+      if (!crowPick(c)) { c.gt = rand(2, 4); continue; }
+      const fl = Object.keys(S.qua.anims).filter((k) => /^fly\d*$/.test(k) && !(FLY_STYLE[k] || {}).away);
+      const side = Math.random() < 0.5 ? -1 : 1;
+      c.st = 'back'; c.fa = fl[Math.floor(Math.random() * fl.length)]; c.fst = FLY_STYLE[c.fa] || {}; c.f = 8; c.ft = 0; c.sc = 1;
+      c.x = c.tx + side * rand(500, 800); c.y = rand(-90, -40); c.face = -side; c.vx = -side * 260; c.vy = 120; c.delay = -1; c.gnd = false;
+    } else if (c.st === 'back' || c.st === 'land') {
+      if (crowSpotBusy(c.tx, c.ty, CROW_SCARE * 1.4) || (c.corpse && !corpseOk(c.corpse))) { crowAbort(c); continue; }   // có người tới / xác mất: bỏ, bay đi
+      if (c.corpse) c.ty = corpseY(c.corpse) + c.dy;
+      const n = S.qua.anims[c.fa].count, st = c.fst;
+      if (c.st === 'back') {
+        c.ft += dt; const fps = st.fps || 30; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f = c.f + 1 >= n ? 8 : c.f + 1; }
+        const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy) || 1, v = Math.min(380, 60 + d * 1.6), k = Math.min(1, dt * 3);   // bay về, chậm dần khi tới gần
+        c.vx += (dx / d * v - c.vx) * k; c.vy += (dy / d * v - c.vy) * k; c.x += c.vx * dt; c.y += c.vy * dt;
+        if (Math.abs(c.vx) > 20) c.face = Math.sign(c.vx);
+        if (d < 55) { c.st = 'land'; c.f = 7; c.ft = 0; c.lx = c.x; c.ly = c.y; c.lt = 0; }
+      } else {   // hạ cánh: đoạn cất cánh (khung 7 -> 0) chạy ngược, trượt nốt vào chỗ đậu
+        c.ft += dt; while (c.ft >= 1 / 20) { c.ft -= 1 / 20; c.f--; }
+        const u = Math.min(1, (c.lt += dt) / 0.4), e = 1 - (1 - u) * (1 - u);
+        c.x = c.lx + (c.tx - c.lx) * e; c.y = c.ly + (c.ty - c.ly) * e;
+        if (c.f <= 0) {
+          c.st = 'sit'; c.x = c.tx; c.y = c.ty; c.gnd = !!c.corpse; c.delay = -1;
+          if (c.gnd) c.face = Math.sign(c.corpse.x - c.x) || 1;     // quay mặt vào xác
+          crowAct(c); c.f = c.act[1]; c.wait = rand(0.3, 1.2);
+        }
+      }
     } else if (c.st === 'fly') {
       const n = S.qua.anims[c.fa].count, st = c.fst; c.ft += dt;
       const fps = c.f < 8 ? 28 : (st.fps || 30); while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f = c.f + 1 >= n ? 8 : c.f + 1; if (c.f === 5 && Math.random() < 0.3) dropFeather(c.x, c.y - 30, c.vx); }   // vỗ cánh mạnh lúc cất cánh: thỉnh thoảng rụng 1 chiếc lông
@@ -374,15 +427,17 @@ function updCrows(dt) {
         c.vx += (c.dir * tgt - c.vx) * k; c.vy += (-tgt * c.climb - c.vy) * k;
         c.x += c.vx * dt; c.y += c.vy * dt; if (st.away) c.sc = Math.max(0.35, c.sc - dt * 0.45);   // bay vào sâu trong rừng: nhỏ dần
       }
-      if (c.y < -120 || c.x < camX - 300 || c.x > camX + W + 300 || c.sc <= 0.36) c.dead = true;
+      if (c.y < -120 || c.x < camX - 300 || c.x > camX + W + 300 || c.sc <= 0.36) crowGone(c);
     }
   }
   CROWS = CROWS.filter((c) => !c.dead);
 }
-function drawCrows() {
+// layer 0: quạ trên lan can / đang bay; 1: quạ đậu dưới đất phía sau xác (vẽ trước người); 2: phía trước (vẽ sau người)
+function drawCrows(layer) {
   for (const c of CROWS) {
+    if (c.st === 'gone' || (c.gnd || (c.corpse && c.st === 'land') ? (c.dy < 0 ? 1 : 2) : 0) !== layer) continue;
     const x = c.x - camX; if (x < -80 || x > W + 80) continue;
-    drawSprite('qua', c.st === 'fly' ? c.fa : c.a, c.f, x, c.y, c.face, c.st === 'fly' ? c.sc : 1, 0, c.st === 'fly' && c.sc < 0.6 ? (c.sc - 0.35) / 0.25 : 1, null);
+    drawSprite('qua', c.st === 'fly' || c.st === 'back' || c.st === 'land' ? c.fa : c.a, Math.max(0, c.f), x, c.y, c.face, c.st === 'fly' ? c.sc : 1, 0, c.st === 'fly' && c.sc < 0.6 ? (c.sc - 0.35) / 0.25 : 1, null);
   }
 }
 // lông quạ rơi khi quạ cất cánh (sprite từng chiếc trong S.longqua.items: [sx, sy, w, h]); ít và ngẫu nhiên
@@ -1389,16 +1444,18 @@ function render(dt) {
   // 2 lớp vẽ tách sẵn: cảnh xa trôi chậm, mặt đường (kèm cỏ/đá/lan can mọc trên nó) trôi theo nhân vật
   drawBG4();
   drawLeaves(false);
-  drawCrows();
+  drawCrows(0);
   mist();
   drawGrass(false);
   drawSocs();
   drawFeathers(true);
   for (const e of enemies) if (!e.carried) shadowE(e);
   shadowE(P);
+  drawCrows(1);
   for (const e of enemies) if (e.state === 'dead' && !e.carried) drawEntity(e);
   for (const e of enemies) if (e.state !== 'dead') drawEntity(e);
   drawEntity(P);
+  drawCrows(2);
   drawFeathers(false);
   drawFront();
   carryHint();
