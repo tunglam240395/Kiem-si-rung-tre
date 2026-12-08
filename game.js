@@ -244,6 +244,7 @@ function drawWaterLip() {   // vẽ lại mặt nước của nền (mờ) phủ
   ctx.save(); ctx.beginPath(); ctx.rect(a, y0, b - a, H - y0); ctx.clip(); ctx.globalAlpha = 0.72; drawTiles(ctx, y0, H); drawWater(ctx, y0); ctx.restore();
 }
 function splash(x, big = 1) {
+  pushLeaves(x, GROUND + RV.waterTop + 10, 240 * big, 420 * big);   // té nước hất lá ra
   sfx('land');
   if (S.fxsplash) parts.push({ k: 'fx', nm: 'fxsplash', x, y: GROUND + RV.waterTop + 10, vx: 0, vy: 0, l: 0, m: S.fxsplash.count / 22, sc: 0.55 + 0.45 * big, still: 1 });   // cột nước vẽ sẵn
   for (let i = 0; i < (S.fxsplash ? 6 : 16) * big; i++) parts.push({ k: 'drop', x: x + rand(-30, 30), y: GROUND + RV.waterTop + 4, vx: rand(-160, 160), vy: -rand(200, 620) * big, l: 0, m: rand(0.5, 0.9), r: rand(2.5, 6) });
@@ -275,6 +276,42 @@ function updGrass(dt) {
   }
 }
 /* sóc: 5% mỗi điểm trên đất liền; ngồi/ăn, thấy người thì chạy ngang (xa người) hoặc chạy vào rừng (nhỏ dần, mờ dần) */
+// ---- lá phong nổi trên hồ (build_leaves.py): người bơi / té nước tới gần thì lá dạt ra xa, trôi chậm dần
+let LEAVES = [];
+function initLeaves() { LEAVES = S.leaves && IMG.leaves ? S.leaves.items.map(([sx, sy, w, h, x, y]) => ({ sx, sy, w, h, x, y, vx: 0, vy: 0, r: 0, vr: 0, ph: rand(0, 6) })) : []; }
+const LEAF_Y0 = 572, LEAF_Y1 = 716;
+function pushLeaves(x, y, R, k, vx = 0) {        // đẩy lá ra khỏi điểm (x, y): R bán kính (px theo chiều ngang), k độ mạnh
+  for (const l of LEAVES) {
+    const dx = l.x - x, dy = (l.y - y) * 0.9, d = Math.hypot(dx, dy);
+    if (d > R) continue;
+    const u = 1 - d / R, nx = d ? dx / d : (Math.random() < 0.5 ? -1 : 1), ny = d ? dy / d : 0;
+    l.vx += (nx * k + vx * 0.5) * u; l.vy += ny * k * 0.3 * u; l.vr += (Math.random() - 0.5) * 3 * u * (k / 300);
+  }
+}
+function updLeaves(dt) {
+  if (!LEAVES.length || !RV) return;
+  const yl = GROUND + RV.waterTop + 10;
+  for (const e of [P, ...enemies]) if (e.wet && hz(e) < 40) pushLeaves(e.x + (e.vx > 0 ? 40 : e.vx < 0 ? -40 : 0), yl, 175, 2200 * dt, e.vx * dt * 2.5);   // người dưới nước rẽ lá
+  const x0 = RV.pierEnd + 40, x1 = RV.bank.solid - 40;
+  for (const l of LEAVES) {
+    l.x += l.vx * dt; l.y += l.vy * dt; l.r += l.vr * dt;
+    const k = Math.pow(0.45, dt); l.vx *= k; l.vy *= k; l.vr *= Math.pow(0.3, dt);
+    if (l.y < LEAF_Y0) { l.y = LEAF_Y0; l.vy = Math.abs(l.vy) * 0.3; } if (l.y > LEAF_Y1) { l.y = LEAF_Y1; l.vy = -Math.abs(l.vy) * 0.3; }
+    if (l.x < x0) { l.x = x0; l.vx = Math.abs(l.vx) * 0.3; } if (l.x > x1) { l.x = x1; l.vx = -Math.abs(l.vx) * 0.3; }
+    if (Math.abs(l.vx) > 90 && Math.random() < dt * 3) parts.push({ k: 'ripple', x: l.x, y: l.y + 2, l: 0, m: 0.8, r: 14 });
+  }
+}
+function drawLeaves(front) {     // front=false: lá phía sau đường bơi (vẽ trước người); true: lá phía trước (vẽ đè lên phần chìm)
+  if (!LEAVES.length) return;
+  const yl = GROUND + RV.waterTop + 10, im = IMG.leaves, t = clock;
+  for (const l of LEAVES) {
+    if ((l.y >= yl) !== front) continue;
+    const x = l.x - camX; if (x < -80 || x > W + 80) continue;
+    const d = clamp((l.y - 400) / 320, 0, 1), dx = (0.5 + 3.2 * d) * (Math.sin(l.y * 0.13 - t * 2.1) + 0.45 * Math.sin(l.y * 0.051 + t * 1.3));   // lắc theo gợn nước như nền
+    ctx.save(); ctx.translate(x + dx, l.y + Math.sin(t * 1.4 + l.ph) * 1.2); ctx.scale(1, 0.45); ctx.rotate(l.r); ctx.scale(1, 1 / 0.45);
+    ctx.drawImage(im, l.sx, l.sy, l.w, l.h, -l.w / 2, -l.h / 2, l.w, l.h); ctx.restore();
+  }
+}
 let SOCS = [];
 function landAt(x) { const B = S.bg4 && S.bg4.bridge; if (B && x > B[0] - 120 && x < B[1] + 120) return false; if (RV && x > RV.pierEnd - 160 && x < RV.bank.solid + 80) return false; return x > 60 && x < WORLD_END - 60; }
 let SOC_SPOTS = [];
@@ -552,7 +589,7 @@ function newGame() {
   P = { tab: 'hero', sheet: 'hero', scale: 1, x: 260, z: 0, vx: 0, vz: 0, face: 1, anim: 'idle', frame: 0, ft: 0, hp: 12, maxhp: 12, inv: 0, flash: 0,
     state: 'idle', buf: false, hitSet: new Set(), blockT: 0, combo: 0, comboT: 0, hurtT: 0, swung: false };
   enemies = []; shots = []; parts = []; arcs = []; camX = 0; shake = 0; hitstop = 0; slow = 1; slowT = 0; score = 0; waveIdx = 0; wave = null; lock = null;
-  initSocs();
+  initSocs(); initLeaves();
   banner = { text: 'Ải đầu · Rừng thiêng bên sông', sub: 'Tiến về phía trước', t: 3 }; clock = 0; redFlash = 0;
 }
 function spawnEnemy(type, side) {
@@ -1023,7 +1060,7 @@ function update(dt) {
   const gdt = dt * slow;
   updPlayer(gdt);
   for (const e of enemies) updEnemy(e, gdt);
-  updShots(gdt); updParts(gdt); updWaves(gdt); updRafts(gdt); updSocs(gdt);
+  updShots(gdt); updParts(gdt); updWaves(gdt); updRafts(gdt); updSocs(gdt); updLeaves(gdt);
   const target = lock ? (lock.min + lock.max) / 2 - W / 2 : P.x - W * 0.42 + P.face * 60;
   camX += (clamp(target, 0, WORLD_END - W) - camX) * Math.min(1, dt * (lock ? 3 : 5));
   if (P.state === 'dead' && P.deadT > 2.2 && state === 'play') { state = 'over'; saveBest(); }
@@ -1211,6 +1248,7 @@ function render(dt) {
   ctx.save(); ctx.translate(sx, sy);
   // 2 lớp vẽ tách sẵn: cảnh xa trôi chậm, mặt đường (kèm cỏ/đá/lan can mọc trên nó) trôi theo nhân vật
   drawBG4();
+  drawLeaves(false);
   mist();
   drawGrass(false);
   drawSocs();
@@ -1222,6 +1260,7 @@ function render(dt) {
   drawFront();
   carryHint();
   drawWaterLip();
+  drawLeaves(true);
   drawRaftWater();
   drawGrass(true);
   for (const a of arcs) drawArc(a);
@@ -1280,7 +1319,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, star(i) { starKill(enemies[i], 1); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, star(i) { starKill(enemies[i], 1); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 (async () => {
@@ -1294,6 +1333,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spa
   try { IMG.portrait = await loadImg('assets/portrait.png'); } catch (e) { IMG.portrait = null; }
   BG.tiles = await Promise.all(S.bg4.tiles.map(([f]) => loadImg('assets/' + f)));
   if (S.bg4.front) BG.front = await loadImg('assets/' + S.bg4.front[0]);
+  if (S.leaves) IMG.leaves = await loadImg('assets/' + S.leaves.img);
   if (S.bg4.water) BG.water = await Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f)));
   if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); } for (const nm of ['hero', 'ninja', 'elite']) buildFoot(nm); initGrass(); initPetals(); newGame(); camX = 0;
   requestAnimationFrame(frame);
