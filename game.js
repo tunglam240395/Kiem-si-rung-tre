@@ -340,7 +340,7 @@ function initCrows() {
     crowAct(c); c.f = Math.floor(rand(c.act[1], c.act[2])); CROWS.push(c);
   }
 }
-// quay đầu: idle3 khung 0-11 là nhảy quay từ phải sang trái (vẽ lật nếu đang nhìn trái), xong mới đổi c.face
+// quay đầu: anim turn/turn2 (quay từ phải sang trái, vẽ lật nếu đang nhìn trái), xong mới đổi c.face; chưa có anim thì lật ngay
 // các động tác khi đậu: [anim, khung đầu, khung cuối, tỉ lệ chọn]; anim mới (idle3...) có trong sprites thì tự thêm vào
 function crowActs() {
   const A = S.qua.anims, L = [['idle', 0, A.idle.count - 1, 4], ['idle2', 0, 11, 2], ['idle2', 12, A.idle2.count - 1, 2]];   // nhìn quanh / rỉa lông / kêu
@@ -364,7 +364,7 @@ function updCrows(dt) {
       if (c.delay >= 0 && (c.delay -= dt) <= 0) { const fl = Object.keys(S.qua.anims).filter((k) => /^fly\d*$/.test(k)), fa = fl[Math.floor(Math.random() * fl.length)], st = FLY_STYLE[fa] || {}; c.st = 'fly'; c.fa = fa; c.fst = st; c.f = 0; c.ft = 0; c.face = c.dir; c.vx = 0; c.vy = 0; c.sc = 1; c.vmax = rand(420, 540) * (st.v || 1); c.climb = rand(...(st.climb || [0.55, 0.9])); continue; }   // mỗi con chọn ngẫu nhiên một kiểu bay
       if (c.wait > 0) { c.wait -= dt; continue; }        // đứng im một lúc giữa các động tác
       const [, f0, f1] = c.act, fps = 11 * c.sp;
-      c.ft += dt; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f++; if (c.f > f1) { if (c.turn) { c.turn = false; c.face = -c.face; } crowAct(c); c.wait = rand(0.2, 2.2); if (Math.random() < 0.2 && S.qua.anims.idle3) { c.act = ['idle3', 0, 11, 0]; c.a = 'idle3'; c.f = 0; c.turn = true; c.wait = rand(0.2, 1.2); } break; } }
+      c.ft += dt; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f++; if (c.f > f1) { if (c.turn) { c.turn = false; c.face = -c.face; } crowAct(c); c.wait = rand(0.2, 2.2); if (Math.random() < 0.2) { const T = Object.keys(S.qua.anims).filter((k) => /^turn\d*$/.test(k)); if (T.length) { const k = T[Math.floor(Math.random() * T.length)]; c.act = [k, 0, S.qua.anims[k].count - 1, 0]; c.a = k; c.f = 0; c.turn = true; c.wait = rand(0.2, 1.2); } else c.face = -c.face; } break; } }
     } else if (c.st === 'fly') {
       const n = S.qua.anims[c.fa].count, st = c.fst; c.ft += dt;
       const fps = c.f < 8 ? 28 : (st.fps || 30); while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f = c.f + 1 >= n ? 8 : c.f + 1; if (c.f === 5 && Math.random() < 0.3) dropFeather(c.x, c.y - 30, c.vx); }   // vỗ cánh mạnh lúc cất cánh: thỉnh thoảng rụng 1 chiếc lông
