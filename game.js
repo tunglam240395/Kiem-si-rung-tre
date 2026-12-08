@@ -149,13 +149,22 @@ function drawTiles(g, y0, y1) {
     const a = Math.max(0, -sx), b = Math.min(tw, W - sx); g.drawImage(BG.tiles[k], a, y0, b - a, y1 - y0, Math.round(sx + a), y0, b - a, y1 - y0);
   }
 }
+// lớp che phía trước của cầu (cột gỗ + lan can thấp mép gần người xem), vẽ đè lên nhân vật
+function drawFront() {
+  if (!BG.front) return;
+  const [, fx, fy] = S.bg4.front, sx = fx - camX;
+  if (sx > W || sx + BG.front.width < 0) return;
+  ctx.drawImage(BG.front, Math.round(sx), fy);
+}
 function drawBG4() { drawTiles(ctx, 0, H); drawRiverFront(); }
 // ---- đoạn sông có bè (build_river.py): mặt nước lặp, bè nổi dập dềnh, bờ bên kia
 const RV = S.river || null;
 function raftAt(x) { if (!RV) return null; for (const r of RV.rafts) if (x >= r.x + 55 && x <= r.x + r.w - 55) return r; return null; }
 function solidAt(x) { return !RV || x < RV.pierEnd - 12 || x >= RV.bank.solid || !!raftAt(x); }
 // độ hạ mặt bè so với mặt đường (bè nổi sát mặt nước); null = nước
-function dropAt(x) { if (!RV || x < RV.pierEnd - 12 || x >= RV.bank.solid) return 0; return raftAt(x) ? (RV.raftDrop || 0) : null; }
+function dropAt(x) { if (!RV || x < RV.pierEnd - 12 || x >= RV.bank.solid) return bridgeDrop(x); return raftAt(x) ? (RV.raftDrop || 0) : null; }
+// trên cầu: đi giữa mặt ván (thấp hơn mặt đường một chút) để lan can phía trước che chân; dốc nối 60px ở hai đầu cầu
+function bridgeDrop(x) { const B = S.bg4 && S.bg4.bridge, d = (S.bg4 && S.bg4.bridgeDrop) || 0; if (!B || !d) return 0; const t = Math.min(x - B[0], B[1] - x); return t <= 0 ? 0 : d * Math.min(1, t / 60); }
 const hz = (e) => e.z - (e.base || 0);       // độ cao thật so với mặt đường
 // bè có chút vật lý: lò xo dọc (người nhảy lên -> bè chìm xuống rồi nhấp nhô tắt dần), nghiêng theo chỗ người đứng
 function bobOf(r) { return r ? Math.sin(clock * 1.6 + r.x * 0.0013) * 4.5 + (r.dy || 0) : 0; }
@@ -587,7 +596,7 @@ function physP(e, ox) {          // Nam: đất (0) / mặt bè (thấp hơn) / 
   const ab = hz(e), dr = dropAt(e.x);
   if (e.wet && ab > 0) e.wet = false;                    // đã bật khỏi mặt nước
   if (e.wet || (dr === null && ab <= 0 && e.vz <= 0)) { if (!e.wet) { e.base = 0; e.z = ab; } swimPhys(e, ox); }
-  else if (dr !== null && e.vz <= 0 && ab <= -dr) {
+  else if (dr !== null && e.vz <= 0 && ab <= -dr + (e.z <= 0 ? 6 : 0)) {      // đang đứng thì bám theo dốc đầu cầu
     if (e.vz < -500 && dusty(e.x)) { grassKick(e.x, 8, 140); fx('fxland', e.x, 1, 13, e.vx); }
     if (dr > 0 && e.vz < -150) raftKick(e.x, e.vz);
     e.base = dr; e.z = 0; e.vz = 0;
@@ -779,6 +788,7 @@ function attackers() { let n = 0; for (const e of enemies) if (e.state === 'atta
 function onScreen(e) { return e.x > camX + 30 && e.x < camX + W - 30; }
 function updEnemy(e, dt) {
   if (e.carried) return;
+  if (!e.wet && !e.air && e.z <= 0 && e.state !== 'leap') { const d = dropAt(e.x); if (d !== null) e.base = d; }   // bám mặt cầu / bè
   e.flash = Math.max(0, e.flash - dt * 5);
   if (e.state !== 'leap' && (e.z > 0 || e.air)) { e.air = false; e.vz -= G * dt; e.z = Math.max(0, e.z + e.vz * dt); if (e.z === 0) { if ((e.base || 0) > 0 && e.vz < -150) raftKick(e.x, e.vz); e.vz = 0; } }
   if (e.wet || (RV && e.z <= 0 && e.state !== 'leap' && !solidAt(e.x))) {   // rơi xuống sông
@@ -1103,6 +1113,7 @@ function render(dt) {
   for (const e of enemies) if (e.state === 'dead' && !e.carried) drawEntity(e);
   for (const e of enemies) if (e.state !== 'dead') drawEntity(e);
   drawEntity(P);
+  drawFront();
   carryHint();
   drawWaterLip();
   drawRaftWater();
@@ -1176,6 +1187,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spa
     ctx.fillStyle = '#20352f'; ctx.fillRect(0, H / 2 - 40, W, 80); ctx.fillStyle = '#efe6d2'; ctx.fillText(`Đang tải nhân vật ${n}/${names.length}…`, W / 2, H / 2); }));
   try { IMG.portrait = await loadImg('assets/portrait.png'); } catch (e) { IMG.portrait = null; }
   BG.tiles = await Promise.all(S.bg4.tiles.map(([f]) => loadImg('assets/' + f)));
+  if (S.bg4.front) BG.front = await loadImg('assets/' + S.bg4.front[0]);
   if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); } for (const nm of ['hero', 'ninja', 'elite']) buildFoot(nm); initGrass(); initPetals(); newGame(); camX = 0;
   requestAnimationFrame(frame);
 })().catch((err) => { ctx.fillStyle = '#300'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillText('Lỗi tải tài nguyên: ' + err, W / 2, H / 2); });
