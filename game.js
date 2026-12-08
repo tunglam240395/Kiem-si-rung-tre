@@ -364,7 +364,8 @@ function updCrows(dt) {
       c.ft += dt; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f++; if (c.f > f1) { crowAct(c); c.wait = rand(0.2, 2.2); if (Math.random() < 0.2) c.face = -c.face; break; } }
     } else if (c.st === 'fly') {
       const n = S.qua.anims.fly.count; c.ft += dt;
-      const fps = c.f < 8 ? 28 : 30; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f = c.f + 1 >= n ? 8 : c.f + 1; }
+      const fps = c.f < 8 ? 28 : 30; while (c.ft >= 1 / fps) { c.ft -= 1 / fps; c.f = c.f + 1 >= n ? 8 : c.f + 1; if (c.f === 5 && Math.random() < 0.3) dropFeather(c.x, c.y - 30, c.vx); }   // vỗ cánh mạnh lúc cất cánh: thỉnh thoảng rụng 1 chiếc lông
+      if (c.f >= 8 && Math.random() < dt * 0.25) dropFeather(c.x, c.y - 20, c.vx);
       if (c.f >= 4) {   // rời lan can: tăng tốc bay chéo lên, xa dần
         const tgt = c.vmax, k = Math.min(1, dt * 4);
         c.vx += (c.dir * tgt - c.vx) * k; c.vy += (-tgt * c.climb - c.vy) * k;
@@ -380,6 +381,34 @@ function drawCrows() {
     const x = c.x - camX; if (x < -80 || x > W + 80) continue;
     drawSprite('qua', c.st === 'fly' ? 'fly' : c.a, c.f, x, c.y, c.face, 1, 0, 1, null);
   }
+}
+// lông quạ rơi khi quạ cất cánh (sprite từng chiếc trong S.longqua.items: [sx, sy, w, h]); ít và ngẫu nhiên
+let FEATHERS = [];
+function dropFeather(x, y, vx) {
+  if (!S.longqua || !IMG.longqua) return;
+  const it = S.longqua.items[Math.floor(Math.random() * S.longqua.items.length)];
+  FEATHERS.push({ it, x, y, vx: vx * 0.15 + rand(-30, 30), vy: rand(-20, 10), r: rand(0, 6.28), vr: rand(-2, 2), ph: rand(0, 6.28), sw: rand(1.6, 2.6), sc: rand(0.75, 1.05), t: 0, life: rand(3.5, 5) });
+}
+function updFeathers(dt) {
+  for (const f of FEATHERS) {
+    f.t += dt; f.vy = Math.min(f.vy + 160 * dt, 55);                       // lông nhẹ: rơi chậm, nhanh chóng tới tốc độ rơi giới hạn
+    f.vx *= Math.pow(0.4, dt);
+    const sway = Math.sin(f.t * f.sw + f.ph);                                // đung đưa qua lại như lá
+    f.x += (f.vx + sway * 45) * dt; f.y += f.vy * (0.6 + 0.4 * Math.abs(sway)) * dt;
+    f.r += (f.vr + sway * 1.2) * dt;
+    if (f.y > GROUND + 40 || f.t > f.life) f.dead = true;
+  }
+  FEATHERS = FEATHERS.filter((f) => !f.dead);
+}
+function drawFeathers() {
+  if (!FEATHERS.length) return;
+  const im = IMG.longqua;
+  for (const f of FEATHERS) {
+    const x = f.x - camX; if (x < -60 || x > W + 60) continue;
+    const [sx, sy, w, h] = f.it, a = Math.min(1, (f.life - f.t) / 0.8);
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, f.y); ctx.rotate(f.r); ctx.scale(f.sc, f.sc); ctx.drawImage(im, sx, sy, w, h, -w / 2, -h / 2, w, h); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
 }
 let SOCS = [];
 function landAt(x) { const B = S.bg4 && S.bg4.bridge; if (B && x > B[0] - 120 && x < B[1] + 120) return false; if (RV && x > RV.pierEnd - 160 && x < RV.bank.solid + 80) return false; return x > 60 && x < WORLD_END - 60; }
@@ -659,7 +688,7 @@ function newGame() {
   P = { tab: 'hero', sheet: 'hero', scale: 1, x: 260, z: 0, vx: 0, vz: 0, face: 1, anim: 'idle', frame: 0, ft: 0, hp: 12, maxhp: 12, inv: 0, flash: 0,
     state: 'idle', buf: false, hitSet: new Set(), blockT: 0, combo: 0, comboT: 0, hurtT: 0, swung: false };
   enemies = []; shots = []; parts = []; arcs = []; camX = 0; shake = 0; hitstop = 0; slow = 1; slowT = 0; score = 0; waveIdx = 0; wave = null; lock = null;
-  initSocs(); initLeaves(); initCrows();
+  initSocs(); initLeaves(); initCrows(); FEATHERS = [];
   banner = { text: 'Ải đầu · Rừng thiêng bên sông', sub: 'Tiến về phía trước', t: 3 }; clock = 0; redFlash = 0;
 }
 function spawnEnemy(type, side) {
@@ -1138,7 +1167,7 @@ function update(dt) {
   const gdt = dt * slow;
   updPlayer(gdt);
   for (const e of enemies) updEnemy(e, gdt);
-  updShots(gdt); updParts(gdt); updWaves(gdt); updRafts(gdt); updSocs(gdt); updLeaves(gdt); updCrows(gdt);
+  updShots(gdt); updParts(gdt); updWaves(gdt); updRafts(gdt); updSocs(gdt); updLeaves(gdt); updCrows(gdt); updFeathers(gdt);
   const target = lock ? (lock.min + lock.max) / 2 - W / 2 : P.x - W * 0.42 + P.face * 60;
   camX += (clamp(target, 0, WORLD_END - W) - camX) * Math.min(1, dt * (lock ? 3 : 5));
   if (P.state === 'dead' && P.deadT > 2.2 && state === 'play') { state = 'over'; saveBest(); }
@@ -1333,6 +1362,7 @@ function render(dt) {
   drawBG4();
   drawLeaves(false);
   drawCrows();
+  drawFeathers();
   mist();
   drawGrass(false);
   drawSocs();
@@ -1403,7 +1433,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, star(i) { starKill(enemies[i], 1); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, star(i) { starKill(enemies[i], 1); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 (async () => {
@@ -1418,6 +1448,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spa
   BG.tiles = await Promise.all(S.bg4.tiles.map(([f]) => loadImg('assets/' + f)));
   if (S.bg4.front) BG.front = await loadImg('assets/' + S.bg4.front[0]);
   if (S.leaves) IMG.leaves = await loadImg('assets/' + S.leaves.img);
+  if (S.longqua) IMG.longqua = await loadImg('assets/' + S.longqua.img);
   if (S.bg4.water) BG.water = await Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f)));
   if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); } for (const nm of ['hero', 'ninja', 'elite']) buildFoot(nm); initGrass(); initPetals(); newGame(); camX = 0;
   requestAnimationFrame(frame);
