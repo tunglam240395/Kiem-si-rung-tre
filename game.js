@@ -590,6 +590,7 @@ const PATK = {
   jattack: { hit: [13, 18], dmg: 2, range: [-10, 210], kb: 320, lunge: {}, chain: 99, next: null, arc: [-95, 85, 165, 34], air: true },
 };
 const SPEED = 300, JUMPV = 900, G = 2500;
+const GLIDE_MAX = 2.2, GLIDE_G = 0.25, GLIDE_V = 140;   // lơ lửng khi giữ nút nhảy
 
 const keys = {}, pressed = {};
 let state = 'title', P, enemies, shots, parts, arcs, camX, shake, hitstop, slow, slowT, score, waveIdx, wave, lock, banner, t0, clock, petals, redFlash, best = 0;
@@ -917,8 +918,14 @@ function updPlayer(dt) {
   if (pressed.attack) { if (mv) p.face = mv; if (onG) { startAttack('slash', 0); return; } if (!p.airAtk) { p.airAtk = true; p.vz = Math.max(p.vz, 140); startAttack('jattack'); return; } }
   if (mv) { p.face = mv; p.vx = mv * SPEED; } else p.vx = p.anim === 'run' && onG && !p.wasAir ? p.face * SPEED : 0;
   if (pressed.jump && onG) { p.vz = JUMPV; sfx('jump'); if (dusty(p.x)) fx('fxjump', p.x, 1, 26, p.vx); else if ((p.base || 0) > 0) raftKick(p.x, -420); }
+  // giữ nút nhảy khi đang rơi: Nam lơ lửng lâu hơn rồi rơi chậm dần (tối đa GLIDE_MAX giây, chạm đất mới dùng lại)
+  if (onG) p.glideT = 0;
+  const glide = keys.jump && !onG && !p.wet && p.vz < 80 && (p.glideT || 0) < GLIDE_MAX;
+  p.gs = glide ? GLIDE_G : 1;
+  if (glide) { p.glideT = (p.glideT || 0) + dt; p.vz = Math.max(p.vz, -GLIDE_V * Math.min(1, 0.2 + 0.8 * p.glideT)); }   // mới đầu treo gần như đứng yên, sau rơi dần nhanh lên tới GLIDE_V
   phys(p, dt);
-  if (p.z > 0 || p.wet) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), 0, n - 1); p.wasAir = true; }   // vừa rơi xuống nước: giữ dáng nhảy, không lộ 1 khung tiếp đất
+  if (glide && S[p.sheet].anims.glide) { if (p.anim !== 'glide') { p.anim = ''; setAnim(p, 'glide'); } adv(p, dt); p.wasAir = true; }
+  else if (p.z > 0 || p.wet) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), 0, n - 1); p.wasAir = true; }   // vừa rơi xuống nước: giữ dáng nhảy, không lộ 1 khung tiếp đất
   else if (p.wasAir && !mv && S[p.sheet].anims.land) { p.wasAir = false; p.state = 'land'; setAnim(p, 'land'); }
   else if (!mv && p.anim === 'run') {   // thả nút chạy: chạy nốt (nhanh gấp đôi) tới khung 0/10 rồi nối t6/t7 về thủ thế
     p.wasAir = false; adv(p, dt); if (p.frame % 10) adv(p, dt);
