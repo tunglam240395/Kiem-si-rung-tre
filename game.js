@@ -259,9 +259,15 @@ function updGrass(dt) {
 /* sóc: 5% mỗi điểm trên đất liền; ngồi/ăn, thấy người thì chạy ngang (xa người) hoặc chạy vào rừng (nhỏ dần, mờ dần) */
 let SOCS = [];
 function landAt(x) { const B = S.bg4 && S.bg4.bridge; if (B && x > B[0] - 120 && x < B[1] + 120) return false; if (RV && x > RV.pierEnd - 160 && x < RV.bank.solid + 80) return false; return x > 60 && x < WORLD_END - 60; }
-function initSocs() {
-  SOCS = []; if (!S.soc) return;
-  for (let x = 700; x < WORLD_END - 200; x += 120) if (landAt(x) && Math.random() < 0.05) SOCS.push(mkSoc(x + rand(-40, 40)));
+let SOC_SPOTS = [];
+function initSocs() {        // điểm 5% định sẵn; chỉ hiện 1 con một lúc: con hiện tại đi khuất mới tới lượt điểm kế tiếp phía trước
+  SOCS = []; SOC_SPOTS = []; if (!S.soc) return;
+  for (let x = 700; x < WORLD_END - 200; x += 120) if (landAt(x) && Math.random() < 0.05) SOC_SPOTS.push(x + rand(-40, 40));
+}
+function spawnSocs() {
+  for (const s of SOCS) if (s.st !== 'run' && s.st !== 'flee' && (s.x < camX - 300 || s.x > camX + W + 1500)) s.dead = true;   // bỏ lại phía sau thì thôi
+  if (SOCS.length || clock > 0.3) SOC_SPOTS = SOC_SPOTS.filter((x) => x > camX + W + 40);   // điểm đã lọt vào màn hình (lúc đang có sóc khác) thì bỏ, không cho sóc hiện bất thình lình
+  if (!SOCS.length && SOC_SPOTS.length && SOC_SPOTS[0] < camX + W + 160) SOCS.push(mkSoc(SOC_SPOTS.shift()));
 }
 function mkSoc(x) { const s = { tab: 'soc', sheet: 'soc', x, face: Math.random() < 0.5 ? 1 : -1, anim: '', frame: 0, ft: 0, st: 'sit', t: rand(1, 4), dep: 0, a: 1, vx: 0 }; setAnim(s, Math.random() < 0.5 ? 'eat' : 'idle'); s.frame = Math.floor(rand(0, 20)); return s; }
 function humans() { const l = P.state === 'dead' ? [] : [P]; for (const e of enemies) if (e.state !== 'dead' && !e.carried) l.push(e); return l; }
@@ -270,8 +276,9 @@ function scareDir(s) {         // hướng tránh người: ngược tổng lự
   return f === 0 ? s.face : Math.sign(f);
 }
 function updSocs(dt) {
+  spawnSocs();
   for (const s of SOCS) {
-    if (s.x < camX - 900 || s.x > camX + W + 900) continue;
+    if (s.x < camX - 900 || s.x > camX + W + 900) { if (s.st === 'run' || s.st === 'flee') s.dead = true; continue; }
     adv(s, dt); s.t -= dt;
     let near = 1e9; for (const h of humans()) near = Math.min(near, Math.abs(h.x - s.x) + Math.max(0, hz(h)) * 0.5);
     if (s.st === 'sit' || s.st === 'walk') {
@@ -1231,7 +1238,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 (async () => {
