@@ -820,6 +820,9 @@ const PATK = {
 // chém khi lướt (sheet gslash 18 khung): vung kiếm qua vai chậm, nhát chém 6-9 nhanh, thu kiếm về dáng lướt
 // giữ nút chém: gồng (sheet pcharge 'charge': khung 0-7 vung kiếm lên, 8-17 lặp giữ thế); nhả: bổ mạnh ('strike', khung 5 = kiếm chạm đất)
 const CHARGE_HOLD = 0.22, CHARGE_FULL = 0.85, CH_UP = 0.05, CH_LOOP = 0.07;
+const STRIKE_TIP = 140;   // mũi kiếm chạm đất ở khung 5, tính từ chân Nam
+// effect vệt kiếm (fxstrike): khung 0-5 chạy cùng nhịp anim bổ (khung 5 = chớp sáng lúc chạm đất), sau đó tự chạy
+const FXS_D = [.032, .03, .026, .024, .024, ...Array(13).fill(.05)];
 const ST_D = [.032, .03, .026, .024, .024, .03, .06, .06, .06, .06, .06, ...Array(7).fill(.045)];
 const GSL_D = [...Array(5).fill(.034), ...Array(4).fill(.022), ...Array(4).fill(.034), ...Array(5).fill(.04)];
 const SPEED = 300, JUMPV = 900, G = 2500;
@@ -1256,6 +1259,7 @@ function updCharge(p, dt, onG) {   // bấm nhanh = chém thường; giữ = g�
     if (!keys.attack) {
       const F = p.chFull; p.state = 'strike'; p.stT = 0; p.chF = 0; p.swung = false; p.stImp = false; p.hitSet = new Set();
       p.atkS = { dmg: F ? 3 : 2, kb: F ? 720 : 450, range: [0, F ? 260 : 230], heavy: true, full: F };
+      if (S.fxstrike) parts.push({ k: 'fxs', x: p.x + p.face * STRIKE_TIP, h: hz(p), face: p.face, l: 0, m: 2, sc: F ? 1 : 0.78, a: F ? 1 : 0.7 });
     }
     phys(p, dt); return true;
   }
@@ -1267,9 +1271,10 @@ function updCharge(p, dt, onG) {   // bấm nhanh = chém thường; giữ = g�
   if (f >= 2 && !p.swung) { p.swung = true; sfx('heavy'); }
   if (f >= 3 && f <= 6) doPlayerHits(A);
   if (f >= 5 && !p.stImp) {   // kiếm chạm đất: rung màn hình, bụi, chậm thời gian
-    p.stImp = true; const ix = p.x + p.face * 165;
+    p.stImp = true; const ix = p.x + p.face * STRIKE_TIP;
     shake = Math.max(shake, A.full ? 16 : 10); hitstop = Math.max(hitstop, 0.05); slow = 0.35; slowT = A.full ? 0.28 : 0.14;
-    grassKick(ix, A.full ? 10 : 7, A.full ? 200 : 150); if (dusty(ix)) fx('fxland', ix, A.full ? 1.3 : 1, 13, 0);
+    grassKick(ix, A.full ? 10 : 7, A.full ? 200 : 150);
+    if (dusty(ix)) { if (S.fxsmash) parts.push({ k: 'fxd', x: ix, y: GROUND + 2, l: 0, m: 0.95, sc: A.full ? 1 : 0.75 }); else fx('fxland', ix, A.full ? 1.3 : 1, 13, 0); }
   }
   phys(p, dt); return true;
 }
@@ -1408,6 +1413,7 @@ function updParts(dt) {
     if (q.k === 'ink') { q.vy += 1400 * dt; if (q.y > GROUND - 3) { q.y = GROUND - 3; q.vx = 0; q.vy = 0; } }
     if (q.k === 'spark') { q.vx *= 0.9; q.vy *= 0.9; }
     if (q.k === 'fx') { q.vx *= Math.pow(0.15, dt); q.vy = q.still ? 0 : -14; }
+    if (q.k === 'fxs') { let f = 0, t = q.l; while (f < FXS_D.length && t >= FXS_D[f]) { t -= FXS_D[f]; f++; } q.f = f; if (f >= FXS_D.length) q.l = q.m; }
     if (q.k === 'puff') { const k = Math.pow(0.08, dt); q.vx *= k; q.vy = q.vy * k - 6 * dt; }
     if (q.k === 'drop') q.vy += 1500 * dt;
     if (q.k === 'pebble') { q.vy += 1700 * dt; if (q.y > GROUND - 2 && q.vy > 0) { q.y = GROUND - 2; q.vy *= -0.35; q.vx *= 0.5; q.b++; } }
@@ -1559,12 +1565,20 @@ function drawEntity(e) {
   drawSprite(e.sheet, e.anim, e.rev ? S[e.sheet].anims[e.anim].count - 1 - e.frame : e.frame, x, y, e.face, s, e.flash, alpha * (1 - k * 0.85), e === P ? heroTf(e) : null);
   if (e.boss && e.state !== 'dead') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 + 0.08 * Math.sin(clock * 6); const g = ctx.createRadialGradient(x, y - 110, 10, x, y - 110, 150); g.addColorStop(0, 'rgba(255,80,60,1)'); g.addColorStop(1, 'rgba(255,40,40,0)'); ctx.fillStyle = g; ctx.fillRect(x - 150, y - 260, 300, 300); ctx.restore(); }
 }
-function drawParts() {
+function drawParts(back) {   // back: chỉ vẽ đất đá văng của đòn bổ (nằm sau nhân vật)
   for (const q of parts) {
+    if ((q.k === 'fxd') !== !!back) continue;
     const u = q.l / q.m, x = q.x - camX;
     if (q.k === 'spark') { ctx.strokeStyle = q.c; ctx.globalAlpha = 1 - u; ctx.lineWidth = 3 * (1 - u) + 1; ctx.beginPath(); ctx.moveTo(x, q.y); ctx.lineTo(x - q.vx * 0.025, q.y - q.vy * 0.025); ctx.stroke(); }
     else if (q.k === 'ink') { ctx.globalAlpha = 1 - u * u; ctx.fillStyle = '#7d1622'; ctx.beginPath(); ctx.ellipse(x, q.y, q.r * (q.vy === 0 ? 1.8 : 1), q.r * (q.vy === 0 ? 0.5 : 1), 0, 0, Math.PI * 2); ctx.fill(); }
     else if (q.k === 'ring') { ctx.globalAlpha = 1 - u; ctx.strokeStyle = '#fff8e6'; ctx.lineWidth = 6 * (1 - u); ctx.beginPath(); ctx.arc(x, q.y, q.r * (0.3 + u), 0, Math.PI * 2); ctx.stroke(); }
+    else if (q.k === 'fxs' || q.k === 'fxd') {   // effect bổ mạnh: vệt sáng (cộng sáng, lật theo hướng Nam) / đất đá văng
+      const nm = q.k === 'fxs' ? 'fxstrike' : 'fxsmash', m = S[nm], f = q.k === 'fxs' ? Math.min(q.f || 0, 17) : Math.min(17, Math.floor(u * 18));
+      const y = q.k === 'fxs' ? GROUND + bobAt(q.x) - q.h + 2 : q.y;
+      ctx.save(); ctx.translate(x, y); ctx.scale((q.face || 1) * q.sc, q.sc); ctx.globalAlpha = q.a || 1;
+      if (q.k === 'fxs') ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(IMG[nm].img, (f % m.cols) * m.cell, Math.floor(f / m.cols) * m.cellH, m.cell, m.cellH, -m.anchor[0], -m.anchor[1], m.cell, m.cellH); ctx.restore();
+    }
     else if (q.k === 'fx') {
       const m = S[q.nm], im = IMG[q.nm], t = u * (m.count - 1), fi = Math.min(m.count - 1, Math.floor(t)), fr = t - fi;
       const drawn = m.count >= 24;   // sheet vẽ sẵn đoạn tan -> chỉ cần mờ nhẹ ở cuối
@@ -1671,6 +1685,7 @@ function render(dt) {
   drawFeathers(true);
   for (const e of enemies) if (!e.carried) shadowE(e);
   shadowE(P);
+  drawParts(true);
   drawCrows(1);
   for (const e of enemies) if (e.state === 'dead' && !e.carried) drawEntity(e);
   for (const e of enemies) if (e.state !== 'dead') drawEntity(e);
@@ -1748,7 +1763,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spa
   const names = Object.keys(S).filter((k) => S[k].cell);
   let n = 0;
   await Promise.all(names.map(async (nm) => { if (nm.startsWith('tuft')) { IMG[nm] = { img: await loadImg(`assets/${nm}.png`) }; n++; return; }
-    const img = await loadImg(`assets/${nm}.webp`); IMG[nm] = S[nm].anims ? { img, white: whiteOf(img) } : { img: tintFx(img), soft: tintFx(await loadImg(`assets/${nm}_soft.webp`)) }; n++;
+    const img = await loadImg(`assets/${nm}.webp`); IMG[nm] = S[nm].anims ? { img, white: whiteOf(img) } : S[nm].raw ? { img } : { img: tintFx(img), soft: tintFx(await loadImg(`assets/${nm}_soft.webp`)) }; n++;
     ctx.fillStyle = '#20352f'; ctx.fillRect(0, H / 2 - 40, W, 80); ctx.fillStyle = '#efe6d2'; ctx.fillText(`Đang tải nhân vật ${n}/${names.length}…`, W / 2, H / 2); }));
   try { IMG.portrait = await loadImg('assets/portrait.png'); } catch (e) { IMG.portrait = null; }
   BG.tiles = await Promise.all(S.bg4.tiles.map(([f]) => loadImg('assets/' + f)));
