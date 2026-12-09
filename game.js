@@ -284,6 +284,32 @@ function updGrass(dt) {
     for (const e of ents) if (e.z < 30 && Math.abs(e.vx) > 70 && Math.abs(e.x - t.x) < 26 + 20 * t.sc) { brush(t, Math.sign(e.vx)); break; }
   }
 }
+// ---- khóm cỏ cao bên bờ sông (build_grass.py): Nam đi qua thì khom người lách cỏ (sheet gwalk, đi chậm lại),
+// cỏ rẽ theo vị trí của Nam (khung 1-12), ra khỏi thì bật về (khung 13-17 rồi 0). Vẽ 2 lớp: nửa trên sau lưng, gốc cỏ trước mặt.
+const KH_IN = [-100, 40], KH_SLOW = 0.6, KH_FADE = 0.12, KH_STEP = 9, KH_BACK = 12;
+let KH = null, khCv = null;
+function initKhom() { const m = S.cokhom; KH = m && IMG.cokhom ? { x: m.x, y: m.y, f: 0, sp: -1 } : null; if (KH && !khCv) { khCv = document.createElement('canvas'); khCv.width = m.cell; khCv.height = m.cellH; } }
+function inKhom(x) { return !!KH && x > KH.x + KH_IN[0] && x < KH.x + KH_IN[1] && x < (RV ? RV.pierEnd - 14 : 1e9); }
+function updKhom(p, dt) {
+  const can = S.gwalk && inKhom(p.x) && p.z <= 0 && !p.wet && (p.state === 'idle' || p.state === 'run' || p.state === 'rstop' || p.state === 'land');
+  p.gw = clamp((p.gw || 0) + (can && Math.abs(p.vx) > 20 ? 1 : -1) * dt / KH_FADE, 0, 1);   // đứng lại giữa khóm thì về dáng thủ thế
+  if (p.gw > 0) p.gwF = ((p.gwF || 0) + Math.abs(p.vx) * dt / KH_STEP) % S.gwalk.anims.gwalk.count;
+  if (!KH) return;
+  if (can) { const u = clamp((p.x - KH.x - KH_IN[0]) / (KH_IN[1] - KH_IN[0]), 0, 1), tg = 1 + u * 11; KH.f += (tg - KH.f) * Math.min(1, dt * 10); KH.sp = -1; }
+  else if (KH.f > 0 && KH.sp < 0) KH.sp = 0;
+  if (KH.sp >= 0) { KH.sp += dt; const k = KH.sp * KH_BACK; if (k >= 5) { KH.f = 0; KH.sp = -1; } else KH.f = 13 + k; }
+}
+function drawKhom(front) {   // front: chỉ phần gốc (dưới thắt lưng Nam), sau: phần còn lại -> ghép lại đúng 1 khóm
+  if (!KH) return; const m = S.cokhom, x = KH.x - camX - m.anchor[0], y = KH.y - m.anchor[1]; if (x > W || x + m.cell < 0) return;
+  const g = khCv.getContext('2d'); g.clearRect(0, 0, m.cell, m.cellH);
+  const f0 = Math.floor(KH.f), fr = KH.f - f0, f1 = f0 >= 17 ? 0 : f0 + 1, src = (i) => [(i % m.cols) * m.cell, Math.floor(i / m.cols) * m.cellH];
+  let [sx, sy] = src(f0); g.globalAlpha = 1; g.drawImage(IMG.cokhom.img, sx, sy, m.cell, m.cellH, 0, 0, m.cell, m.cellH);
+  if (fr > 0.02) { [sx, sy] = src(f1); g.globalAlpha = fr; g.drawImage(IMG.cokhom.img, sx, sy, m.cell, m.cellH, 0, 0, m.cell, m.cellH); }
+  const a = GROUND - 82 - y, b = GROUND - 38 - y, gr = g.createLinearGradient(0, a, 0, b);
+  gr.addColorStop(0, front ? 'rgba(0,0,0,0)' : '#000'); gr.addColorStop(1, front ? '#000' : 'rgba(0,0,0,0)');
+  g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.fillStyle = gr; g.fillRect(0, 0, m.cell, m.cellH); g.globalCompositeOperation = 'source-over';
+  ctx.drawImage(khCv, Math.round(x), Math.round(y));
+}
 /* sóc: 5% mỗi điểm trên đất liền; ngồi/ăn, thấy người thì chạy ngang (xa người) hoặc chạy vào rừng (nhỏ dần, mờ dần) */
 // ---- lá phong nổi trên hồ (build_leaves.py): người bơi / té nước tới gần thì lá dạt ra xa, trôi chậm dần
 let LEAVES = [];
@@ -1229,7 +1255,8 @@ function updPlayer(dt) {
   if (pressed.attack) { if (mv) p.face = mv; if (onG) { if (S.pcharge && keys.attack) { p.state = 'prep'; p.chT = 0; p.vx = 0; phys(p, dt); return; } startAttack('slash', 0); return; }
     if (keys.jump && (p.gO || 0) >= 3 && S.gslash) { startAttack('gslash'); p.gsT = 0; p.gsF = 0; phys(p, dt); return; }
     if (!p.airAtk) { p.airAtk = true; p.vz = Math.max(p.vz, 140); startAttack('jattack'); return; } }
-  if (mv) { p.face = mv; p.vx = mv * SPEED; } else p.vx = p.anim === 'run' && onG && !p.wasAir ? p.face * SPEED : 0;
+  const spd = SPEED * (1 - KH_SLOW * (p.gw || 0));   // lách qua khóm cỏ: đi chậm lại
+  if (mv) { p.face = mv; p.vx = mv * spd; } else p.vx = p.anim === 'run' && onG && !p.wasAir ? p.face * spd : 0;
   if (pressed.jump && onG) { p.vz = JUMPV; sfx('jump'); if (dusty(p.x)) fx('fxjump', p.x, 1, 26, p.vx); else if ((p.base || 0) > 0) raftKick(p.x, -420); }
   // giữ nút nhảy khi đang rơi: Nam lơ lửng lâu hơn rồi rơi chậm dần (tối đa GLIDE_MAX giây, chạm đất mới dùng lại)
   if (onG) p.glideT = 0;
@@ -1432,6 +1459,7 @@ function updParts(dt) {
   for (const e of enemies) if (e.fade) e.fade += dt;
   enemies = enemies.filter((e) => !(e.fade > 1));
   updGrass(dt);
+  if (P) updKhom(P, dt);
 }
 function update(dt) {
   clock += dt;
@@ -1550,6 +1578,10 @@ function drawEntity(e) {
   let alpha = 1;
   if (e.fade) alpha = Math.max(0, 1 - e.fade);
   if (e === P && P.inv > 0 && P.state !== 'dead' && Math.floor(P.inv * 14) % 2) alpha = 0.55;
+  if (e === P && P.gw > 0 && !P.wet) {   // lách cỏ: hoà từ dáng thường sang dáng khom người đi rẽ cỏ
+    drawSprite('gwalk', 'gwalk', Math.floor(P.gwF || 0), x, y, e.face, s, e.flash, alpha * P.gw, null);
+    if (P.gw >= 1) return; alpha *= 1 - P.gw;
+  }
   if (e === P && (P.state === 'charge' || P.state === 'strike') && S.pcharge) {   // gồng / bổ mạnh: sheet pcharge; gồng đủ lực thì người run nhẹ
     const j = P.state === 'charge' && P.chFull ? Math.sin(clock * 70) * 1.5 : 0;
     drawSprite('pcharge', P.state, P.chF, x + j, y, e.face, s, e.flash, alpha, null); return;
@@ -1685,6 +1717,7 @@ function render(dt) {
   drawCrows(0);
   mist();
   drawGrass(false);
+  drawKhom(false);
   drawSocs();
   drawFeathers(true);
   for (const e of enemies) if (!e.carried) shadowE(e);
@@ -1694,6 +1727,7 @@ function render(dt) {
   for (const e of enemies) if (e.state === 'dead' && !e.carried) drawEntity(e);
   for (const e of enemies) if (e.state !== 'dead') drawEntity(e);
   drawEntity(P);
+  drawKhom(true);
   drawCrows(2);
   drawFeathers(false);
   drawFront();
@@ -1775,7 +1809,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spa
   if (S.leaves) IMG.leaves = await loadImg('assets/' + S.leaves.img);
   if (S.longqua) IMG.longqua = await loadImg('assets/' + S.longqua.img);
   if (S.bg4.water) BG.water = await Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f)));
-  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua']) if (S[nm]) buildFoot(nm); initGrass(); initPetals(); newGame(); camX = 0;
+  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua']) if (S[nm]) buildFoot(nm); initGrass(); initKhom(); initPetals(); newGame(); camX = 0;
   requestAnimationFrame(frame);
 })().catch((err) => { ctx.fillStyle = '#300'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillText('Lỗi tải tài nguyên: ' + err, W / 2, H / 2); });
 }
