@@ -70,7 +70,7 @@ const ANIM = {
 // độ dời gốc (px) trong sprite ở frame đầu / cuối — để nối animation không bị giật
 const ROOT = { carry: {}, hero: { jattack: [0, 0] }, samurai: { attack1: [0, 10], attack2: [14, 12], attack3: [0, 30] }, ninja: { attack: [0, 0], throw: [0, 0] } };
 
-function setAnim(e, a) { if (e.anim === a) return; e.anim = a; e.frame = 0; e.ft = 0; e.done = false; }
+function setAnim(e, a) { if (e.chu && !(S.chu.anims[a])) a = 'idle'; if (e.anim === a) return; e.anim = a; e.frame = 0; e.ft = 0; e.done = false; }
 function adv(e, dt) {
   const def = ANIM[e.tab][e.anim]; const n = S[e.sheet].anims[e.anim].count;
   if (!def.d && !def.fps) return;
@@ -830,9 +830,31 @@ const WAVES = [   // bản thưa: mỗi ải 1–2 địch, ra cách xa nhau
   { at: S.bg4.bridge ? (S.bg4.bridge[0] + S.bg4.bridge[1]) / 2 - 300 : 4350, name: 'Cầu gỗ qua thác', list: [['ninja', -1, 0], ['thrower', 1, 4.0]] },
   { at: S.river ? S.river.pierEnd - 800 : 6950, name: 'Bờ sông phong đỏ', list: [['ninja', 1, 0], ['elite', -1, 5.0]] },
   { at: RAFTC(0, 11600), name: 'Bè gỗ giữa dòng', list: [['ninja', 1, 0]] },
-  { at: S.river ? S.river.bank.solid + 250 : 15560, name: 'Thủ lĩnh Hắc Ảnh · Bờ bên kia', boss: true, list: [['boss', 1, 1.0]] },
 ];
 const WORLD_END = S.river ? S.river.end - 20 : 10560;
+// ---- đại sảnh (map cuối, sau khi lên bờ bên kia sông): 1 màn hình, boss Chú. Đặt ở toạ độ riêng, xa hẳn thế giới rừng/sông
+const HX = WORLD_END + 4000, HALL_IN = S.river ? S.river.bank.solid - 60 : WORLD_END - 300, TRANS_T = 0.55;
+function enterHall() {
+  scene = 'hall'; enemies = []; shots = []; parts = []; arcs = []; wave = null; waveIdx = WAVES.length;
+  lock = { min: HX, max: HX + W }; camX = HX;
+  P.x = HX + 230; P.z = 0; P.vz = 0; P.vx = 0; P.face = 1; P.wet = false; P.dip = false; P.ghost = null; P.gO = 0; P.gw = 0; P.base = 0; P.carryE = null; P.state = 'idle'; P.anim = ''; P.tab = P.sheet = 'hero'; setAnim(P, 'idle');
+  if (S.chu) enemies.push({ tab: 'chu', sheet: 'chu', type: 'chu', T: { name: 'Chú' }, x: HX + 930, z: 0, vz: 0, vx: 0, face: -1, anim: 'idle', frame: 0, ft: 0,
+    hp: 20, maxhp: 20, flash: 0, state: 'idle', scale: 1, deadT: 0, boss: true, chu: true });
+}
+function updTrans(dt) {   // tới cuối sông, lên bờ: tối dần -> sang đại sảnh -> sáng dần
+  if (!trans && scene === 'world' && state === 'play' && P.x > HALL_IN && P.state !== 'dead') trans = { t: 0 };
+  if (!trans) return;
+  const was = trans.t; trans.t += dt;
+  if (was < TRANS_T && trans.t >= TRANS_T) enterHall();
+  if (trans.t >= TRANS_T * 2) trans = null;
+}
+function updChu(e, dt) {   // Chú: mới có 1 tư thế đứng -> đứng tại chỗ, quay mặt về phía Nam, bị chém thì lùi lại; chưa ra đòn (chờ anim)
+  e.flash = Math.max(0, e.flash - dt * 5);
+  if (e.state === 'dead') { e.deadT += dt; e.vx *= Math.pow(0.05, dt); e.x += e.vx * dt; return; }
+  if (e.state === 'hurt') { e.hurtT -= dt; if (e.hurtT <= 0) e.state = 'idle'; }
+  e.vx *= Math.pow(0.02, dt); e.x = clamp(e.x + e.vx * dt, HX + 80, HX + W - 80);
+  e.face = P.x < e.x ? -1 : 1;
+}
 const TYPES = {
   ninja: { sheet: 'ninja', hp: 3, speed: 230, reach: 120, dmg: 1, wind: 1 },
   thrower: { sheet: 'ninja', hp: 3, speed: 210, reach: 120, dmg: 1, wind: 1, thrower: true },
@@ -863,7 +885,7 @@ const GLIDE_FPS = 14;
 const GLIDE_MAX = 2.2, GLIDE_G = 0.25, GLIDE_V = 140;   // lơ lửng khi giữ nút nhảy
 
 const keys = {}, pressed = {};
-let state = 'title', P, enemies, shots, parts, arcs, camX, shake, hitstop, slow, slowT, score, waveIdx, wave, lock, banner, t0, clock, petals, redFlash, best = 0;
+let scene = 'world', trans = null, state = 'title', P, enemies, shots, parts, arcs, camX, shake, hitstop, slow, slowT, score, waveIdx, wave, lock, banner, t0, clock, petals, redFlash, best = 0;
 try { best = +localStorage.getItem('ksrt-best') || 0; } catch (e) { best = 0; }
 
 function newGame() {
@@ -871,7 +893,7 @@ function newGame() {
     state: 'idle', buf: false, hitSet: new Set(), blockT: 0, combo: 0, comboT: 0, hurtT: 0, swung: false };
   enemies = []; shots = []; parts = []; arcs = []; camX = 0; shake = 0; hitstop = 0; slow = 1; slowT = 0; score = 0; waveIdx = 0; wave = null; lock = null;
   initSocs(); initLeaves(); initCrows(); FEATHERS = [];
-  banner = { text: 'Ải đầu · Rừng thiêng bên sông', sub: 'Tiến về phía trước', t: 3 }; clock = 0; redFlash = 0;
+  banner = null; scene = 'world'; trans = null; clock = 0; redFlash = 0;
 }
 function spawnEnemy(type, side) {
   const T = TYPES[type];
@@ -1338,6 +1360,7 @@ function attackers() { let n = 0; for (const e of enemies) if (e.state === 'atta
 function onScreen(e) { return e.x > camX + 30 && e.x < camX + W - 30; }
 function updEnemy(e, dt) {
   if (e.carried) return;
+  if (e.chu) { updChu(e, dt); return; }
   if (!e.wet && !e.air && e.z <= 0 && e.state !== 'leap') { const d = dropAt(e.x); if (d !== null) e.base = d; }   // bám mặt cầu / bè
   e.flash = Math.max(0, e.flash - dt * 5);
   if (e.state !== 'leap' && (e.z > 0 || e.air)) { e.air = false; e.vz -= G * dt; e.z = Math.max(0, e.z + e.vz * dt); if (e.z === 0) { if ((e.base || 0) > 0 && e.vz < -150) raftKick(e.x, e.vz); e.vz = 0; } }
@@ -1425,7 +1448,7 @@ function updWaves(dt) {
   if (ni < WAVES.length && P.x > WAVES[ni].at - 120 && !(wave && wave.w.boss)) {
     waveIdx = ni; const w = WAVES[waveIdx];
     wave = { w, t: 0, queue: w.list.map((l) => ({ type: l[0], side: l[1], at: l[2] })), reT: 18 };
-    banner = { text: w.name, sub: w.boss ? 'Trận quyết đấu' : `Ải ${waveIdx + 1} / ${WAVES.length}`, t: 2.6 }; sfx('gong');
+    sfx('gong');
   }
   if (!wave) return;
   wave.t += dt;
@@ -1436,7 +1459,6 @@ function updWaves(dt) {
   }
   if (wave.queue.every((q) => q.done) && (alive.length === 0 || (wave.w.boss && !alive.some((e) => e.boss)))) {
     if (wave.w.boss) { for (const e of alive) { e.hp = 0; e.state = 'dead'; setAnim(e, 'death'); } state = 'win'; banner = null; t0 = 0; saveBest(); }
-    else banner = { text: 'Tiến lên', sub: 'Ải đã dọn sạch', t: 2 };
     lock = null; wave = null; waveIdx++;
   }
 }
@@ -1474,9 +1496,10 @@ function update(dt) {
   const gdt = dt * slow;
   updPlayer(gdt);
   for (const e of enemies) updEnemy(e, gdt);
-  updShots(gdt); updParts(gdt); updWaves(gdt); updRafts(gdt); updSocs(gdt); updLeaves(gdt); updCrows(gdt); updFeathers(gdt);
+  updTrans(dt); updShots(gdt); updParts(gdt); if (scene === 'world') updWaves(gdt); updRafts(gdt); updSocs(gdt); updLeaves(gdt); updCrows(gdt); updFeathers(gdt);
   const target = lock ? (lock.min + lock.max) / 2 - W / 2 : P.x - W * 0.42 + P.face * 60;
-  camX += (clamp(target, 0, WORLD_END - W) - camX) * Math.min(1, dt * (lock ? 3 : 5));
+  if (scene === 'hall') camX = HX; else camX += (clamp(target, 0, WORLD_END - W) - camX) * Math.min(1, dt * (lock ? 3 : 5));
+  if (scene === 'hall' && state === 'play' && enemies.some((e) => e.chu && e.state === 'dead' && e.deadT > 1.2)) { state = 'win'; t0 = 0; saveBest(); }
   if (P.state === 'dead' && P.deadT > 2.2 && state === 'play') { state = 'over'; saveBest(); }
 }
 
@@ -1581,6 +1604,7 @@ function drawEntity(e) {
   let alpha = 1;
   if (e.fade) alpha = Math.max(0, 1 - e.fade);
   if (e === P && P.inv > 0 && P.state !== 'dead' && Math.floor(P.inv * 14) % 2) alpha = 0.55;
+  if (e.chu) { drawSprite('chu', 'idle', 0, x, y, e.face, s, e.flash, alpha, null); return; }
   if (e === P && P.gw > 0 && !P.wet) {   // lách cỏ: hoà từ dáng thường sang dáng khom người đi rẽ cỏ
     drawSprite('gwalk', 'gwalk', Math.floor(P.gwF || 0), x, y, e.face, s, e.flash, alpha * P.gw, null);
     if (P.gw >= 1) return; alpha *= 1 - P.gw;
@@ -1680,7 +1704,7 @@ function hud() {
   ctx.textAlign = 'right'; ctx.font = `700 15px ${FONT_U}`; ctx.fillStyle = '#efe6d2';
   ctx.fillStyle = 'rgba(12,18,15,.55)'; roundRect(W - 262, 20, 240, 62, 10); ctx.fill();
   ctx.fillStyle = '#efe6d2'; ctx.fillText('Điểm', W - 196, 44); ctx.font = `900 28px ${FONT_T}`; ctx.fillText(String(score), W - 38, 50);
-  ctx.font = `600 13px ${FONT_U}`; ctx.fillStyle = '#a9b3a3'; ctx.fillText(`Ải ${Math.min(waveIdx + 1, WAVES.length)}/${WAVES.length}  ·  Kỷ lục ${best}`, W - 38, 72);
+  ctx.font = `600 13px ${FONT_U}`; ctx.fillStyle = '#a9b3a3'; ctx.fillText(`Kỷ lục ${best}`, W - 38, 72);
   if (P.combo >= 2) {
     const k = clamp(P.comboT / 1.8, 0, 1);
     ctx.globalAlpha = k; ctx.textAlign = 'left'; ctx.font = `900 ${40 + Math.min(P.combo, 20)}px ${FONT_T}`; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(20,10,8,.7)';
@@ -1690,10 +1714,10 @@ function hud() {
   if (boss) {
     const w = 560, x = (W - w) / 2, y = H - 54;
     ctx.fillStyle = 'rgba(12,8,8,.65)'; roundRect(x - 14, y - 30, w + 28, 52, 10); ctx.fill();
-    ctx.font = `800 16px ${FONT_T}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd8c8'; ctx.fillText('Thủ lĩnh Hắc Ảnh', W / 2, y - 10);
+    ctx.font = `800 16px ${FONT_T}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd8c8'; ctx.fillText(boss.T && boss.T.name || 'Thủ lĩnh Hắc Ảnh', W / 2, y - 10);
     ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x, y, w, 10); ctx.fillStyle = '#e0412b'; ctx.fillRect(x, y, (w * boss.hp) / boss.maxhp, 10);
   }
-  if (!wave && !lock && state === 'play' && waveIdx < WAVES.length && Math.floor(clock * 2) % 2) {
+  if (scene === 'world' && !wave && !lock && state === 'play' && Math.floor(clock * 2) % 2) {
     ctx.font = `800 30px ${FONT_T}`; ctx.textAlign = 'right'; ctx.fillStyle = '#fff1d6'; ctx.strokeStyle = 'rgba(20,12,10,.6)'; ctx.lineWidth = 5;
     ctx.strokeText('Tiến lên ▶', W - 40, H / 2); ctx.fillText('Tiến lên ▶', W - 40, H / 2);
   }
@@ -1716,6 +1740,7 @@ function render(dt) {
   const sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
   ctx.save(); ctx.translate(sx, sy);
   // 2 lớp vẽ tách sẵn: cảnh xa trôi chậm, mặt đường (kèm cỏ/đá/lan can mọc trên nó) trôi theo nhân vật
+  if (scene === 'hall') { renderHall(); ctx.restore(); renderTop(dt); return; }
   drawBG4();
   drawLeaves(false);
   drawCrows(0);
@@ -1745,9 +1770,25 @@ function render(dt) {
   drawParts();
   drawPetals(dt);
   ctx.restore();
+  renderTop(dt);
+}
+function renderHall() {
+  if (IMG.hall) ctx.drawImage(IMG.hall, Math.round(HX - camX), 0); else { ctx.fillStyle = '#3a2416'; ctx.fillRect(0, 0, W, H); }
+  for (const e of enemies) shadowE(e);
+  shadowE(P);
+  drawParts(true);
+  for (const e of enemies) if (e.state === 'dead') drawEntity(e);
+  for (const e of enemies) if (e.state !== 'dead') drawEntity(e);
+  drawEntity(P);
+  for (const a of arcs) drawArc(a);
+  for (const s of shots) shuriken(s.x - camX, GROUND - s.h, s.rot, s.own);
+  drawParts('water'); drawParts();
+}
+function renderTop(dt) {
   const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,6,4,.5)');
   ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
   if (redFlash > 0) { ctx.fillStyle = `rgba(190,20,20,${0.28 * redFlash})`; ctx.fillRect(0, 0, W, H); }
+  if (trans) { ctx.fillStyle = `rgba(6,4,3,${clamp(trans.t < TRANS_T ? trans.t / TRANS_T : 2 - trans.t / TRANS_T, 0, 1)})`; ctx.fillRect(0, 0, W, H); }   // chuyển map
   if (state === 'title') {
     ctx.fillStyle = 'rgba(8,12,10,.45)'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center'; ctx.font = `900 88px ${FONT_T}`; ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(15,8,6,.6)';
@@ -1760,7 +1801,7 @@ function render(dt) {
     hud();
     if (state === 'pause') overlay('Tạm dừng', ['Nhấn P để chơi tiếp'], '');
     if (state === 'over') overlay('Bạn đã ngã xuống', [`Điểm: ${score}   ·   Kỷ lục: ${best}`], 'Nhấn Enter hoặc chạm để chơi lại');
-    if (state === 'win') overlay('Chiến thắng!', ['Thủ lĩnh Hắc Ảnh đã bị hạ.', `Điểm: ${score}   ·   Kỷ lục: ${best}`], 'Nhấn Enter hoặc chạm để chơi lại');
+    if (state === 'win') overlay('Chiến thắng!', ['Chú đã bị hạ.', `Điểm: ${score}   ·   Kỷ lục: ${best}`], 'Nhấn Enter hoặc chạm để chơi lại');
   }
 }
 
@@ -1796,7 +1837,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get IMG() { return IMG; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get IMG() { return IMG; }, hall() { trans = null; enterHall(); }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 (async () => {
@@ -1808,6 +1849,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
     const img = await loadImg(`assets/${nm}.webp`); IMG[nm] = S[nm].anims ? { img, white: whiteOf(img) } : S[nm].raw ? { img } : { img: tintFx(img), soft: tintFx(await loadImg(`assets/${nm}_soft.webp`)) }; n++;
     ctx.fillStyle = '#20352f'; ctx.fillRect(0, H / 2 - 40, W, 80); ctx.fillStyle = '#efe6d2'; ctx.fillText(`Đang tải nhân vật ${n}/${names.length}…`, W / 2, H / 2); }));
   try { IMG.portrait = await loadImg('assets/portrait.png'); } catch (e) { IMG.portrait = null; }
+  if (S.hall) IMG.hall = await loadImg('assets/' + S.hall.img);
   BG.tiles = await Promise.all(S.bg4.tiles.map(([f]) => loadImg('assets/' + f)));
   if (S.bg4.front) BG.front = await loadImg('assets/' + S.bg4.front[0]);
   if (S.leaves) IMG.leaves = await loadImg('assets/' + S.leaves.img);
