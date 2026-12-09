@@ -250,7 +250,7 @@ function drawWaterLip() {   // vẽ lại mặt nước của nền (mờ) phủ
   ctx.save(); ctx.beginPath(); ctx.rect(a, y0, b - a, H - y0); ctx.clip(); ctx.globalAlpha = 0.72; drawWater(ctx, y0); ctx.restore(); drawParts('water');   // té nước nằm sau đá phía trước; chỉ lớp nước (đá/bờ trong nền không được phủ mờ lên người)
   // đá/bờ ở gần người xem hơn người bơi: vẽ đè trọn khối đá (tách sẵn theo chiều sâu, build_rivfront.py)
   // chỉ quanh người đang dưới nước (người đứng trên bến/bờ không bị đá che)
-  const F = RV.front, sw = [P, ...enemies].filter((e) => e.wet && !e.carried);
+  const F = RV.front, sw = [P, ...enemies].filter((e) => (e.wet || overWater(e.x)) && !e.carried);   // ở trong mặt phẳng sông (dưới nước hoặc đang bay trên mặt nước)
   if (F && IMG.rivfront && sw.length) { ctx.save(); ctx.beginPath(); for (const e of sw) ctx.rect(e.x - camX - 170, 0, 340, H); ctx.clip(); ctx.drawImage(IMG.rivfront, Math.round(F.x - camX), F.y); ctx.restore(); }
 }
 function splash(x, big = 1) {
@@ -309,7 +309,9 @@ function drawKhom(front) {   // front: chỉ phần gốc (dưới thắt lưng 
   const a = GROUND - 82 - y, b = GROUND - 38 - y, gr = g.createLinearGradient(0, a, 0, b);
   gr.addColorStop(0, front ? 'rgba(0,0,0,0)' : '#000'); gr.addColorStop(1, front ? '#000' : 'rgba(0,0,0,0)');
   g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.fillStyle = gr; g.fillRect(0, 0, m.cell, m.cellH); g.globalCompositeOperation = 'source-over';
-  ctx.drawImage(khCv, Math.round(x), Math.round(y));
+  const sw = front ? [P, ...enemies].filter((e) => (e.wet || overWater(e.x)) && !e.carried) : [];   // người dưới sông ở trước khóm cỏ: lớp gốc cỏ không đè lên họ
+  ctx.save(); if (sw.length) { ctx.beginPath(); ctx.rect(0, 0, W, H); for (const e of sw) ctx.rect(e.x - camX - 150, 0, 300, H); ctx.clip('evenodd'); }
+  ctx.drawImage(khCv, Math.round(x), Math.round(y)); ctx.restore();
 }
 /* sóc: 5% mỗi điểm trên đất liền; ngồi/ăn, thấy người thì chạy ngang (xa người) hoặc chạy vào rừng (nhỏ dần, mờ dần) */
 // ---- lá phong nổi trên hồ (build_leaves.py): người bơi / té nước tới gần thì lá dạt ra xa, trôi chậm dần
@@ -1794,7 +1796,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get IMG() { return IMG; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 (async () => {
