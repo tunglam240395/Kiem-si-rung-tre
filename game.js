@@ -49,6 +49,9 @@ const ANIM = {
   gslash: { gslash: { fps: 22 } },
   pcharge: { charge: { fps: 20 }, strike: { fps: 22 } },
   cqua: { qpick: { fps: 20 }, qidle: { fps: 10, loop: 1 }, qrun: { fps: 25, loop: 1 }, qthrow: { fps: 22 } },   // Nam cầm xác quạ
+  chu: { idle: { fps: 12, loop: 1 }, walk: { fps: 13, loop: 1 },
+    slash: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
+    slash2: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] } },
   qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },   // quạ tự đếm khung (updCrows), không dùng adv
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
   soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
@@ -848,12 +851,29 @@ function updTrans(dt) {   // tới cuối sông, lên bờ: tối dần -> sang 
   if (was < TRANS_T && trans.t >= TRANS_T) enterHall();
   if (trans.t >= TRANS_T * 2) trans = null;
 }
-function updChu(e, dt) {   // Chú: mới có 1 tư thế đứng -> đứng tại chỗ, quay mặt về phía Nam, bị chém thì lùi lại; chưa ra đòn (chờ anim)
+// Chú: đi tới gần Nam, chém ngang / chém bổ (chọn ngẫu nhiên), nghỉ giữa các đòn. Đang vung kiếm thì không bị ngắt.
+const CHU = { reach: 175, speed: 150, dmg: 2, hit: { slash: [11, 13], slash2: [11, 13] }, cd: [0.9, 1.7] };
+function updChu(e, dt) {
   e.flash = Math.max(0, e.flash - dt * 5);
   if (e.state === 'dead') { e.deadT += dt; e.vx *= Math.pow(0.05, dt); e.x += e.vx * dt; return; }
-  if (e.state === 'hurt') { e.hurtT -= dt; if (e.hurtT <= 0) e.state = 'idle'; }
-  e.vx *= Math.pow(0.02, dt); e.x = clamp(e.x + e.vx * dt, HX + 80, HX + W - 80);
-  e.face = P.x < e.x ? -1 : 1;
+  e.cd = (e.cd ?? 1.2) - dt;
+  const dx = P.x - e.x, dist = Math.abs(dx);
+  if (e.state === 'hurt') { e.hurtT -= dt; setAnim(e, 'idle'); adv(e, dt); if (e.hurtT <= 0) e.state = 'idle'; }
+  else if (e.state === 'atk') {
+    adv(e, dt);
+    const h = CHU.hit[e.anim];
+    if (!e.hitDone && e.frame >= h[0] && e.frame <= h[1] && dx * e.face > -30 && dist < CHU.reach + 40 && P.state !== 'dead') { e.hitDone = true; damagePlayer(CHU.dmg, e); }
+    if (e.done) { e.state = 'idle'; e.cd = CHU.cd[0] + Math.random() * (CHU.cd[1] - CHU.cd[0]); setAnim(e, 'idle'); }
+  } else {
+    e.face = dx < 0 ? -1 : 1;
+    if (P.state === 'dead') { e.state = 'idle'; setAnim(e, 'idle'); }
+    else if (dist > CHU.reach) { e.state = 'walk'; setAnim(e, 'walk'); e.vx = e.face * CHU.speed; }
+    else if (e.cd <= 0) { e.state = 'atk'; e.hitDone = false; e.vx = 0; const a = e.lastA === 'slash' ? 'slash2' : e.lastA === 'slash2' ? 'slash' : (Math.random() < 0.5 ? 'slash' : 'slash2'); e.lastA = a; setAnim(e, a); }
+    else { e.state = 'idle'; setAnim(e, 'idle'); }
+    adv(e, dt);
+  }
+  if (e.state !== 'walk') e.vx *= Math.pow(0.02, dt);
+  e.x = clamp(e.x + e.vx * dt, HX + 80, HX + W - 80);
 }
 const TYPES = {
   ninja: { sheet: 'ninja', hp: 3, speed: 230, reach: 120, dmg: 1, wind: 1 },
@@ -956,7 +976,7 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
     if (e.boss || enemies.filter((o) => o.state !== 'dead').length === 0) { slow = 0.25; slowT = 0.6; }
     return;
   }
-  const armor = e.boss && !heavy && Math.random() < 0.5;
+  const armor = (e.boss && !heavy && Math.random() < 0.5) || (e.chu && e.state === 'atk');
   if (armor) { e.vx = dir * kb * 0.25; return; }
   e.state = 'hurt'; e.hurtT = heavy ? 0.5 : 0.32; setAnim(e, 'hurt'); e.vx = dir * kb; e.thrown = true;
 }
@@ -1604,7 +1624,7 @@ function drawEntity(e) {
   let alpha = 1;
   if (e.fade) alpha = Math.max(0, 1 - e.fade);
   if (e === P && P.inv > 0 && P.state !== 'dead' && Math.floor(P.inv * 14) % 2) alpha = 0.55;
-  if (e.chu) { drawSprite('chu', 'idle', 0, x, y, e.face, s, e.flash, alpha, null); return; }
+  if (e.chu) { drawSprite('chu', e.anim, e.frame, x, y, e.face, s, e.flash, alpha, null); return; }
   if (e === P && P.gw > 0 && !P.wet) {   // lách cỏ: hoà từ dáng thường sang dáng khom người đi rẽ cỏ
     drawSprite('gwalk', 'gwalk', Math.floor(P.gwF || 0), x, y, e.face, s, e.flash, alpha * P.gw, null);
     if (P.gw >= 1) return; alpha *= 1 - P.gw;
