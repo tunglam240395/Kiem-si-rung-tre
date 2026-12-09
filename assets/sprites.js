@@ -2875,11 +2875,11 @@ window.SPRITES = {
  },
  "chu": {
   "cell": 308,
-  "cellH": 286,
+  "cellH": 265,
   "cols": 10,
   "anchor": [
    154,
-   272
+   251
   ],
   "anims": {
    "idle": {
