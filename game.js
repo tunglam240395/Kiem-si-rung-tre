@@ -25,6 +25,7 @@ function whiteOf(img) { const [c, g] = mk(Math.ceil(img.width / 2), Math.ceil(im
 function drawSprite(name, anim, frame, x, y, face, scale, flash, alpha, tf) {
   const m = S[name], a = m.anims[anim], cw = m.cell, chh = m.cellH || m.cell;
   const f = Math.min(frame, a.count - 1);
+  const ns = S.namScale && S.namScale[name] && S.namScale[name][anim]; if (ns) scale *= ns[f] || 1;   // chuẩn hoá cỡ Nam giữa các anim (tools/nam_scale.py), co giãn quanh điểm neo
   const idx = a.frames ? a.frames[f] : a.start + f;
   const sx = (idx % m.cols) * cw, sy = Math.floor(idx / m.cols) * chh;
   ctx.save(); ctx.translate(x, y); ctx.scale(face * scale, scale); ctx.globalAlpha = alpha;
