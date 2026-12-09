@@ -51,7 +51,9 @@ const ANIM = {
   cqua: { qpick: { fps: 20 }, qidle: { fps: 10, loop: 1 }, qrun: { fps: 25, loop: 1 }, qthrow: { fps: 22 } },   // Nam cầm xác quạ
   chu: { idle: { fps: 12, loop: 1 }, walk: { fps: 13, loop: 1 },
     slash: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
-    slash2: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] } },
+    slash2: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
+    block: { d: [.02, .025, .025, .03, .03, .035, .08, .08, .08, .08, .08, .08] }, blockhit: { fps: 26 }, hurt: { d: [.02, .03, .035, .04, .045, .045, .045, .045, .04, .04, .04, .04] },
+    summon: { fps: 16 }, command: { fps: 16 } },
   qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },   // quạ tự đếm khung (updCrows), không dùng adv
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
   soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
@@ -852,13 +854,19 @@ function updTrans(dt) {   // tới cuối sông, lên bờ: tối dần -> sang 
   if (trans.t >= TRANS_T * 2) trans = null;
 }
 // Chú: đi tới gần Nam, chém ngang / chém bổ (chọn ngẫu nhiên), nghỉ giữa các đòn. Đang vung kiếm thì không bị ngắt.
-const CHU = { reach: 200, speed: 150, dmg: 2, hit: { slash: [11, 13], slash2: [10, 12] }, cd: [0.9, 1.7] };
+const CHU = { reach: 200, speed: 150, dmg: 2, hit: { slash: [11, 13], slash2: [10, 12] }, cd: [0.9, 1.7], blockP: 0.45, blockT: 0.75 };
 function updChu(e, dt) {
   e.flash = Math.max(0, e.flash - dt * 5);
   if (e.state === 'dead') { e.deadT += dt; e.vx *= Math.pow(0.05, dt); e.x += e.vx * dt; return; }
   e.cd = (e.cd ?? 1.2) - dt;
   const dx = P.x - e.x, dist = Math.abs(dx);
-  if (e.state === 'hurt') { e.hurtT -= dt; setAnim(e, 'idle'); adv(e, dt); if (e.hurtT <= 0) e.state = 'idle'; }
+  if (e.state === 'hurt') { setAnim(e, 'hurt'); adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = Math.min(e.cd, 0.35); } }
+  else if (e.state === 'block' || e.state === 'bhit') {      // đỡ: giơ kiếm chắn, giữ thế (lặp khung 7–12); bị chém vào kiếm -> 'bhit' rồi về thế đỡ
+    e.face = dx < 0 ? -1 : 1; e.blockT -= dt; adv(e, dt);
+    if (e.state === 'bhit' && e.done) { e.state = 'block'; setAnim(e, 'block'); e.frame = 6; }
+    else if (e.state === 'block' && e.done) { e.frame = 6; e.done = false; }
+    if (e.state === 'block' && e.blockT <= 0 && P.state !== 'attack') { e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.12; }   // đỡ xong phản đòn ngay
+  }
   else if (e.state === 'atk') {
     adv(e, dt);
     const h = CHU.hit[e.anim];
@@ -867,10 +875,15 @@ function updChu(e, dt) {
   } else {
     e.face = dx < 0 ? -1 : 1;
     if (P.state === 'dead') { e.state = 'idle'; setAnim(e, 'idle'); }
+    else if (P.state === 'attack' && dist < CHU.reach + 90 && (P.x - e.x) * P.face < 0 && e.blockRoll !== P.atk) {   // Nam vung kiếm: tung xúc xắc đỡ 1 lần / đòn
+      e.blockRoll = P.atk;
+      if (Math.random() < CHU.blockP) { e.state = 'block'; e.blockT = CHU.blockT; e.vx = 0; setAnim(e, 'block'); }
+    }
+    if (e.state === 'block') { /* vừa vào thế đỡ */ }
     else if (dist > CHU.reach) { e.state = 'walk'; setAnim(e, 'walk'); e.vx = e.face * CHU.speed; }
     else if (e.cd <= 0) { e.state = 'atk'; e.hitDone = false; e.vx = 0; const a = e.lastA === 'slash' ? 'slash2' : e.lastA === 'slash2' ? 'slash' : (Math.random() < 0.5 ? 'slash' : 'slash2'); e.lastA = a; setAnim(e, a); }
     else { e.state = 'idle'; setAnim(e, 'idle'); }
-    adv(e, dt);
+    if (e.state !== 'block') adv(e, dt);
   }
   if (e.state !== 'walk') e.vx *= Math.pow(0.02, dt);
   e.x = clamp(e.x + e.vx * dt, HX + 80, HX + W - 80);
@@ -964,6 +977,12 @@ function starKill(e, dir) {
   if (enemies.filter((o) => o.state !== 'dead').length === 0) { slow = 0.25; slowT = 0.6; }
 }
 function hitEnemy(e, dmg, dir, kb, heavy) {
+  if (e.chu && (e.state === 'block' || e.state === 'bhit') && !heavy && (P.x - e.x) * e.face > 0) {   // Chú đỡ được (nhát 3 combo phá thế đỡ)
+    const bx = e.x + e.face * 70, by = GROUND - 150;
+    sfx('clang'); burst(bx, by, e.face, 10, false); hitstop = 0.05; shake = Math.max(shake, 5);
+    e.state = 'bhit'; setAnim(e, 'blockhit'); e.frame = 0; e.done = false; e.blockT = Math.max(e.blockT, 0.35); e.vx = -e.face * 120;
+    P.vx = -P.face * 260; return;
+  }
   e.hp -= dmg; e.flash = 1;
   const hx = e.x, hy = GROUND - 110 * e.scale;
   burst(hx, hy, dir, heavy ? 16 : 10, heavy); sfx('hit'); grassKick(e.x, heavy ? 8 : 5, 130);
