@@ -2874,12 +2874,12 @@ window.SPRITES = {
   }
  },
  "chu": {
-  "cell": 380,
-  "cellH": 319,
+  "cell": 326,
+  "cellH": 274,
   "cols": 10,
   "anchor": [
-   190,
-   314
+   163,
+   270
   ],
   "anims": {
    "idle": {
