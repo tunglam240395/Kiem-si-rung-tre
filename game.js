@@ -1812,17 +1812,17 @@ function renderTop(dt) {
   if (state === 'title') {
     ctx.fillStyle = 'rgba(8,12,10,.45)'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center'; ctx.font = `900 88px ${FONT_T}`; ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(15,8,6,.6)';
-    ctx.strokeText('Kiếm Sĩ Rừng Tre', W / 2, 270); ctx.fillStyle = '#fff3dc'; ctx.fillText('Kiếm Sĩ Rừng Tre', W / 2, 270);
+    ctx.strokeText('Kiếm Sĩ Rừng Tre', W / 2, 165); ctx.fillStyle = '#fff3dc'; ctx.fillText('Kiếm Sĩ Rừng Tre', W / 2, 165);
     ctx.font = `600 20px ${FONT_U}`; ctx.fillStyle = '#ead9b8';
-    ctx.fillText('A / D di chuyển  ·  W nhảy  ·  J chém (combo 3 đòn)  ·  K giữ để đỡ', W / 2, 330);
-    if (Math.floor(clock * 1.6) % 2 === 0) { ctx.font = `700 24px ${FONT_U}`; ctx.fillStyle = '#ffcf8a'; ctx.fillText('Nhấn Enter hoặc chạm để bắt đầu', W / 2, 420); }
-    if (best) { ctx.font = `600 16px ${FONT_U}`; ctx.fillStyle = '#a9b3a3'; ctx.fillText('Kỷ lục: ' + best, W / 2, 470); }
-    ctx.font = `600 16px ${FONT_U}`; ctx.fillStyle = '#d8ccb0'; ctx.fillText('Chọn màn: phím 1–4 hoặc ← →, rồi Enter (hoặc bấm vào ô)', W / 2, 503);
+    ctx.fillText('A / D di chuyển  ·  W nhảy  ·  J chém (combo 3 đòn)  ·  K giữ để đỡ', W / 2, 215);
+    if (Math.floor(clock * 1.6) % 2 === 0) { ctx.font = `700 24px ${FONT_U}`; ctx.fillStyle = '#ffcf8a'; ctx.fillText('Nhấn Enter hoặc chạm để bắt đầu', W / 2, 580); }
+    if (best) { ctx.font = `600 16px ${FONT_U}`; ctx.fillStyle = '#a9b3a3'; ctx.fillText('Kỷ lục: ' + best, W / 2, 615); }
+    ctx.font = `600 16px ${FONT_U}`; ctx.fillStyle = '#d8ccb0'; ctx.fillText('Chọn màn: phím 1–4 hoặc ↑ ↓, rồi Enter (hoặc bấm vào ô)', W / 2, 284);
     for (let i = 0; i < MAPS.length; i++) {
       const b = MAPBTN(i), on = i === mapSel;
       ctx.fillStyle = on ? 'rgba(255,207,138,.92)' : 'rgba(20,14,10,.6)'; ctx.fillRect(b.x, b.y, b.w, b.h);
       ctx.lineWidth = 2; ctx.strokeStyle = on ? '#fff3dc' : 'rgba(234,217,184,.5)'; ctx.strokeRect(b.x, b.y, b.w, b.h);
-      ctx.font = `700 19px ${FONT_U}`; ctx.fillStyle = on ? '#2a1a0e' : '#ead9b8'; ctx.fillText(`${i + 1}. ${MAPS[i].name}`, b.x + b.w / 2, b.y + 35);
+      ctx.font = `700 19px ${FONT_U}`; ctx.fillStyle = on ? '#2a1a0e' : '#ead9b8'; ctx.fillText(`${i + 1}. ${MAPS[i].name}`, b.x + b.w / 2, b.y + 31);
     }
   } else {
     hud();
@@ -1850,18 +1850,18 @@ const MAPS = [
   { name: 'Đại sảnh · Chú', hall: true },
 ];
 let mapSel = 0;
-const MAPBTN = (i) => ({ x: W / 2 - 2 * 250 + i * 250 + 10, y: 515, w: 230, h: 56 });
+const MAPBTN = (i) => ({ x: W / 2 - 170, y: 300 + i * 58, w: 340, h: 48 });
 function goMap(m) {
   if (m.hall) { enterHall(); return; }
   P.x = m.x; camX = clamp(m.x - W * 0.42, 0, WORLD_END - W);
   waveIdx = WAVES.findIndex((w) => w.at > m.x + 200); if (waveIdx < 0) waveIdx = WAVES.length;
 }
 function start() { audioInit(); if (AU.a && AU.a.state === 'suspended') AU.a.resume(); newGame(); if (mapSel) goMap(MAPS[mapSel]); state = 'play'; cv.focus(); }
-const MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', KeyJ: 'attack', KeyZ: 'attack',
+const MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', ArrowDown: 'down', KeyS: 'down', KeyW: 'jump', Space: 'jump', KeyJ: 'attack', KeyZ: 'attack',
   KeyK: 'block', KeyX: 'block', KeyE: 'carry', KeyL: 'carry', ShiftLeft: 'block', Enter: 'start', KeyP: 'pause', Escape: 'pause', KeyM: 'mute' };
 function press(k) {
   if (!keys[k]) pressed[k] = true; keys[k] = true;
-  if (state === 'title' && (k === 'left' || k === 'right')) mapSel = (mapSel + (k === 'right' ? 1 : MAPS.length - 1)) % MAPS.length;
+  if (state === 'title' && (k === 'left' || k === 'right' || k === 'jump' || k === 'down')) mapSel = (mapSel + (k === 'right' || k === 'down' ? 1 : MAPS.length - 1)) % MAPS.length;
   if (k === 'start' && state !== 'play' && state !== 'pause') start();
   if (k === 'pause' && (state === 'play' || state === 'pause')) state = state === 'play' ? 'pause' : 'play';
   if (k === 'mute') AU.muted = !AU.muted;
