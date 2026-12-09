@@ -852,7 +852,7 @@ function updTrans(dt) {   // tới cuối sông, lên bờ: tối dần -> sang 
   if (trans.t >= TRANS_T * 2) trans = null;
 }
 // Chú: đi tới gần Nam, chém ngang / chém bổ (chọn ngẫu nhiên), nghỉ giữa các đòn. Đang vung kiếm thì không bị ngắt.
-const CHU = { reach: 210, speed: 150, dmg: 2, hit: { slash: [11, 13], slash2: [10, 12] }, cd: [0.9, 1.7] };
+const CHU = { reach: 200, speed: 150, dmg: 2, hit: { slash: [11, 13], slash2: [10, 12] }, cd: [0.9, 1.7] };
 function updChu(e, dt) {
   e.flash = Math.max(0, e.flash - dt * 5);
   if (e.state === 'dead') { e.deadT += dt; e.vx *= Math.pow(0.05, dt); e.x += e.vx * dt; return; }
