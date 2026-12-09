@@ -244,10 +244,10 @@ function drawRaftWater() {
   }
 }
 function drawWaterLip() {   // vẽ lại mặt nước của nền (mờ) phủ lên phần chìm của bè / người rơi xuống sông
-  if (!RV || camX + W < RV.pierEnd || camX > RV.bank.solid) return;
+  if (!RV || camX + W < RV.pierEnd || camX > RV.bank.solid) { drawParts('water'); return; }
   const y0 = GROUND + RV.waterTop + 10, a = Math.max(0, RV.pierEnd - 80 - camX), b = Math.min(W, RV.bank.solid - 40 - camX);
-  if (b <= a) return;
-  ctx.save(); ctx.beginPath(); ctx.rect(a, y0, b - a, H - y0); ctx.clip(); ctx.globalAlpha = 0.72; drawWater(ctx, y0); ctx.restore();   // chỉ lớp nước (đá/bờ trong nền không được phủ mờ lên người)
+  if (b <= a) { drawParts('water'); return; }
+  ctx.save(); ctx.beginPath(); ctx.rect(a, y0, b - a, H - y0); ctx.clip(); ctx.globalAlpha = 0.72; drawWater(ctx, y0); ctx.restore(); drawParts('water');   // té nước nằm sau đá phía trước; chỉ lớp nước (đá/bờ trong nền không được phủ mờ lên người)
   // đá/bờ ở gần người xem hơn người bơi: vẽ đè trọn khối đá (tách sẵn theo chiều sâu, build_rivfront.py)
   // chỉ quanh người đang dưới nước (người đứng trên bến/bờ không bị đá che)
   const F = RV.front, sw = [P, ...enemies].filter((e) => e.wet && !e.carried);
@@ -1602,9 +1602,10 @@ function drawEntity(e) {
   drawSprite(e.sheet, e.anim, e.rev ? S[e.sheet].anims[e.anim].count - 1 - e.frame : e.frame, x, y, e.face, s, e.flash, alpha, e === P ? heroTf(e) : null);   // hình mới luôn rõ; hình cũ (ghost) mờ dần phía sau
   if (e.boss && e.state !== 'dead') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 + 0.08 * Math.sin(clock * 6); const g = ctx.createRadialGradient(x, y - 110, 10, x, y - 110, 150); g.addColorStop(0, 'rgba(255,80,60,1)'); g.addColorStop(1, 'rgba(255,40,40,0)'); ctx.fillStyle = g; ctx.fillRect(x - 150, y - 260, 300, 300); ctx.restore(); }
 }
-function drawParts(back) {   // back: chỉ vẽ đất đá văng của đòn bổ (nằm sau nhân vật)
+function drawParts(back) {   // back=true: chỉ đất đá văng của đòn bổ (sau nhân vật); 'water': chỉ té nước (sau đá phía trước); không có: phần còn lại
+  const mode = back === true ? 'back' : back || '';
   for (const q of parts) {
-    if ((q.k === 'fxd') !== !!back) continue;
+    if ((q.k === 'fxd' ? 'back' : q.k === 'drop' || q.k === 'ripple' || (q.k === 'fx' && q.nm === 'fxsplash') ? 'water' : '') !== mode) continue;
     const u = q.l / q.m, x = q.x - camX;
     if (q.k === 'spark') { ctx.strokeStyle = q.c; ctx.globalAlpha = 1 - u; ctx.lineWidth = 3 * (1 - u) + 1; ctx.beginPath(); ctx.moveTo(x, q.y); ctx.lineTo(x - q.vx * 0.025, q.y - q.vy * 0.025); ctx.stroke(); }
     else if (q.k === 'ink') { ctx.globalAlpha = 1 - u * u; ctx.fillStyle = '#7d1622'; ctx.beginPath(); ctx.ellipse(x, q.y, q.r * (q.vy === 0 ? 1.8 : 1), q.r * (q.vy === 0 ? 0.5 : 1), 0, 0, Math.PI * 2); ctx.fill(); }
