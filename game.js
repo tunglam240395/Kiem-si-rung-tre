@@ -53,7 +53,7 @@ const ANIM = {
     slash: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
     slash2: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
     block: { d: [.02, .025, .025, .03, .03, .035, .08, .08, .08, .08, .08, .08] }, blockhit: { fps: 26 }, hurt: { d: [.02, .03, .035, .04, .045, .045, .045, .045, .04, .04, .04, .04] },
-    summon: { fps: 16 }, command: { fps: 16 } },
+    summon: { fps: 16 }, command: { fps: 16 }, drink: { fps: 12 } },
   qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },   // quạ tự đếm khung (updCrows), không dùng adv
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
   soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
@@ -854,13 +854,15 @@ function updTrans(dt) {   // tới cuối sông, lên bờ: tối dần -> sang 
   if (trans.t >= TRANS_T * 2) trans = null;
 }
 // Chú: đi tới gần Nam, chém ngang / chém bổ (chọn ngẫu nhiên), nghỉ giữa các đòn. Đang vung kiếm thì không bị ngắt.
-const CHU = { reach: 200, speed: 150, dmg: 2, hit: { slash: [11, 13], slash2: [10, 12] }, cd: [0.9, 1.7], blockP: 0.45, blockT: 0.75 };
+const CHU = { reach: 200, speed: 150, dmg: 2, hit: { slash: [11, 13], slash2: [10, 12] }, cd: [0.9, 1.7], blockP: 0.45, blockT: 0.75, drunkAt: 0.35 };
 function updChu(e, dt) {
   e.flash = Math.max(0, e.flash - dt * 5);
   if (e.state === 'dead') { e.deadT += dt; e.vx *= Math.pow(0.05, dt); e.x += e.vx * dt; return; }
   e.cd = (e.cd ?? 1.2) - dt;
   const dx = P.x - e.x, dist = Math.abs(dx);
-  if (e.state === 'hurt') { setAnim(e, 'hurt'); adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = Math.min(e.cd, 0.35); } }
+  if (!e.drunk && e.hp <= e.maxhp * CHU.drunkAt && (e.state === 'idle' || e.state === 'walk' || e.state === 'block')) { e.state = 'drink'; setAnim(e, 'drink'); e.vx = 0; }   // gần hết máu -> uống rượu
+  if (e.state === 'drink') { adv(e, dt); if (e.done) { e.drunk = true; e.T.name = 'Chú say'; e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.3; } }
+  else if (e.state === 'hurt') { setAnim(e, 'hurt'); adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = Math.min(e.cd, 0.35); } }
   else if (e.state === 'block' || e.state === 'bhit') {      // đỡ: giơ kiếm chắn, giữ thế (lặp khung 7–12); bị chém vào kiếm -> 'bhit' rồi về thế đỡ
     e.face = dx < 0 ? -1 : 1; e.blockT -= dt; adv(e, dt);
     if (e.state === 'bhit' && e.done) { e.state = 'block'; setAnim(e, 'block'); e.frame = 6; }
@@ -984,6 +986,7 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
     P.vx = -P.face * 260; return;
   }
   e.hp -= dmg; e.flash = 1;
+  if (e.chu && !e.drunk) e.hp = Math.max(e.hp, 1);   // Chú chưa uống rượu thì chưa gục
   const hx = e.x, hy = GROUND - 110 * e.scale;
   burst(hx, hy, dir, heavy ? 16 : 10, heavy); sfx('hit'); grassKick(e.x, heavy ? 8 : 5, 130);
   hitstop = heavy ? 0.11 : 0.065; shake = Math.max(shake, heavy ? 13 : 7);
@@ -995,7 +998,7 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
     if (e.boss || enemies.filter((o) => o.state !== 'dead').length === 0) { slow = 0.25; slowT = 0.6; }
     return;
   }
-  const armor = (e.boss && !heavy && Math.random() < 0.5) || (e.chu && e.state === 'atk');
+  const armor = (e.boss && !heavy && Math.random() < 0.5) || (e.chu && (e.state === 'atk' || e.state === 'drink'));
   if (armor) { e.vx = dir * kb * 0.25; return; }
   e.state = 'hurt'; e.hurtT = heavy ? 0.5 : 0.32; setAnim(e, 'hurt'); e.vx = dir * kb; e.thrown = true;
 }
