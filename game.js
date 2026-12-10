@@ -54,7 +54,7 @@ const ANIM = {
     slash2: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
     block: { d: [.02, .025, .025, .03, .03, .035, .08, .08, .08, .08, .08, .08] }, blockhit: { fps: 26 }, hurt: { d: [.02, .03, .035, .04, .045, .045, .045, .045, .04, .04, .04, .04] },
     summon: { fps: 16 }, command: { fps: 16 }, drink: { fps: 12 }, angry: { fps: 12 }, dodge: { fps: 20 } },
-  bi: { grow: { fps: 14 }, giant: { fps: 8, loop: 1 }, idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 }, bite2: { fps: 20 }, bite3: { fps: 20 }, bite4: { fps: 20 }, turn: { fps: 24 }, turn2: { fps: 24 }, turn3: { fps: 24 }, turn4: { fps: 24 }, hurt: { fps: 18 }, rturn: { fps: 24 }, run2: { fps: 18, loop: 1 }, run3: { fps: 18, loop: 1 }, run4: { fps: 18, loop: 1 }, rest: { fps: 12, loop: 1 }, dodge1: { fps: 20 }, dodge2: { fps: 20 }, dodge3: { fps: 20 }, jbark: { fps: 16 }, knock: { fps: 16 }, tired: { fps: 10, loopFrom: 8 } },
+  bi: { grow: { fps: 14 }, giant: { fps: 8, loop: 1 }, walk: { fps: 12, loop: 1 }, roar: { fps: 14 }, idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 }, bite2: { fps: 20 }, bite3: { fps: 20 }, bite4: { fps: 20 }, turn: { fps: 24 }, turn2: { fps: 24 }, turn3: { fps: 24 }, turn4: { fps: 24 }, hurt: { fps: 18 }, rturn: { fps: 24 }, run2: { fps: 18, loop: 1 }, run3: { fps: 18, loop: 1 }, run4: { fps: 18, loop: 1 }, rest: { fps: 12, loop: 1 }, dodge1: { fps: 20 }, dodge2: { fps: 20 }, dodge3: { fps: 20 }, jbark: { fps: 16 }, knock: { fps: 16 }, tired: { fps: 10, loopFrom: 8 } },
   qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },   // quạ tự đếm khung (updCrows), không dùng adv
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
   soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
@@ -860,7 +860,7 @@ const BI = { atk: {   // kiểu tấn công: go = khung lao tới (vận tốc v
     bite2: { go: [5, 12], v: 360, hit: [9, 12] },    // nhảy vồ cắn
     bite3: { go: [4, 10], v: 380, hit: [8, 11] },    // húc đầu
     bite4: { go: [3, 16], v: 200, hit: [4, 15] },    // cắn liên hoàn 3 phát
-  }, hp: 4, speed: 300, reach: 105, dmg: 1, hit: [9, 12], cd: [0.7, 1.4], hitP: 0.2, chargeP: 0.65, fleeP: 0.5, restAfter: 10, restP: 0.1, restT: [2.5, 3.5], jumpH: 60, pullFps: 14, pullNear: 450, pullSpeed: 3, knockP: 0.1, knockH: 70, dodge: { dodge1: -260, dodge2: 0, dodge3: 120 } };   // hitP: tỉ lệ chém trúng; dodge: tốc độ dịch người khi né (âm = lùi)
+  }, hp: 4, speed: 300, reach: 105, dmg: 1, hit: [9, 12], cd: [0.7, 1.4], hitP: 0.2, chargeP: 0.65, fleeP: 0.5, restAfter: 10, restP: 0.1, restT: [2.5, 3.5], jumpH: 60, pullFps: 14, pullNear: 450, pullSpeed: 3, giantHp: 8, giantSpeed: 95, giantNear: 240, roarT: [6, 10], knockP: 0.1, knockH: 70, dodge: { dodge1: -260, dodge2: 0, dodge3: 120 } };   // hitP: tỉ lệ chém trúng; dodge: tốc độ dịch người khi né (âm = lùi)
 const biTurns = () => ['turn', 'turn2', 'turn3', 'turn4'].filter((k) => S.bi.anims[k]);   // các kiểu quay đầu tại chỗ, chọn ngẫu nhiên
 function biCharge(e) { e.charging = Math.random() < BI.chargeP; e.over = 160 + Math.random() * 160; e.hitPass = false; if (e.charging) e.nCharge = (e.nCharge || 0) + 1; }
 // sau 10 lần lao đầu tiên (cắn hoặc lao qua người): đứng thở nghỉ; từ đó mỗi lần lao xong có 10% nghỉ
@@ -911,7 +911,15 @@ function updBi(e, dt) {
   if (e.latched) return;   // đang ngoạm áo Nam: vẽ trong sheet chung của Nam
   if (e.state !== 'jbark' && e.state !== 'knock') e.z = 0;   // độ cao chỉ dùng khi nhảy sủa (khung 6-14 rời đất)
   const dx = P.x - e.x, dist = Math.abs(dx);
-  if (e.state === 'grow') { e.vx = 0; adv(e, dt); if (e.done) { e.state = 'giant'; e.gf = 0; } return; }   // Bi gồng lên hoá khổng lồ (sheet bigbi)
+  if (e.state === 'grow') { e.vx = 0; adv(e, dt); if (e.done) { e.state = 'giant'; e.gf = 0; e.hp = e.maxhp = BI.giantHp; if (S.bigbi.anims.roar) { setAnim(e, 'roar'); shake = Math.max(shake, 10); } } return; }   // Bi gồng lên hoá khổng lồ (sheet bigbi), xong thì gầm một tiếng
+  if (e.state === 'giant' && S.bigbi.anims.idle) {   // Bi khổng lồ: đứng gầm gừ / bước tới Nam / thỉnh thoảng gầm (chưa có sheet đớp, vồ)
+    e.x = clamp(e.x + e.vx * dt, HX + 120, HX + W - 120);
+    if (e.anim === 'hurt' || e.anim === 'roar') { e.vx *= Math.pow(0.02, dt); adv(e, dt); if (e.done) setAnim(e, 'idle'); return; }
+    const want = dx < 0 ? -1 : 1; e.roarT = (e.roarT ?? BI.roarT[0]) - dt;
+    if (e.roarT <= 0 && S.bigbi.anims.roar) { e.roarT = BI.roarT[0] + Math.random() * (BI.roarT[1] - BI.roarT[0]); e.face = want; e.vx = 0; setAnim(e, 'roar'); shake = Math.max(shake, 8); adv(e, dt); return; }
+    if (dist > BI.giantNear && P.state !== 'dead') { e.face = want; setAnim(e, 'walk'); e.vx = e.face * BI.giantSpeed; } else { setAnim(e, 'idle'); e.vx = 0; }
+    adv(e, dt); return;
+  }
   if (e.state === 'giant') { e.vx = 0; e.gf = (e.gf || 0) + dt * 8; const k = Math.floor(e.gf) % 10; e.frame = 24 + (k < 6 ? k : 10 - k); return; }   // tạm: chưa có sheet Bi khổng lồ chiến đấu -> đứng thở ở các khung cuối
   if (e.state === 'dead' && e.sheet === 'bigbi') { e.fade = e.fade || 0.001; return; }   // Chú gục khi Bi đã khổng lồ: mờ dần
   if (e.state === 'dead' && S.bi.anims.tired) {   // hết máu: nằm mệt (khung 0-7 gục xuống, 8-19 nằm thở dốc lặp)
@@ -1135,8 +1143,8 @@ function starKill(e, dir) {
 }
 function hitEnemy(e, dmg, dir, kb, heavy) {
   if (e.latched) return false;
-  if (e.bi && (e.state === 'grow' || e.state === 'giant')) return false;   // đang/đã hoá khổng lồ: chưa đánh được (chờ sheet chiến đấu)
-  if (e.bi && biDodges().length) {   // Bi né rất giỏi: chỉ 20% số nhát trúng
+  if (e.bi && (e.state === 'grow' || (e.state === 'giant' && !S.bigbi.anims.hurt))) return false;   // đang hoá khổng lồ: không đánh được
+  if (e.bi && e.sheet === 'bi' && biDodges().length) {   // Bi né rất giỏi: chỉ 20% số nhát trúng
     if (e.state === 'dodge' || e.state === 'knock') return;
     const own = P.state === 'attack' && e.roll === P.swing;
     if (own ? !e.rollHit : Math.random() >= BI.hitP) { e.face = dir < 0 ? 1 : -1; biDodge(e); if (P.state === 'attack') { e.roll = P.swing; e.rollHit = false; } return; }
@@ -1160,7 +1168,7 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
   if (e.hp <= 0) {
     if (e.chu) for (const o of enemies) if (o.bi && o.state !== 'dead') { o.state = 'dead'; o.deadT = 0; }   // Chú gục: Bi tan theo
     if (e.bi) { e.state = 'dead'; e.vx = dir * kb * 0.4; e.deadT = 0; sfx('hit'); score += 300; text(hx, hy - 40, '+300', '#ffe6a8', 22);
-      const c = enemies.find((o) => o.chu && o.state !== 'dead'); if (c && S.chu.anims.angry) { c.state = 'angry'; c.vx = 0; c.face = e.x < c.x ? -1 : 1; setAnim(c, 'angry'); }   // Bi hết máu nằm mệt: Chú tức giận
+      const c = e.sheet === 'bi' && enemies.find((o) => o.chu && o.state !== 'dead'); if (c && S.chu.anims.angry) { c.state = 'angry'; c.vx = 0; c.face = e.x < c.x ? -1 : 1; setAnim(c, 'angry'); }   // Bi hết máu nằm mệt: Chú tức giận
       return; }
     e.state = 'dead'; setAnim(e, 'death'); e.vx = dir * kb * 0.6; e.deadT = 0; sfx('death'); grassKick(e.x, 9, 150);
     const pts = (e.boss ? 2000 : e.elite ? 300 : 100) * (1 + Math.floor(P.combo / 5));
@@ -1170,6 +1178,7 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
   }
   const armor = (e.boss && !heavy && Math.random() < 0.5) || (e.chu && (e.state === 'atk' || e.state === 'drink' || e.state === 'summon' || e.state === 'goR' || e.state === 'angry' || e.state === 'gwatch'));
   if (armor) { e.vx = dir * kb * 0.25; return; }
+  if (e.sheet === 'bigbi') { setAnim(e, 'hurt'); e.frame = 0; e.ft = 0; e.done = false; e.face = -dir; e.vx = dir * kb * 0.25; return; }   // Bi khổng lồ: giật mình, lùi nửa bước, không văng
   e.state = 'hurt'; e.hurtT = heavy ? 0.5 : 0.32; setAnim(e, 'hurt'); e.vx = dir * kb; e.thrown = !e.bi;
   if (e.bi) { e.face = -dir; e.frame = 0; e.ft = 0; e.done = false; }   // Bi: mỗi nhát chém chạy lại anim trúng đòn, quay mặt về phía bị chém
   if (e.bi && S.bi.anims.knock && Math.random() < BI.knockP) { e.state = 'knock'; e.kd = dir; setAnim(e, 'knock'); e.frame = 0; e.ft = 0; e.done = false; }   // 10%: bị chém bắn văng ra xa, lăn lông lốc
