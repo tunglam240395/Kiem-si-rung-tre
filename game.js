@@ -54,6 +54,7 @@ const ANIM = {
     slash2: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
     block: { d: [.02, .025, .025, .03, .03, .035, .08, .08, .08, .08, .08, .08] }, blockhit: { fps: 26 }, hurt: { d: [.02, .03, .035, .04, .045, .045, .045, .045, .04, .04, .04, .04] },
     summon: { fps: 16 }, command: { fps: 16 }, drink: { fps: 12 } },
+  bi: { idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 } },
   qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },   // quạ tự đếm khung (updCrows), không dùng adv
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
   soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
@@ -75,7 +76,7 @@ const ANIM = {
 // độ dời gốc (px) trong sprite ở frame đầu / cuối — để nối animation không bị giật
 const ROOT = { carry: {}, hero: { jattack: [0, 0] }, samurai: { attack1: [0, 10], attack2: [14, 12], attack3: [0, 30] }, ninja: { attack: [0, 0], throw: [0, 0] } };
 
-function setAnim(e, a) { if (e.chu && !(S.chu.anims[a])) a = 'idle'; if (e.anim === a) return; e.anim = a; e.frame = 0; e.ft = 0; e.done = false; }
+function setAnim(e, a) { if ((e.chu || e.bi) && !(S[e.sheet].anims[a])) a = 'idle'; if (e.anim === a) return; e.anim = a; e.frame = 0; e.ft = 0; e.done = false; }
 function adv(e, dt) {
   const def = ANIM[e.tab][e.anim]; const n = S[e.sheet].anims[e.anim].count;
   if (!def.d && !def.fps) return;
@@ -853,15 +854,55 @@ function updTrans(dt) {   // tới cuối sông, lên bờ: tối dần -> sang 
   if (was < TRANS_T && trans.t >= TRANS_T) enterHall();
   if (trans.t >= TRANS_T * 2) trans = null;
 }
+// Bi (chó Chú triệu hồi): hiện ra trong khói -> gầm gừ -> chạy tới cắn -> lùi ra gầm gừ. Sheet Bi quay mặt sang trái.
+const BI = { hp: 4, speed: 300, reach: 105, dmg: 1, hit: [9, 12], cd: [0.7, 1.4] };
+function spawnBi(x, face) {
+  enemies.push({ tab: 'bi', sheet: 'bi', type: 'bi', T: { name: 'Bi' }, x: clamp(x, HX + 80, HX + W - 80), z: 0, vz: 0, vx: 0, face, anim: 'appear', frame: 0, ft: 0,
+    hp: BI.hp, maxhp: BI.hp, flash: 0, state: 'appear', scale: 1, deadT: 0, bi: true, cd: 0.4 });
+  sfx('land');
+}
+function updBi(e, dt) {
+  e.flash = Math.max(0, e.flash - dt * 5); e.cd -= dt;
+  const dx = P.x - e.x, dist = Math.abs(dx);
+  if (e.state === 'dead') {   // tan vào khói: chạy ngược khung khói của lúc xuất hiện
+    e.deadT += dt; e.vx *= Math.pow(0.05, dt); e.x += e.vx * dt;
+    if (e.anim !== 'appear') { e.anim = 'appear'; e.frame = 10; e.ft = 0; }
+    e.ft += dt; while (e.ft > 1 / 16 && e.frame > 0) { e.ft -= 1 / 16; e.frame--; }
+    if (e.frame === 0 && e.ft > 0.05) e.fade = 2; return;
+  }
+  if (e.state === 'appear') { adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.3; } }
+  else if (e.state === 'hurt') { e.hurtT -= dt; setAnim(e, 'idle'); adv(e, dt); if (e.hurtT <= 0) { e.state = 'idle'; e.cd = Math.min(e.cd, 0.4); } }
+  else if (e.state === 'bite') {
+    adv(e, dt); e.vx = e.frame >= 6 && e.frame <= 11 ? e.face * 330 : 0;
+    if (!e.hitDone && e.frame >= BI.hit[0] && e.frame <= BI.hit[1] && dx * e.face > -20 && dist < BI.reach + 30 && P.state !== 'dead') { e.hitDone = true; damagePlayer(BI.dmg, e); }
+    if (e.done) { e.state = 'back'; e.backT = 0.35; setAnim(e, 'run'); e.cd = BI.cd[0] + Math.random() * (BI.cd[1] - BI.cd[0]); }
+  }
+  else if (e.state === 'back') { e.backT -= dt; e.face = dx < 0 ? 1 : -1; e.vx = e.face * BI.speed * 0.8; adv(e, dt); if (e.backT <= 0) { e.state = 'idle'; setAnim(e, 'idle'); } }   // cắn xong chạy lùi ra
+  else {
+    e.face = dx < 0 ? -1 : 1;
+    if (P.state === 'dead' || e.cd > 0) { e.state = 'idle'; setAnim(e, 'idle'); e.vx = 0; }
+    else if (dist > BI.reach) { e.state = 'run'; setAnim(e, 'run'); e.vx = e.face * BI.speed; }
+    else { e.state = 'bite'; e.hitDone = false; e.vx = 0; setAnim(e, 'bite'); }
+    adv(e, dt);
+  }
+  if (e.state !== 'run' && e.state !== 'back' && e.state !== 'bite') e.vx *= Math.pow(0.02, dt);
+  e.x = clamp(e.x + e.vx * dt, HX + 60, HX + W - 60);
+}
 // Chú: đi tới gần Nam, chém ngang / chém bổ (chọn ngẫu nhiên), nghỉ giữa các đòn. Đang vung kiếm thì không bị ngắt.
-const CHU = { reach: 200, speed: 150, dmg: 2, hit: { slash: [11, 13], slash2: [10, 12] }, cd: [0.9, 1.7], blockP: 0.45, blockT: 0.75, drunkAt: 0.35 };
+const CHU = { reach: 200, speed: 150, dmg: 2, hit: { slash: [11, 13], slash2: [10, 12] }, cd: [0.9, 1.7], blockP: 0.45, blockT: 0.75, drunkAt: 0.35, sumCd: 9 };
 function updChu(e, dt) {
   e.flash = Math.max(0, e.flash - dt * 5);
   if (e.state === 'dead') { e.deadT += dt; e.vx *= Math.pow(0.05, dt); e.x += e.vx * dt; return; }
   e.cd = (e.cd ?? 1.2) - dt;
   const dx = P.x - e.x, dist = Math.abs(dx);
   if (!e.drunk && e.hp <= e.maxhp * CHU.drunkAt && (e.state === 'idle' || e.state === 'walk' || e.state === 'block')) { e.state = 'drink'; setAnim(e, 'drink'); e.vx = 0; }   // gần hết máu -> uống rượu
-  if (e.state === 'drink') { adv(e, dt); if (e.done) { e.drunk = true; e.T.name = 'Chú say'; e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.3; } }
+  e.sumCd = (e.sumCd ?? 3) - dt;
+  if (e.state === 'summon') {   // đập tay xuống sàn (khung 10), Bi hiện ra trong khói ở khung 11
+    adv(e, dt);
+    if (!e.sumDone && e.frame >= 11) { e.sumDone = true; spawnBi(e.x + e.face * 95, e.face); shake = Math.max(shake, 6); grassKick(e.x + e.face * 60, 6, 120); }
+    if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.5; }
+  }
+  else if (e.state === 'drink') { adv(e, dt); if (e.done) { e.drunk = true; e.T.name = 'Chú say'; e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.3; } }
   else if (e.state === 'hurt') { setAnim(e, 'hurt'); adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = Math.min(e.cd, 0.35); } }
   else if (e.state === 'block' || e.state === 'bhit') {      // đỡ: giơ kiếm chắn, giữ thế (lặp khung 7–12); bị chém vào kiếm -> 'bhit' rồi về thế đỡ
     e.face = dx < 0 ? -1 : 1; e.blockT -= dt; adv(e, dt);
@@ -882,6 +923,7 @@ function updChu(e, dt) {
       if (Math.random() < CHU.blockP) { e.state = 'block'; e.blockT = CHU.blockT; e.vx = 0; setAnim(e, 'block'); }
     }
     if (e.state === 'block') { /* vừa vào thế đỡ */ }
+    else if (S.bi && e.sumCd <= 0 && !enemies.some((o) => o.bi && o.state !== 'dead') && P.state !== 'attack') { e.state = 'summon'; e.sumDone = false; e.vx = 0; setAnim(e, 'summon'); e.sumCd = CHU.sumCd; }
     else if (dist > CHU.reach) { e.state = 'walk'; setAnim(e, 'walk'); e.vx = e.face * CHU.speed; }
     else if (e.cd <= 0) { e.state = 'atk'; e.hitDone = false; e.vx = 0; const a = e.lastA === 'slash' ? 'slash2' : e.lastA === 'slash2' ? 'slash' : (Math.random() < 0.5 ? 'slash' : 'slash2'); e.lastA = a; setAnim(e, a); }
     else { e.state = 'idle'; setAnim(e, 'idle'); }
@@ -992,15 +1034,17 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
   hitstop = heavy ? 0.11 : 0.065; shake = Math.max(shake, heavy ? 13 : 7);
   P.combo++; P.comboT = 1.8;
   if (e.hp <= 0) {
+    if (e.chu) for (const o of enemies) if (o.bi && o.state !== 'dead') { o.state = 'dead'; o.deadT = 0; }   // Chú gục: Bi tan theo
+    if (e.bi) { e.state = 'dead'; e.vx = dir * kb * 0.4; e.deadT = 0; sfx('hit'); score += 300; text(hx, hy - 40, '+300', '#ffe6a8', 22); const c = enemies.find((o) => o.chu); if (c) c.sumCd = CHU.sumCd; return; }
     e.state = 'dead'; setAnim(e, 'death'); e.vx = dir * kb * 0.6; e.deadT = 0; sfx('death'); grassKick(e.x, 9, 150);
     const pts = (e.boss ? 2000 : e.elite ? 300 : 100) * (1 + Math.floor(P.combo / 5));
     score += pts; text(hx, hy - 70, '+' + pts, '#ffe6a8', 24);
     if (e.boss || enemies.filter((o) => o.state !== 'dead').length === 0) { slow = 0.25; slowT = 0.6; }
     return;
   }
-  const armor = (e.boss && !heavy && Math.random() < 0.5) || (e.chu && (e.state === 'atk' || e.state === 'drink'));
+  const armor = (e.boss && !heavy && Math.random() < 0.5) || (e.chu && (e.state === 'atk' || e.state === 'drink' || e.state === 'summon'));
   if (armor) { e.vx = dir * kb * 0.25; return; }
-  e.state = 'hurt'; e.hurtT = heavy ? 0.5 : 0.32; setAnim(e, 'hurt'); e.vx = dir * kb; e.thrown = true;
+  e.state = 'hurt'; e.hurtT = heavy ? 0.5 : 0.32; setAnim(e, 'hurt'); e.vx = dir * kb; e.thrown = !e.bi;
 }
 function doPlayerHits(A) {
   for (const e of enemies) {
@@ -1403,6 +1447,7 @@ function onScreen(e) { return e.x > camX + 30 && e.x < camX + W - 30; }
 function updEnemy(e, dt) {
   if (e.carried) return;
   if (e.chu) { updChu(e, dt); return; }
+  if (e.bi) { updBi(e, dt); return; }
   if (!e.wet && !e.air && e.z <= 0 && e.state !== 'leap') { const d = dropAt(e.x); if (d !== null) e.base = d; }   // bám mặt cầu / bè
   e.flash = Math.max(0, e.flash - dt * 5);
   if (e.state !== 'leap' && (e.z > 0 || e.air)) { e.air = false; e.vz -= G * dt; e.z = Math.max(0, e.z + e.vz * dt); if (e.z === 0) { if ((e.base || 0) > 0 && e.vz < -150) raftKick(e.x, e.vz); e.vz = 0; } }
@@ -1478,7 +1523,7 @@ function updShots(dt) {
     if (s.own === 'e') {
       if (Math.abs(s.x - P.x) < 30 && s.h > hz(P) + 12 && s.h < hz(P) + 180) { if (damagePlayer(1, { x: s.x - Math.sign(s.vx) * 10 }, true)) s.dead = true; }
     } else {
-      for (const e of enemies) if (e.state !== 'dead' && Math.abs(s.x - e.x) < 34) { if (e.boss) hitEnemy(e, 5, Math.sign(s.vx), 300, true); else starKill(e, Math.sign(s.vx)); s.dead = true; break; }
+      for (const e of enemies) if (e.state !== 'dead' && Math.abs(s.x - e.x) < 34) { if (e.boss || e.bi) hitEnemy(e, 5, Math.sign(s.vx), 300, true); else starKill(e, Math.sign(s.vx)); s.dead = true; break; }
     }
     if (s.x < camX - 300 || s.x > camX + W + 300) s.dead = true;
   }
@@ -1587,6 +1632,7 @@ function buildFoot(nm) {
 }
 function shadowE(e) {
   if (!solidAt(e.x) || e.wet) return;
+  if (e.bi && (e.state === 'dead' || (e.anim === 'appear' && e.frame < 9))) return;   // Bi trong khói: chưa/không còn chân chạm đất
   const bo = bobAt(e.x) + (dropAt(e.x) || 0); if (bo) { ctx.save(); ctx.translate(0, bo); shadowE0(e); ctx.restore(); } else shadowE0(e);
   if (e.state === 'dead' && e.deadT > 0.6) contactShadow(e);
 }
@@ -1647,6 +1693,7 @@ function drawEntity(e) {
   if (e.fade) alpha = Math.max(0, 1 - e.fade);
   if (e === P && P.inv > 0 && P.state !== 'dead' && Math.floor(P.inv * 14) % 2) alpha = 0.55;
   if (e.chu) { drawSprite('chu', e.anim, e.frame, x, y, e.face, s, e.flash, alpha, null); return; }
+  if (e.bi) { drawSprite('bi', e.anim, e.frame, x, y, -e.face, s, e.flash, alpha, null); return; }   // sheet Bi quay trái
   if (e === P && P.gw > 0 && !P.wet) {   // lách cỏ: hoà từ dáng thường sang dáng khom người đi rẽ cỏ
     drawSprite('gwalk', 'gwalk', Math.floor(P.gwF || 0), x, y, e.face, s, e.flash, alpha * P.gw, null);
     if (P.gw >= 1) return; alpha *= 1 - P.gw;
@@ -1922,7 +1969,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
   if (S.leaves) IMG.leaves = await loadImg('assets/' + S.leaves.img);
   if (S.longqua) IMG.longqua = await loadImg('assets/' + S.longqua.img);
   if (S.bg4.water) BG.water = await Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f)));
-  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua']) if (S[nm]) buildFoot(nm); initGrass(); initKhom(); initPetals(); newGame(); camX = 0;
+  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua', 'bi']) if (S[nm]) buildFoot(nm); initGrass(); initKhom(); initPetals(); newGame(); camX = 0;
   requestAnimationFrame(frame);
 })().catch((err) => { ctx.fillStyle = '#300'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillText('Lỗi tải tài nguyên: ' + err, W / 2, H / 2); });
 }
