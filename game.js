@@ -54,7 +54,7 @@ const ANIM = {
     slash2: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
     block: { d: [.02, .025, .025, .03, .03, .035, .08, .08, .08, .08, .08, .08] }, blockhit: { fps: 26 }, hurt: { d: [.02, .03, .035, .04, .045, .045, .045, .045, .04, .04, .04, .04] },
     summon: { fps: 16 }, command: { fps: 16 }, drink: { fps: 12 }, dodge: { fps: 20 } },
-  bi: { idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 }, turn: { fps: 24 }, turn2: { fps: 24 }, turn3: { fps: 24 }, turn4: { fps: 24 }, hurt: { fps: 18 }, rturn: { fps: 24 }, run2: { fps: 18, loop: 1 }, run3: { fps: 18, loop: 1 }, run4: { fps: 18, loop: 1 }, rest: { fps: 12, loop: 1 }, dodge1: { fps: 20 }, dodge2: { fps: 20 }, dodge3: { fps: 20 }, tired: { fps: 10, loopFrom: 8 } },
+  bi: { idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 }, turn: { fps: 24 }, turn2: { fps: 24 }, turn3: { fps: 24 }, turn4: { fps: 24 }, hurt: { fps: 18 }, rturn: { fps: 24 }, run2: { fps: 18, loop: 1 }, run3: { fps: 18, loop: 1 }, run4: { fps: 18, loop: 1 }, rest: { fps: 12, loop: 1 }, dodge1: { fps: 20 }, dodge2: { fps: 20 }, dodge3: { fps: 20 }, jbark: { fps: 16 }, tired: { fps: 10, loopFrom: 8 } },
   qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },   // quạ tự đếm khung (updCrows), không dùng adv
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
   soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
@@ -883,7 +883,7 @@ function updBi(e, dt) {
     e.ft += dt; while (e.ft > 1 / 16 && e.frame > 0) { e.ft -= 1 / 16; e.frame--; }
     if (e.frame === 0 && e.ft > 0.05) e.fade = 2; return;
   }
-  if (P.state === 'attack' && P.swing !== e.roll && dist < 330 && (e.x - P.x) * P.face > -40 && e.state !== 'appear' && e.state !== 'hurt' && e.state !== 'dodge' && biDodges().length) {   // Nam vung kiếm về phía Bi: tung xúc xắc né 1 lần / nhát
+  if (P.state === 'attack' && P.swing !== e.roll && dist < 330 && (e.x - P.x) * P.face > -40 && e.state !== 'appear' && e.state !== 'hurt' && e.state !== 'dodge' && e.state !== 'jbark' && biDodges().length) {   // Nam vung kiếm về phía Bi: tung xúc xắc né 1 lần / nhát
     e.roll = P.swing; e.rollHit = Math.random() < BI.hitP;
     if (!e.rollHit) { e.face = dx < 0 ? -1 : 1; biDodge(e); }
   }
@@ -896,6 +896,7 @@ function updBi(e, dt) {
     if (e.done && (e.nCharge = (e.nCharge || 0) + 1) && biNeedRest(e)) { e.rested = true; e.state = 'rest'; e.restT = BI.restT[0] + Math.random() * (BI.restT[1] - BI.restT[0]); e.vx = 0; setAnim(e, S.bi.anims.rest ? 'rest' : 'idle'); }   // lần lao (cắn / lao qua) thứ 10: đứng thở nghỉ
     else if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = BI.cd[0] + Math.random() * (BI.cd[1] - BI.cd[0]); if (Math.random() < BI.fleeP) { e.flee = true; e.fleeD = 300 + Math.random() * 180; } }   // cắn xong: nửa số lần chạy ra xa rồi quay ngoắt lao lại
   }
+  else if (e.state === 'jbark') { e.vx = 0; adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = Math.min(e.cd, 0.1); } }   // nhảy tại chỗ sủa lên Nam đang lơ lửng trên đầu
   else if (e.state === 'rest') { e.vx = 0; e.restT -= dt; adv(e, dt); if (e.restT <= 0) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.2; } }   // đứng thở mệt, nghỉ một lúc
   else if (e.state === 'rturn') { adv(e, dt); e.vx = e.face * BI.speed * Math.max(0, 1 - e.frame / 5) - e.face * BI.speed * Math.max(0, (e.frame - 6) / 5); if (e.done) { e.face = -e.face; if (e.wantRest) { e.wantRest = false; e.rested = true; e.state = 'rest'; e.restT = BI.restT[0] + Math.random() * (BI.restT[1] - BI.restT[0]); e.vx = 0; setAnim(e, S.bi.anims.rest ? 'rest' : 'idle'); } else { e.state = 'run'; biRun(e); e.vx = e.face * BI.speed; if (!e.flee) biCharge(e); } } }   // đang chạy đổi hướng: phanh, xoay, chạy ngược lại (cùng quy ước lật như 'turn')
   else if (e.state === 'turn' || e.state === 'turnX') { e.vx = 0; adv(e, dt); if (e.done) { e.face = -e.face; e.state = 'idle'; setAnim(e, 'idle'); } }   // quay đầu (sheet xoay trái->phải; quay ngược thì lật cả chuỗi, giữ face cũ tới khi xong)
@@ -910,6 +911,7 @@ function updBi(e, dt) {
       if ((e.x - P.x) * e.face > e.over || (wall && e.vx * (e.x - HX - W / 2) > 0)) { e.charging = false; if (biNeedRest(e)) e.wantRest = true; }
       else { e.vx = e.face * BI.speed * 1.15; adv(e, dt); e.x = clamp(e.x + e.vx * dt, HX + 60, HX + W - 60); return; }
     }
+    if (S.bi.anims.jbark && !e.flee && P.gO > 0 && P.z > 50 && dist < 70 && P.state !== 'dead') { e.state = 'jbark'; e.vx = 0; setAnim(e, 'jbark'); adv(e, dt); return; }   // Nam giữ nút nhảy lơ lửng ngay trên đầu: Bi nhảy lên sủa
     const want = (dx < 0 ? -1 : 1) * (e.flee ? -1 : 1);
     if (want !== e.face && (dist > 30 || e.flee) && e.state === 'run' && S.bi.anims.rturn && (dist > BI.reach || e.flee)) { e.state = 'rturn'; setAnim(e, 'rturn'); adv(e, dt); e.x = clamp(e.x + e.vx * dt, HX + 60, HX + W - 60); return; }
     if (want !== e.face && (dist > 30 || e.flee)) { const T = biTurns(); if (T.length) { e.state = 'turn'; setAnim(e, T[Math.floor(Math.random() * T.length)]); e.vx = 0; adv(e, dt); e.x = clamp(e.x, HX + 60, HX + W - 60); return; } e.face = want; }
@@ -2014,7 +2016,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get IMG() { return IMG; }, hall() { trans = null; enterHall(); }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get IMG() { return IMG; }, get S() { return S; }, hall() { trans = null; enterHall(); }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 (async () => {
