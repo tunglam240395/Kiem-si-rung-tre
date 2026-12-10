@@ -855,7 +855,7 @@ function updTrans(dt) {   // tới cuối sông, lên bờ: tối dần -> sang 
   if (trans.t >= TRANS_T * 2) trans = null;
 }
 // Bi (chó Chú triệu hồi): hiện ra trong khói -> gầm gừ -> chạy tới cắn -> lùi ra gầm gừ. Sheet Bi quay mặt sang trái.
-const BI = { hp: 4, speed: 300, reach: 105, dmg: 1, hit: [9, 12], cd: [0.7, 1.4], hitP: 0.2, chargeP: 0.65, fleeP: 0.5, restAfter: 10, restP: 0.1, restT: [2.5, 3.5], jumpH: 60, pullFps: 14, pullNear: 320, dodge: { dodge1: -260, dodge2: 0, dodge3: 120 } };   // hitP: tỉ lệ chém trúng; dodge: tốc độ dịch người khi né (âm = lùi)
+const BI = { hp: 4, speed: 300, reach: 105, dmg: 1, hit: [9, 12], cd: [0.7, 1.4], hitP: 0.2, chargeP: 0.65, fleeP: 0.5, restAfter: 10, restP: 0.1, restT: [2.5, 3.5], jumpH: 60, pullFps: 14, pullNear: 450, pullSpeed: 3, dodge: { dodge1: -260, dodge2: 0, dodge3: 120 } };   // hitP: tỉ lệ chém trúng; dodge: tốc độ dịch người khi né (âm = lùi)
 const biTurns = () => ['turn', 'turn2', 'turn3', 'turn4'].filter((k) => S.bi.anims[k]);   // các kiểu quay đầu tại chỗ, chọn ngẫu nhiên
 function biCharge(e) { e.charging = Math.random() < BI.chargeP; e.over = 160 + Math.random() * 160; e.hitPass = false; if (e.charging) e.nCharge = (e.nCharge || 0) + 1; }
 // sau 10 lần lao đầu tiên (cắn hoặc lao qua người): đứng thở nghỉ; từ đó mỗi lần lao xong có 10% nghỉ
@@ -879,6 +879,10 @@ function startLatch(b, kind) {
 }
 // Bi kéo áo sau lưng Nam (sheet chung 'npull'): Nam tới gần Chú, quay mặt về Chú, Bi ở sau lưng -> Bi chạy lại kéo Nam ngã ngửa rồi Nam đứng dậy. 1 lần mỗi trận
 const canPull = () => S.npull && !pullDone && !latch && !cine && P.z <= 0 && !P.wet && !P.carryE && !P.qc && P.state !== 'dead' && P.state !== 'hurt';
+function wantPull(e) {
+  const chu = enemies.find((o) => o.chu && o.state !== 'dead');
+  return chu && canPull() && Math.abs(chu.x - P.x) < BI.pullNear && P.face === Math.sign(chu.x - P.x) && Math.sign(e.x - P.x) === -P.face;
+}
 function startPull(b) {
   pullDone = true; b.latched = true; b.vx = 0; P.vx = 0; P.state = 'latch'; P.atk = null;
   latch = { b, t: 0, f: 0, hurt: true, sh: 'npull', an: 'pull', fps: BI.pullFps, back: true };
@@ -916,6 +920,7 @@ function updBi(e, dt) {
     e.roll = P.swing; e.rollHit = Math.random() < BI.hitP;
     if (!e.rollHit) { e.face = dx < 0 ? -1 : 1; biDodge(e); }
   }
+  if (['idle', 'run', 'rest', 'turn', 'rturn'].includes(e.state) && wantPull(e)) { e.state = 'pullgo'; e.charging = false; e.flee = false; setAnim(e, 'idle'); biRun(e); }   // Nam áp sát Chú, quay mặt về Chú, Bi sau lưng: bỏ dở việc đang làm, lao thật nhanh tới kéo áo
   if (e.state === 'dodge') { adv(e, dt); e.vx = e.frame < 8 ? e.face * BI.dodge[e.anim] : 0; if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = Math.min(e.cd, 0.15); } }
   else if (e.state === 'appear') { adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.3; } }
   else if (e.state === 'hurt') { setAnim(e, 'hurt'); adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = Math.min(e.cd, 0.3); } }
@@ -933,11 +938,9 @@ function updBi(e, dt) {
     const tx = P.x + P.face * S.npull.biStart, d = tx - e.x;
     if (!canPull()) { if (P.state === 'dead' || pullDone) { e.state = 'idle'; setAnim(e, 'idle'); } else { e.vx = 0; setAnim(e, 'idle'); adv(e, dt); } return; }
     if (Math.abs(d) < 22) { e.x = tx; e.face = P.face; startPull(e); return; }
-    e.face = d < 0 ? -1 : 1; if (!/^run\d?$/.test(e.anim)) biRun(e); e.vx = e.face * BI.speed * 1.3; adv(e, dt);
+    e.face = d < 0 ? -1 : 1; if (!/^run\d?$/.test(e.anim)) biRun(e); e.vx = e.face * BI.speed * BI.pullSpeed; adv(e, dt);
   }
   else {
-    const chu = enemies.find((o) => o.chu && o.state !== 'dead');
-    if (chu && canPull() && !e.flee && Math.abs(chu.x - P.x) < BI.pullNear && P.face === Math.sign(chu.x - P.x) && Math.sign(e.x - P.x) === -P.face) { e.state = 'pullgo'; e.charging = false; adv(e, dt); return; }   // Nam sát Chú, quay mặt về Chú, Bi sau lưng
     if (e.state === 'run' && !e.flee && e.face === (dx < 0 ? -1 : 1)) {   // chạy tới Nam: tới đúng khoảng cách Bi ở khung đầu từng sheet chung thì tung xúc xắc pha đó (1 lần mỗi lượt lao)
       e.lr = e.lr || {};
       for (const kind in BIX) {
