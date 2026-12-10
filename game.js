@@ -908,16 +908,18 @@ function spawnBi(x, face) {
     hp: BI.hp, maxhp: BI.hp, flash: 0, state: 'appear', scale: 1, deadT: 0, bi: true, cd: 0.4 });
   sfx('land');
 }
+const GROW_FX = { 6: [1.3, 4], 12: [1.8, 6], 18: [2.3, 8], 24: [2.9, 12] };   // hoá khổng lồ: khung -> [cỡ khói bụi fxland bung quanh chân, rung màn hình]
+const GTURN_FX = [5, 9, 14, 17];   // quay đầu: khung có bước chân -> bụi ở chân
 function updBi(e, dt) {
   e.flash = Math.max(0, e.flash - dt * 5); e.cd -= dt;
   if (e.latched) return;   // đang ngoạm áo Nam: vẽ trong sheet chung của Nam
   if (e.state !== 'jbark' && e.state !== 'knock') e.z = 0;   // độ cao chỉ dùng khi nhảy sủa (khung 6-14 rời đất)
   const dx = P.x - e.x, dist = Math.abs(dx);
-  if (e.state === 'grow') { e.vx = 0; adv(e, dt); if (e.done) { e.state = 'giant'; e.gf = 0; e.hp = e.maxhp = BI.giantHp; if (S.bigbi.anims.roar) { setAnim(e, 'roar'); shake = Math.max(shake, 10); } } return; }   // Bi gồng lên hoá khổng lồ (sheet bigbi), xong thì gầm một tiếng
+  if (e.state === 'grow') { e.vx = 0; const f0 = e.frame; adv(e, dt); if (e.frame !== f0 && GROW_FX[e.frame]) { const [sc, sh] = GROW_FX[e.frame]; fx('fxland', e.x, sc, 13); shake = Math.max(shake, sh); } if (e.done) { e.state = 'giant'; e.gf = 0; e.hp = e.maxhp = BI.giantHp; if (S.bigbi.anims.roar) { setAnim(e, 'roar'); shake = Math.max(shake, 10); } } return; }   // Bi gồng lên hoá khổng lồ (sheet bigbi), xong thì gầm một tiếng
   if (e.state === 'giant' && S.bigbi.anims.idle) {   // Bi khổng lồ: đứng gầm gừ / bước tới Nam / thỉnh thoảng gầm (chưa có sheet đớp, vồ)
     e.x = clamp(e.x + e.vx * dt, HX + 120, HX + W - 120);
     if (e.anim === 'hurt' || e.anim === 'roar') { e.vx *= Math.pow(0.02, dt); adv(e, dt); if (e.done) setAnim(e, 'idle'); return; }
-    if (e.anim === 'gturn') { e.vx = 0; adv(e, dt); if (e.done) { e.face = -e.face; setAnim(e, 'idle'); } return; }   // quay đầu (sheet xoay trái -> phải), xong mới lật hướng
+    if (e.anim === 'gturn') { e.vx = 0; const f0 = e.frame; adv(e, dt); if (e.frame !== f0 && GTURN_FX.includes(e.frame)) fx('fxland', e.x + (Math.random() - 0.5) * 120, 0.9, 16); if (e.done) { e.face = -e.face; setAnim(e, 'idle'); } return; }   // quay đầu (sheet xoay trái -> phải), xong mới lật hướng
     if (e.anim === 'bite' || e.anim === 'pounce') {
       const A = BI.giant[e.anim]; adv(e, dt); const go = e.frame >= A.go[0] && e.frame <= A.go[1];
       e.vx = go ? e.face * (e.anim === 'pounce' ? e.pv : dist > 170 ? A.v : 0) : 0;
