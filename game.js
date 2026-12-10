@@ -54,7 +54,7 @@ const ANIM = {
     slash2: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
     block: { d: [.02, .025, .025, .03, .03, .035, .08, .08, .08, .08, .08, .08] }, blockhit: { fps: 26 }, hurt: { d: [.02, .03, .035, .04, .045, .045, .045, .045, .04, .04, .04, .04] },
     summon: { fps: 16 }, command: { fps: 16 }, drink: { fps: 12 }, angry: { fps: 12 }, dodge: { fps: 20 } },
-  bi: { grow: { fps: 14 }, giant: { fps: 8, loop: 1 }, walk: { fps: 12, loop: 1 }, roar: { fps: 14 }, pounce: { fps: 16 }, idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 }, bite2: { fps: 20 }, bite3: { fps: 20 }, bite4: { fps: 20 }, turn: { fps: 24 }, turn2: { fps: 24 }, turn3: { fps: 24 }, turn4: { fps: 24 }, hurt: { fps: 18 }, rturn: { fps: 24 }, run2: { fps: 18, loop: 1 }, run3: { fps: 18, loop: 1 }, run4: { fps: 18, loop: 1 }, rest: { fps: 12, loop: 1 }, dodge1: { fps: 20 }, dodge2: { fps: 20 }, dodge3: { fps: 20 }, jbark: { fps: 16 }, knock: { fps: 16 }, tired: { fps: 10, loopFrom: 8 } },
+  bi: { grow: { fps: 14 }, giant: { fps: 8, loop: 1 }, walk: { fps: 12, loop: 1 }, roar: { fps: 14 }, pounce: { fps: 16 }, gturn: { fps: 16 }, idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 }, bite2: { fps: 20 }, bite3: { fps: 20 }, bite4: { fps: 20 }, turn: { fps: 24 }, turn2: { fps: 24 }, turn3: { fps: 24 }, turn4: { fps: 24 }, hurt: { fps: 18 }, rturn: { fps: 24 }, run2: { fps: 18, loop: 1 }, run3: { fps: 18, loop: 1 }, run4: { fps: 18, loop: 1 }, rest: { fps: 12, loop: 1 }, dodge1: { fps: 20 }, dodge2: { fps: 20 }, dodge3: { fps: 20 }, jbark: { fps: 16 }, knock: { fps: 16 }, tired: { fps: 10, loopFrom: 8 } },
   qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },   // quạ tự đếm khung (updCrows), không dùng adv
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
   soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
@@ -917,6 +917,7 @@ function updBi(e, dt) {
   if (e.state === 'giant' && S.bigbi.anims.idle) {   // Bi khổng lồ: đứng gầm gừ / bước tới Nam / thỉnh thoảng gầm (chưa có sheet đớp, vồ)
     e.x = clamp(e.x + e.vx * dt, HX + 120, HX + W - 120);
     if (e.anim === 'hurt' || e.anim === 'roar') { e.vx *= Math.pow(0.02, dt); adv(e, dt); if (e.done) setAnim(e, 'idle'); return; }
+    if (e.anim === 'gturn') { e.vx = 0; adv(e, dt); if (e.done) { e.face = -e.face; setAnim(e, 'idle'); } return; }   // quay đầu (sheet xoay trái -> phải), xong mới lật hướng
     if (e.anim === 'bite' || e.anim === 'pounce') {
       const A = BI.giant[e.anim]; adv(e, dt); const go = e.frame >= A.go[0] && e.frame <= A.go[1];
       e.vx = go ? e.face * (e.anim === 'pounce' ? e.pv : dist > 170 ? A.v : 0) : 0;
@@ -926,6 +927,7 @@ function updBi(e, dt) {
       return;
     }
     const want = dx < 0 ? -1 : 1; e.roarT = (e.roarT ?? BI.roarT[0]) - dt;
+    if (want !== e.face && dist > 60 && S.bigbi.anims.gturn) { e.vx = 0; setAnim(e, 'gturn'); adv(e, dt); return; }   // Nam ra sau lưng: quay đầu có anim chuyển tiếp
     if (e.roarT <= 0 && S.bigbi.anims.roar) { e.roarT = BI.roarT[0] + Math.random() * (BI.roarT[1] - BI.roarT[0]); e.face = want; e.vx = 0; setAnim(e, 'roar'); shake = Math.max(shake, 8); adv(e, dt); return; }
     if (e.cd <= 0 && P.state !== 'dead' && !latch) {
       const a = dist < BI.giant.bite.reach - 20 && S.bigbi.anims.bite ? 'bite' : dist < BI.giant.pounce.far && S.bigbi.anims.pounce ? 'pounce' : null;
