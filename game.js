@@ -1811,10 +1811,26 @@ function buildFoot(nm) {
   }
   FOOT[nm] = out;
 }
+const GSH = {};   // bóng đại sảnh cho Bi: mỗi khung [trái, phải] của phần thân thấp (35% dưới của hình) + độ cao rời đất (đáy hình so với neo)
+function buildGsh(nm) {
+  const m = S[nm], img = IMG[nm].img, cw = m.cell, ch = m.cellH || m.cell, out = {}, [c, g] = mk(cw, ch);
+  const idxs = new Set(); for (const a of Object.values(m.anims)) for (const f of a.frames) idxs.add(f);
+  for (const i of idxs) {
+    g.clearRect(0, 0, cw, ch); g.drawImage(img, (i % m.cols) * cw, Math.floor(i / m.cols) * ch, cw, ch, 0, 0, cw, ch);
+    const d = g.getImageData(0, 0, cw, ch).data; let top = -1, bot = -1;
+    for (let y = 0; y < ch && top < 0; y++) for (let x = 0; x < cw; x++) if (d[(y * cw + x) * 4 + 3] > 90) { top = y; break; }
+    for (let y = ch - 1; y >= 0 && bot < 0; y--) for (let x = 0; x < cw; x++) if (d[(y * cw + x) * 4 + 3] > 90) { bot = y; break; }
+    if (top < 0) continue;
+    const y0 = Math.round(bot - (bot - top) * 0.35); let l = 1e9, r = -1e9;
+    for (let y = y0; y <= bot; y++) for (let x = 0; x < cw; x++) if (d[(y * cw + x) * 4 + 3] > 90) { if (x < l) l = x; if (x > r) r = x; }
+    out[i] = [l - m.anchor[0], r - m.anchor[0], Math.max(0, m.anchor[1] - bot)];
+  }
+  GSH[nm] = out;
+}
 function shadowE(e) {
   if (!solidAt(e.x) || e.wet) return;
   if (e.latched) return;
-  if (e.bi && (e.state === 'dead' || (e.anim === 'appear' && e.frame < 9))) return;   // Bi trong khói: chưa/không còn chân chạm đất
+  if (e.bi && ((e.state === 'dead' && !(scene === 'hall' && e.anim === 'tired')) || (e.anim === 'appear' && e.frame < 9))) return;   // Bi trong khói: chưa/không còn chân chạm đất (nằm mệt vẫn có bóng)   // Bi trong khói: chưa/không còn chân chạm đất
   const bo = bobAt(e.x) + (dropAt(e.x) || 0); if (bo) { ctx.save(); ctx.translate(0, bo); shadowE0(e); ctx.restore(); } else shadowE0(e);
   if (e.state === 'dead' && e.deadT > 0.6) contactShadow(e);
 }
@@ -1846,6 +1862,10 @@ function contactShadow(e) {
 function shadowE0(e) {
   const m = S[e.sheet], a = m.anims[e.anim], idx = a.frames[Math.min(e.frame, a.count - 1)], ext = FOOT[e.sheet] && FOOT[e.sheet][idx];
   const s = e.scale || 1;
+  if (scene === 'hall' && e.bi && GSH[e.sheet] && GSH[e.sheet][idx]) {   // Bi: bóng theo thân (kể cả khung bay / nằm), nhỏ dần khi rời đất
+    let [l, r, lift] = GSH[e.sheet][idx]; if (-e.face < 0) [l, r] = [-r, -l];
+    const k = clamp(1 - (e.z + lift * s) / 260, 0.3, 1); hallShadow(e.x - camX + ((l + r) / 2) * s, ((r - l) / 2) * s * 0.92, k, s); return;
+  }
   if (!ext) return shadow(e.x - camX, e.z, s);
   let [l, r] = ext; if ((e.bi ? -e.face : e.face) < 0) [l, r] = [-r, -l];   // sheet Bi vẽ quay trái
   const k = clamp(1 - e.z / 300, 0.3, 1), cx = e.x - camX + ((l + r) / 2) * s, hw = ((r - l) / 2) * s * k;
@@ -2161,7 +2181,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
   if (S.leaves) IMG.leaves = await loadImg('assets/' + S.leaves.img);
   if (S.longqua) IMG.longqua = await loadImg('assets/' + S.longqua.img);
   if (S.bg4.water) BG.water = await Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f)));
-  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua', 'bi', 'bigbi', 'chu']) if (S[nm]) buildFoot(nm); initGrass(); initKhom(); initPetals(); newGame(); camX = 0;
+  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua', 'bi', 'bigbi', 'chu']) if (S[nm]) buildFoot(nm); for (const nm of ['bi', 'bigbi']) if (S[nm]) buildGsh(nm); initGrass(); initKhom(); initPetals(); newGame(); camX = 0;
   requestAnimationFrame(frame);
 })().catch((err) => { ctx.fillStyle = '#300'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillText('Lỗi tải tài nguyên: ' + err, W / 2, H / 2); });
 }
