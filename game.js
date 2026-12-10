@@ -855,7 +855,7 @@ function updTrans(dt) {   // tới cuối sông, lên bờ: tối dần -> sang 
   if (trans.t >= TRANS_T * 2) trans = null;
 }
 // Bi (chó Chú triệu hồi): hiện ra trong khói -> gầm gừ -> chạy tới cắn -> lùi ra gầm gừ. Sheet Bi quay mặt sang trái.
-const BI = { hp: 4, speed: 300, reach: 105, dmg: 1, hit: [9, 12], cd: [0.7, 1.4], hitP: 0.2, chargeP: 0.65, fleeP: 0.5, restAfter: 10, restP: 0.1, restT: [2.5, 3.5], jumpH: 60, latchP: 0.1, latchFps: 14, pullFps: 14, pullNear: 320, dodge: { dodge1: -260, dodge2: 0, dodge3: 120 } };   // hitP: tỉ lệ chém trúng; dodge: tốc độ dịch người khi né (âm = lùi)
+const BI = { hp: 4, speed: 300, reach: 105, dmg: 1, hit: [9, 12], cd: [0.7, 1.4], hitP: 0.2, chargeP: 0.65, fleeP: 0.5, restAfter: 10, restP: 0.1, restT: [2.5, 3.5], jumpH: 60, latchP: 0.3, latchFps: 14, pullFps: 14, pullNear: 320, dodge: { dodge1: -260, dodge2: 0, dodge3: 120 } };   // hitP: tỉ lệ chém trúng; dodge: tốc độ dịch người khi né (âm = lùi)
 const biTurns = () => ['turn', 'turn2', 'turn3', 'turn4'].filter((k) => S.bi.anims[k]);   // các kiểu quay đầu tại chỗ, chọn ngẫu nhiên
 function biCharge(e) { e.charging = Math.random() < BI.chargeP; e.over = 160 + Math.random() * 160; e.hitPass = false; if (e.charging) e.nCharge = (e.nCharge || 0) + 1; }
 // sau 10 lần lao đầu tiên (cắn hoặc lao qua người): đứng thở nghỉ; từ đó mỗi lần lao xong có 10% nghỉ
@@ -864,7 +864,7 @@ const biNeedRest = (e) => (e.nCharge || 0) >= BI.restAfter && (!e.rested || Math
 function biRun(e) { if (!/^run\d?$/.test(e.anim)) { const R = ['run', 'run2', 'run3', 'run4'].filter((k) => S.bi.anims[k]); e.runA = R[Math.floor(Math.random() * R.length)]; } setAnim(e, e.runA || 'run'); }   // lao qua người Nam rồi quay ngoắt lại
 const biDodges = () => Object.keys(BI.dodge).filter((k) => S.bi.anims[k]);
 function biDodge(e) { const d = biDodges(); const a = d[Math.floor(Math.random() * d.length)]; e.state = 'dodge'; e.vx = 0; setAnim(e, a); e.frame = 0; e.ft = 0; e.done = false; }
-let latch = null, latchDone = false, pullDone = false;   // Bi ngoạm áo Nam (sheet chung 'nbite'): 10% mỗi lần Bi cắn trúng, chỉ 1 lần mỗi trận
+let latch = null, latchDone = false, pullDone = false;   // Bi ngoạm áo Nam (sheet chung 'nbite'): 30% mỗi lượt Bi lao tới, chỉ 1 lần mỗi trận
 const canLatch = () => S.nbite && !latchDone && !cine && P.inv <= 0 && P.z <= 0 && !P.wet && !P.carryE && !P.qc && P.hp > BI.dmg && ['idle', 'run', 'land', 'turn'].includes(P.state);
 function startLatch(b) {
   latchDone = true; b.latched = true; b.vx = 0; P.face = b.x >= P.x ? 1 : -1; P.vx = 0; P.state = 'latch'; P.inv = 0;
@@ -931,7 +931,7 @@ function updBi(e, dt) {
   else {
     const chu = enemies.find((o) => o.chu && o.state !== 'dead');
     if (chu && canPull() && !e.flee && Math.abs(chu.x - P.x) < BI.pullNear && P.face === Math.sign(chu.x - P.x) && Math.sign(e.x - P.x) === -P.face) { e.state = 'pullgo'; e.charging = false; adv(e, dt); return; }   // Nam sát Chú, quay mặt về Chú, Bi sau lưng
-    if (S.nbite && e.state === 'run' && !e.flee && e.face === (dx < 0 ? -1 : 1)) {   // chạy tới Nam: tới đúng khoảng cách Bi ở khung đầu sheet chung thì tung 10% ngoạm áo (1 lần mỗi lượt lao)
+    if (S.nbite && e.state === 'run' && !e.flee && e.face === (dx < 0 ? -1 : 1)) {   // chạy tới Nam: tới đúng khoảng cách Bi ở khung đầu sheet chung thì tung 30% ngoạm áo (1 lần mỗi lượt lao)
       const d0 = S.nbite.biStart;
       if (dist > d0 + 60) e.lroll = false;
       else if (!e.lroll && dist <= d0 + 15) { e.lroll = true; if (canLatch() && Math.random() < BI.latchP) { e.x = P.x - e.face * d0; e.charging = false; startLatch(e); return; } }
