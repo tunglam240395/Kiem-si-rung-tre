@@ -1466,6 +1466,22 @@ function startAttack(name, step) {
   } else P.atk = PATK[name];
   P.state = 'attack'; setAnim(P, P.atk.gl ? 'jump' : name); P.hitSet = new Set(); P.buf = false; P.swung = false;
 }
+const ROLL = { fps: 20, near: 360, wall: 300, past: 240 };   // bị dồn vào góc (Bi khổng lồ / Chú chắn trước, tường sau lưng): bấm chạy về phía nó -> lăn qua
+function tryRoll(p, mv) {
+  if (!S.proll || !mv || latch || cine || p.wet || p.z > 0 || p.carryE || p.qc) return false;
+  const lo = lock ? lock.min + 40 : 60, hi = lock ? lock.max - 40 : WORLD_END - 60;
+  if ((mv > 0 ? p.x - lo : hi - p.x) > ROLL.wall) return false;
+  let g = null; for (const o of enemies) if ((o.sheet === 'bigbi' || o.chu) && o.state !== 'dead' && (o.x - p.x) * mv > -40 && (o.x - p.x) * mv < ROLL.near && (!g || Math.abs(o.x - p.x) < Math.abs(g.x - p.x))) g = o;
+  if (!g) return false;
+  p.state = 'roll'; p.face = mv; p.rT = 0; p.rD = S.proll.anims.roll.count / ROLL.fps; p.rX0 = p.x; p.rX1 = clamp(g.x + mv * ROLL.past, lo, hi); p.rollF = 0;
+  p.vx = 0; p.inv = Math.max(p.inv, p.rD + 0.2); p.hurtT = 0; return true;
+}
+function updRoll(p, dt) {
+  p.rT += dt; const t = Math.min(1, p.rT / p.rD), k = t * t * (3 - 2 * t);
+  p.x = p.rX0 + (p.rX1 - p.rX0) * k; p.vx = 0; p.z = 0; p.vz = 0;
+  p.rollF = Math.min(S.proll.anims.roll.count - 1, Math.floor(p.rT * ROLL.fps));
+  if (t >= 1) { p.state = 'idle'; p.anim = ''; setAnim(p, 'idle'); }
+}
 function updPlayer(dt) {
   const p = P, onG = p.z <= 0;
   p.gs = 1; if (onG && p.state !== 'attack') p.airAtk = false;
@@ -1475,6 +1491,8 @@ function updPlayer(dt) {
   p.inv = Math.max(0, p.inv - dt); p.flash = Math.max(0, p.flash - dt * 5);
   p.comboT -= dt; if (p.comboT <= 0) p.combo = 0;
   if (p.state === 'dead') { adv(p, dt); p.vx *= Math.pow(0.05, dt); phys(p, dt); p.deadT += dt; return; }
+  if (p.state === 'roll') { updRoll(p, dt); return; }
+  if (onG && (['idle', 'run', 'land', 'turn', 'block'].includes(p.state) || (p.state === 'hurt' && p.hurtT < 0.2)) && tryRoll(p, (keys.right ? 1 : 0) - (keys.left ? 1 : 0))) { updRoll(p, dt); return; }
   if (p.state === 'hurt') { adv(p, dt); p.hurtT -= dt; p.vx *= Math.pow(0.02, dt); if (p.hurtT <= 0) { p.state = 'idle'; } phys(p, dt); return; }
   if (p.carryE) { updCarry(p, dt, onG); return; }
   if ((p.qc || p.state === 'qthrow') && updQua(p, dt)) return;
@@ -1858,6 +1876,7 @@ function drawEntity(e) {
   if (e === P && P.inv > 0 && P.state !== 'dead' && Math.floor(P.inv * 14) % 2) alpha = 0.55;
   if (e.chu) { drawSprite('chu', e.anim, e.frame, x, y, e.face, s, e.flash, alpha, null); return; }
   if (e.latched) return;
+  if (e === P && P.state === 'roll' && S.proll) { drawSprite('proll', 'roll', P.rollF || 0, x, y, e.face, s, e.flash, 1, null); return; }   // lăn thoát khỏi góc
   if (e === P && latch) { drawSprite(latch.sh, latch.an, latch.f, x, y, e.face, s, e.flash, alpha, null); return; }   // Bi ngoạm áo: Nam + Bi chung một sheet
   if (e.bi) { drawSprite(e.sheet, e.anim, e.frame, x, y, -e.face, s, e.flash, alpha, null); return; }   // sheet Bi quay trái
   if (e === P && P.gw > 0 && !P.wet) {   // lách cỏ: hoà từ dáng thường sang dáng khom người đi rẽ cỏ
