@@ -2,7 +2,7 @@
 {
 const W = 1280, H = 720, GROUND = 540, LW = 2560;
 const cv = document.getElementById('game');
-const ctx = cv.getContext('2d');
+const ctx = cv.getContext('2d', { alpha: false });   // canvas luôn phủ kín -> trình duyệt khỏi trộn với nền trang
 const S = window.SPRITES;
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -19,21 +19,28 @@ const IMG = {};
 function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
 // khói: phủ nhẹ màu ánh sáng rừng cho hoà vào cảnh
 function tintFx(img) { const [t, tg] = mk(img.width, img.height); tg.drawImage(img, 0, 0); tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = 'rgba(52,86,92,0.12)'; tg.fillRect(0, 0, t.width, t.height); return t; }
-// bóng trắng khi trúng đòn: nửa độ phân giải để không vượt giới hạn canvas trên điện thoại
-function whiteOf(img) { const [c, g] = mk(Math.ceil(img.width / 2), Math.ceil(img.height / 2)); g.drawImage(img, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return c; }
 
 // sheet nhân vật rất cao (tới 12204px) vượt giới hạn texture GPU (8192 trên nhiều máy) -> trình duyệt vẽ chậm, giật.
 // Cắt mỗi sheet thành các trang canvas cao <= 4096px (nguyên hàng khung), bóng trắng cũng theo trang; bỏ ảnh gốc để đỡ RAM.
 const PAGE_H = 4096;
 function paged(img, ch) {
-  const rpp = Math.max(1, Math.floor(PAGE_H / ch)), pg = [], wp = [];
-  for (let y = 0; y < img.height; y += rpp * ch) { const h = Math.min(rpp * ch, img.height - y), [c, g] = mk(img.width, h); g.drawImage(img, 0, y, img.width, h, 0, 0, img.width, h); pg.push(c); wp.push(whiteOf(c)); }
-  return { pg, wp, ph: rpp * ch };
+  const rpp = Math.max(1, Math.floor(PAGE_H / ch)), pg = [];
+  for (let y = 0; y < img.height; y += rpp * ch) { const h = Math.min(rpp * ch, img.height - y), [c, g] = mk(img.width, h); g.drawImage(img, 0, y, img.width, h, 0, 0, img.width, h); pg.push(c); }
+  return { pg, ph: rpp * ch };
 }
-// vẽ 1 vùng khung (toạ độ theo sheet gốc) từ đúng trang; white: lấy bóng trắng nửa độ phân giải
+// vẽ 1 vùng khung (toạ độ theo sheet gốc) từ đúng trang; white: bóng trắng của khung đó, tạo tức thì trên canvas nháp
+// (không giữ sẵn bản trắng của cả sheet -> bớt ~200MB bộ nhớ đồ hoạ)
+const [WCV, WG] = mk(8, 8);
 function blit(g, im, white, sx, sy, sw, sh, dx, dy, dw, dh) {
+  if (white) {
+    if (WCV.width < sw || WCV.height < sh) { WCV.width = Math.max(WCV.width, sw); WCV.height = Math.max(WCV.height, sh); }
+    WG.globalCompositeOperation = 'source-over'; WG.clearRect(0, 0, sw, sh); blit(WG, im, false, sx, sy, sw, sh, 0, 0, sw, sh);
+    WG.globalCompositeOperation = 'source-in'; WG.fillStyle = '#fff'; WG.fillRect(0, 0, sw, sh);
+    g.drawImage(WCV, 0, 0, sw, sh, dx, dy, dw, dh); return;
+  }
+  if (!im.pg) { g.drawImage(im.img, sx, sy, sw, sh, dx, dy, dw, dh); return; }   // sheet không cắt trang (vd bụi cỏ)
   const k = Math.min(im.pg.length - 1, Math.floor(sy / im.ph)), y = sy - k * im.ph;
-  if (white) g.drawImage(im.wp[k], sx / 2, y / 2, sw / 2, sh / 2, dx, dy, dw, dh); else g.drawImage(im.pg[k], sx, y, sw, sh, dx, dy, dw, dh);
+  g.drawImage(im.pg[k], sx, y, sw, sh, dx, dy, dw, dh);
 }
 function drawSprite(name, anim, frame, x, y, face, scale, flash, alpha, tf) {
   const m = S[name], a = m.anims[anim], cw = m.cell, chh = m.cellH || m.cell;
@@ -1894,7 +1901,7 @@ function buildGsh(nm) {
   GSH[nm] = out;
 }
 function shadowE(e) {
-  if (!solidAt(e.x) || e.wet) return;
+  if (e.x - camX < -OFF || e.x - camX > W + OFF || !solidAt(e.x) || e.wet) return;
   if (e.latched || (e.pierced && P.state === 'pierce')) return;
   if (e.bi && ((e.state === 'dead' && !(scene === 'hall' && e.anim === 'tired')) || (e.anim === 'appear' && e.frame < 9))) return;   // Bi trong khói: chưa/không còn chân chạm đất (nằm mệt vẫn có bóng)   // Bi trong khói: chưa/không còn chân chạm đất
   const bo = bobAt(e.x) + (dropAt(e.x) || 0); if (bo) { ctx.save(); ctx.translate(0, bo); shadowE0(e); ctx.restore(); } else shadowE0(e);
@@ -1962,7 +1969,9 @@ function carryHint() {
   ctx.strokeStyle = 'rgba(255,240,220,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.fillStyle = '#fff3e0'; ctx.fillText(t, x, y + 3); ctx.restore();
 }
+const OFF = 900;   // ngoài màn hình quá mức này (px) thì khỏi vẽ: xác ninja nằm rải khắp map
 function drawEntity(e) {
+  if (e.x - camX < -OFF || e.x - camX > W + OFF) return;
   const x = e.x - camX, y = GROUND + bobAt(e.x) - hz(e), s = e.scale || 1;
   let alpha = 1;
   if (e.fade) alpha = Math.max(0, 1 - e.fade);
@@ -2061,6 +2070,7 @@ function rays() {
   }
   ctx.restore();
 }
+let PORT = null;
 function hud() {
   ctx.save();
   ctx.fillStyle = 'rgba(12,18,15,.5)'; roundRect(70, 30, 330, 46, 10); ctx.fill();
@@ -2070,10 +2080,14 @@ function hud() {
   ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(100, 40, hpw, 5);
   ctx.strokeStyle = '#1a1210'; ctx.lineWidth = 2; ctx.strokeRect(100, 40, bw, 16);
   ctx.font = `700 13px ${FONT_U}`; ctx.fillStyle = '#efe6d2'; ctx.textAlign = 'left'; ctx.fillText(`${P.hp}/${P.maxhp}`, 122, 70);
-  ctx.save(); ctx.beginPath(); ctx.arc(66, 58, 44, 0, Math.PI * 2); ctx.fillStyle = '#8fb6b0'; ctx.fill(); ctx.clip();
-  if (IMG.portrait) ctx.drawImage(IMG.portrait, 22, 14, 88, 88); ctx.restore();
-  ctx.beginPath(); ctx.arc(66, 58, 44, 0, Math.PI * 2); ctx.lineWidth = 5; ctx.strokeStyle = '#c99a4a'; ctx.stroke();
-  ctx.lineWidth = 2; ctx.strokeStyle = '#2a1c10'; ctx.beginPath(); ctx.arc(66, 58, 47, 0, Math.PI * 2); ctx.stroke();
+  if (!PORT) {   // khung chân dung (cắt tròn + 2 viền) vẽ sẵn 1 lần, mỗi khung chỉ dán lại
+    const [c, g] = mk(104, 104); g.translate(52 - 66, 52 - 58);
+    g.save(); g.beginPath(); g.arc(66, 58, 44, 0, Math.PI * 2); g.fillStyle = '#8fb6b0'; g.fill(); g.clip();
+    if (IMG.portrait) g.drawImage(IMG.portrait, 22, 14, 88, 88); g.restore();
+    g.beginPath(); g.arc(66, 58, 44, 0, Math.PI * 2); g.lineWidth = 5; g.strokeStyle = '#c99a4a'; g.stroke();
+    g.lineWidth = 2; g.strokeStyle = '#2a1c10'; g.beginPath(); g.arc(66, 58, 47, 0, Math.PI * 2); g.stroke(); PORT = c;
+  }
+  ctx.drawImage(PORT, 66 - 52, 58 - 52);
   ctx.textAlign = 'right'; ctx.font = `700 15px ${FONT_U}`; ctx.fillStyle = '#efe6d2';
   ctx.fillStyle = 'rgba(12,18,15,.55)'; roundRect(W - 262, 20, 240, 62, 10); ctx.fill();
   ctx.fillStyle = '#efe6d2'; ctx.fillText('Điểm', W - 196, 44); ctx.font = `900 28px ${FONT_T}`; ctx.fillText(String(score), W - 38, 50);
@@ -2157,9 +2171,10 @@ function renderHall() {
   for (const s of shots) shuriken(s.x - camX, GROUND - s.h, s.rot, s.own);
   drawParts('water'); drawParts();
 }
+let VIG = null;   // viền tối 4 góc: vẽ sẵn 1 lần
 function renderTop(dt) {
-  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,6,4,.5)');
-  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  if (!VIG) { const [c, g] = mk(W, H), vg = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,6,4,.5)'); g.fillStyle = vg; g.fillRect(0, 0, W, H); VIG = c; }
+  ctx.drawImage(VIG, 0, 0);
   if (redFlash > 0) { ctx.fillStyle = `rgba(190,20,20,${0.28 * redFlash})`; ctx.fillRect(0, 0, W, H); }
   if (trans) { ctx.fillStyle = `rgba(6,4,3,${clamp(trans.t < TRANS_T ? trans.t / TRANS_T : 2 - trans.t / TRANS_T, 0, 1)})`; ctx.fillRect(0, 0, W, H); }   // chuyển map
   if (state === 'title') {
@@ -2253,7 +2268,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
   if (S.leaves) IMG.leaves = await loadImg('assets/' + S.leaves.img);
   if (S.longqua) IMG.longqua = await loadImg('assets/' + S.longqua.img);
   if (S.bg4.water) BG.water = await Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f)));
-  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua', 'bi', 'bigbi', 'chu']) if (S[nm]) buildFoot(nm); for (const nm of ['bi', 'bigbi']) if (S[nm]) buildGsh(nm); for (const im of Object.values(IMG)) if (im) for (const c of im.pg ? [...im.pg, ...im.wp] : im.width ? [im] : [im.img, im.soft]) if (c) ctx.drawImage(c, 0, 0, c.width, c.height, 0, 0, c.width * 0.6, c.height * 0.6);   // vẽ thu nhỏ để trình duyệt dựng sẵn mipmap   // đẩy sẵn mọi trang lên GPU lúc tải -> không khựng khi khung đó vẽ lần đầu
+  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua', 'bi', 'bigbi', 'chu']) if (S[nm]) buildFoot(nm); for (const nm of ['bi', 'bigbi']) if (S[nm]) buildGsh(nm); for (const im of Object.values(IMG)) if (im) for (const c of im.pg ? im.pg : im.width ? [im] : [im.img, im.soft]) if (c) ctx.drawImage(c, 0, 0, c.width, c.height, 0, 0, c.width * 0.6, c.height * 0.6);   // vẽ thu nhỏ để trình duyệt dựng sẵn mipmap   // đẩy sẵn mọi trang lên GPU lúc tải -> không khựng khi khung đó vẽ lần đầu
   initGrass(); initKhom(); initPetals(); newGame(); camX = 0;
   requestAnimationFrame(frame);
 })().catch((err) => { ctx.fillStyle = '#300'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillText('Lỗi tải tài nguyên: ' + err, W / 2, H / 2); });
