@@ -833,12 +833,12 @@ const PROPS = [];
 
 /* ============================================================ game state */
 const RAFTC = (i, d) => (S.river ? S.river.rafts[i].x + S.river.rafts[i].w / 2 : d);
-const WAVES = [   // bản thưa: mỗi ải 1–2 địch, ra cách xa nhau
-  { at: 1300, name: 'Bìa rừng thiêng', list: [['ninja', 1, 0]] },
-  { at: S.bg4.bridge ? S.bg4.bridge[0] - 1300 : 2650, name: 'Lối mòn trong rừng', list: [['thrower', 1, 0]] },
-  { at: S.bg4.bridge ? (S.bg4.bridge[0] + S.bg4.bridge[1]) / 2 - 300 : 4350, name: 'Cầu gỗ qua thác', list: [['ninja', -1, 0], ['thrower', 1, 4.0]] },
-  { at: S.river ? S.river.pierEnd - 800 : 6950, name: 'Bờ sông phong đỏ', list: [['ninja', 1, 0], ['elite', -1, 5.0]] },
-  { at: RAFTC(0, 11600), name: 'Bè gỗ giữa dòng', list: [['ninja', 1, 0]] },
+const WAVES = [   // gấp đôi số ninja (2–4 địch mỗi ải), ra lần lượt hai phía
+  { at: 1300, name: 'Bìa rừng thiêng', list: [['ninja', 1, 0], ['ninja', -1, 2.5]] },
+  { at: S.bg4.bridge ? S.bg4.bridge[0] - 1300 : 2650, name: 'Lối mòn trong rừng', list: [['thrower', 1, 0], ['thrower', -1, 3.5]] },
+  { at: S.bg4.bridge ? (S.bg4.bridge[0] + S.bg4.bridge[1]) / 2 - 300 : 4350, name: 'Cầu gỗ qua thác', list: [['ninja', -1, 0], ['ninja', 1, 2.0], ['thrower', 1, 4.0], ['thrower', -1, 6.5]] },
+  { at: S.river ? S.river.pierEnd - 800 : 6950, name: 'Bờ sông phong đỏ', list: [['ninja', 1, 0], ['ninja', -1, 2.5], ['elite', -1, 5.0], ['elite', 1, 8.5]] },
+  { at: RAFTC(0, 11600), name: 'Bè gỗ giữa dòng', list: [['ninja', 1, 0], ['ninja', -1, 2.5]] },
 ];
 const WORLD_END = S.river ? S.river.end - 20 : 10560;
 // ---- đại sảnh (map cuối, sau khi lên bờ bên kia sông): 1 màn hình, boss Chú. Đặt ở toạ độ riêng, xa hẳn thế giới rừng/sông
