@@ -490,7 +490,9 @@ window.SPRITES = {
     ],
     "count": 24
    }
-  }
+  },
+  "pages": 3,
+  "ph": 3939
  },
  "elite": {
   "cell": 274,
@@ -983,7 +985,9 @@ window.SPRITES = {
     ],
     "count": 24
    }
-  }
+  },
+  "pages": 3,
+  "ph": 3939
  },
  "hero": {
   "cell": 304,
@@ -1378,7 +1382,9 @@ window.SPRITES = {
     ],
     "count": 16
    }
-  }
+  },
+  "pages": 3,
+  "ph": 4074
  },
  "fxjump": {
   "cell": 212,
@@ -3680,7 +3686,9 @@ window.SPRITES = {
     ],
     "count": 24
    }
-  }
+  },
+  "pages": 2,
+  "ph": 3975
  },
  "hall": {
   "img": "hall.webp",
@@ -4182,7 +4190,9 @@ window.SPRITES = {
     ],
     "count": 24
    }
-  }
+  },
+  "pages": 2,
+  "ph": 3984
  },
  "nbite": {
   "cell": 362,
@@ -4582,7 +4592,9 @@ window.SPRITES = {
     ],
     "count": 20
    }
-  }
+  },
+  "pages": 3,
+  "ph": 4068
  },
  "proll": {
   "cell": 277,

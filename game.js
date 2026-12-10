@@ -20,14 +20,9 @@ function loadImg(src) { return new Promise((res, rej) => { const i = new Image()
 // khói: phủ nhẹ màu ánh sáng rừng cho hoà vào cảnh
 function tintFx(img) { const [t, tg] = mk(img.width, img.height); tg.drawImage(img, 0, 0); tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = 'rgba(52,86,92,0.12)'; tg.fillRect(0, 0, t.width, t.height); return t; }
 
-// sheet nhân vật rất cao (tới 12204px) vượt giới hạn texture GPU (8192 trên nhiều máy) -> trình duyệt vẽ chậm, giật.
-// Cắt mỗi sheet thành các trang canvas cao <= 4096px (nguyên hàng khung), bóng trắng cũng theo trang; bỏ ảnh gốc để đỡ RAM.
-const PAGE_H = 4096;
-function paged(img, ch) {
-  const rpp = Math.max(1, Math.floor(PAGE_H / ch)), pg = [];
-  for (let y = 0; y < img.height; y += rpp * ch) { const h = Math.min(rpp * ch, img.height - y), [c, g] = mk(img.width, h); g.drawImage(img, 0, y, img.width, h, 0, 0, img.width, h); pg.push(c); }
-  return { pg, ph: rpp * ch };
-}
+// sheet nhân vật rất cao (tới 12204px) vượt giới hạn texture GPU và làm Safari/iPhone giải mã ảnh khổng lồ -> giật, sập.
+// tools/split_pages.py cắt sẵn thành file <nm>.p0.webp, p1... cao <= 4096px (nguyên hàng khung); game nạp thẳng từng trang
+// dưới dạng ảnh, không tạo canvas copy nào (Safari giới hạn tổng bộ nhớ canvas rất chặt).
 // vẽ 1 vùng khung (toạ độ theo sheet gốc) từ đúng trang; white: bóng trắng của khung đó, tạo tức thì trên canvas nháp
 // (không giữ sẵn bản trắng của cả sheet -> bớt ~200MB bộ nhớ đồ hoạ)
 const [WCV, WG] = mk(8, 8);
@@ -41,6 +36,19 @@ function blit(g, im, white, sx, sy, sw, sh, dx, dy, dw, dh) {
   if (!im.pg) { g.drawImage(im.img, sx, sy, sw, sh, dx, dy, dw, dh); return; }   // sheet không cắt trang (vd bụi cỏ)
   const k = Math.min(im.pg.length - 1, Math.floor(sy / im.ph)), y = sy - k * im.ph;
   g.drawImage(im.pg[k], sx, y, sw, sh, dx, dy, dw, dh);
+}
+// giải mã sẵn ảnh (vẽ thử 1 lần) để lần vẽ thật đầu tiên không khựng; sheet chỉ dùng ở đại sảnh để dành tới lúc vào sảnh
+// (iPhone: không giải mã ~900MB ảnh cùng lúc)
+const HALL_ONLY = new Set(['chu', 'bi', 'bigbi', 'nbite', 'npull', 'ncatch', 'nleg']), WARM = new Set();
+// Chrome/Android: đổi trang sheet sang ImageBitmap (giải mã 1 lần, giữ luôn) -> không bị giải mã lại giữa trận gây khựng.
+// Safari/iPhone (WebKit): giữ ảnh thường - WebKit tự giữ ảnh đã giải mã khi còn RAM, và không bị tính vào giới hạn canvas.
+const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|CriOS|Android/.test(navigator.userAgent) || /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function warm(ok) {
+  for (const [nm, im] of Object.entries(IMG)) {
+    if (!im || WARM.has(nm) || !ok(nm)) continue; WARM.add(nm);
+    if (im.pg && !WEBKIT && window.createImageBitmap) im.pg.forEach((c, k) => createImageBitmap(c).then((b) => { im.pg[k] = b; }).catch(() => {}));
+    for (const c of im.pg ? im.pg : im.width ? [im] : [im.img, im.soft]) if (c) ctx.drawImage(c, 0, 0, 2, 2, 0, 0, 2, 2);
+  }
 }
 function drawSprite(name, anim, frame, x, y, face, scale, flash, alpha, tf) {
   const m = S[name], a = m.anims[anim], cw = m.cell, chh = m.cellH || m.cell;
@@ -864,6 +872,7 @@ const WORLD_END = S.river ? S.river.end - 20 : 10560;
 // ---- đại sảnh (map cuối, sau khi lên bờ bên kia sông): 1 màn hình, boss Chú. Đặt ở toạ độ riêng, xa hẳn thế giới rừng/sông
 const HX = WORLD_END + 4000, HALL_IN = S.river ? S.river.bank.solid - 60 : WORLD_END - 300, TRANS_T = 0.55;
 function enterHall() {
+  warm((nm) => HALL_ONLY.has(nm) || nm === 'hall');
   scene = 'hall'; cine = null; latch = null; bixDone = {}; pullDone = false; enemies = []; shots = []; parts = []; arcs = []; wave = null; waveIdx = WAVES.length;
   lock = { min: HX, max: HX + W }; camX = HX;
   P.x = HX + 230; P.z = 0; P.vz = 0; P.vx = 0; P.face = 1; P.wet = false; P.dip = false; P.ghost = null; P.gO = 0; P.gw = 0; P.base = 0; P.carryE = null; P.state = 'idle'; P.anim = ''; P.tab = P.sheet = 'hero'; setAnim(P, 'idle');
@@ -2259,7 +2268,8 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
   const names = Object.keys(S).filter((k) => S[k].cell);
   let n = 0;
   await Promise.all(names.map(async (nm) => { if (nm.startsWith('tuft')) { IMG[nm] = { img: await loadImg(`assets/${nm}.png`) }; n++; return; }
-    const img = await loadImg(`assets/${nm}.webp`); IMG[nm] = S[nm].anims ? paged(img, S[nm].cellH || S[nm].cell) : S[nm].raw ? { img } : { img: tintFx(img), soft: tintFx(await loadImg(`assets/${nm}_soft.webp`)) }; n++;
+    const m = S[nm], img = m.anims && m.pages ? null : await loadImg(`assets/${nm}.webp`);
+    IMG[nm] = m.anims ? (m.pages ? { pg: await Promise.all([...Array(m.pages).keys()].map((k) => loadImg(`assets/${nm}.p${k}.webp`))), ph: m.ph } : { img }) : S[nm].raw ? { img } : { img: tintFx(img), soft: tintFx(await loadImg(`assets/${nm}_soft.webp`)) }; n++;
     ctx.fillStyle = '#20352f'; ctx.fillRect(0, H / 2 - 40, W, 80); ctx.fillStyle = '#efe6d2'; ctx.fillText(`Đang tải nhân vật ${n}/${names.length}…`, W / 2, H / 2); }));
   try { IMG.portrait = await loadImg('assets/portrait.png'); } catch (e) { IMG.portrait = null; }
   if (S.hall) IMG.hall = await loadImg('assets/' + S.hall.img);
@@ -2268,7 +2278,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
   if (S.leaves) IMG.leaves = await loadImg('assets/' + S.leaves.img);
   if (S.longqua) IMG.longqua = await loadImg('assets/' + S.longqua.img);
   if (S.bg4.water) BG.water = await Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f)));
-  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua', 'bi', 'bigbi', 'chu']) if (S[nm]) buildFoot(nm); for (const nm of ['bi', 'bigbi']) if (S[nm]) buildGsh(nm); for (const im of Object.values(IMG)) if (im) for (const c of im.pg ? im.pg : im.width ? [im] : [im.img, im.soft]) if (c) ctx.drawImage(c, 0, 0, c.width, c.height, 0, 0, c.width * 0.6, c.height * 0.6);   // vẽ thu nhỏ để trình duyệt dựng sẵn mipmap   // đẩy sẵn mọi trang lên GPU lúc tải -> không khựng khi khung đó vẽ lần đầu
+  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua', 'bi', 'bigbi', 'chu']) if (S[nm]) buildFoot(nm); for (const nm of ['bi', 'bigbi']) if (S[nm]) buildGsh(nm); warm((nm) => !HALL_ONLY.has(nm));   // đẩy sẵn mọi trang lên GPU lúc tải -> không khựng khi khung đó vẽ lần đầu
   initGrass(); initKhom(); initPetals(); newGame(); camX = 0;
   requestAnimationFrame(frame);
 })().catch((err) => { ctx.fillStyle = '#300'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillText('Lỗi tải tài nguyên: ' + err, W / 2, H / 2); });
