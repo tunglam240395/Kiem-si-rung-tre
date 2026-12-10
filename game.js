@@ -54,7 +54,7 @@ const ANIM = {
     slash2: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
     block: { d: [.02, .025, .025, .03, .03, .035, .08, .08, .08, .08, .08, .08] }, blockhit: { fps: 26 }, hurt: { d: [.02, .03, .035, .04, .045, .045, .045, .045, .04, .04, .04, .04] },
     summon: { fps: 16 }, command: { fps: 16 }, drink: { fps: 12 } },
-  bi: { idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 } },
+  bi: { idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 }, turn: { fps: 16 } },
   qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },   // quạ tự đếm khung (updCrows), không dùng adv
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
   soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
@@ -841,7 +841,7 @@ const WORLD_END = S.river ? S.river.end - 20 : 10560;
 // ---- đại sảnh (map cuối, sau khi lên bờ bên kia sông): 1 màn hình, boss Chú. Đặt ở toạ độ riêng, xa hẳn thế giới rừng/sông
 const HX = WORLD_END + 4000, HALL_IN = S.river ? S.river.bank.solid - 60 : WORLD_END - 300, TRANS_T = 0.55;
 function enterHall() {
-  scene = 'hall'; enemies = []; shots = []; parts = []; arcs = []; wave = null; waveIdx = WAVES.length;
+  scene = 'hall'; cine = null; enemies = []; shots = []; parts = []; arcs = []; wave = null; waveIdx = WAVES.length;
   lock = { min: HX, max: HX + W }; camX = HX;
   P.x = HX + 230; P.z = 0; P.vz = 0; P.vx = 0; P.face = 1; P.wet = false; P.dip = false; P.ghost = null; P.gO = 0; P.gw = 0; P.base = 0; P.carryE = null; P.state = 'idle'; P.anim = ''; P.tab = P.sheet = 'hero'; setAnim(P, 'idle');
   if (S.chu) enemies.push({ tab: 'chu', sheet: 'chu', type: 'chu', T: { name: 'Chú' }, x: HX + 930, z: 0, vz: 0, vx: 0, face: -1, anim: 'idle', frame: 0, ft: 0,
@@ -856,6 +856,7 @@ function updTrans(dt) {   // tới cuối sông, lên bờ: tối dần -> sang 
 }
 // Bi (chó Chú triệu hồi): hiện ra trong khói -> gầm gừ -> chạy tới cắn -> lùi ra gầm gừ. Sheet Bi quay mặt sang trái.
 const BI = { hp: 4, speed: 300, reach: 105, dmg: 1, hit: [9, 12], cd: [0.7, 1.4] };
+let cine = null;   // cảnh gọi Bi: Nam tự lùi về góc trái, đứng nhìn tới khi Bi hiện ra xong
 function spawnBi(x, face) {
   enemies.push({ tab: 'bi', sheet: 'bi', type: 'bi', T: { name: 'Bi' }, x: clamp(x, HX + 80, HX + W - 80), z: 0, vz: 0, vx: 0, face, anim: 'appear', frame: 0, ft: 0,
     hp: BI.hp, maxhp: BI.hp, flash: 0, state: 'appear', scale: 1, deadT: 0, bi: true, cd: 0.4 });
@@ -875,32 +876,41 @@ function updBi(e, dt) {
   else if (e.state === 'bite') {
     adv(e, dt); e.vx = e.frame >= 6 && e.frame <= 11 ? e.face * 330 : 0;
     if (!e.hitDone && e.frame >= BI.hit[0] && e.frame <= BI.hit[1] && dx * e.face > -20 && dist < BI.reach + 30 && P.state !== 'dead') { e.hitDone = true; damagePlayer(BI.dmg, e); }
-    if (e.done) { e.state = 'back'; e.backT = 0.35; setAnim(e, 'run'); e.cd = BI.cd[0] + Math.random() * (BI.cd[1] - BI.cd[0]); }
+    if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = BI.cd[0] + Math.random() * (BI.cd[1] - BI.cd[0]); }
   }
-  else if (e.state === 'back') { e.backT -= dt; e.face = dx < 0 ? 1 : -1; e.vx = e.face * BI.speed * 0.8; adv(e, dt); if (e.backT <= 0) { e.state = 'idle'; setAnim(e, 'idle'); } }   // cắn xong chạy lùi ra
+  else if (e.state === 'turn') { e.vx = 0; adv(e, dt); if (e.done) { e.face = -e.face; e.state = 'idle'; setAnim(e, 'idle'); } }   // quay đầu (sheet xoay trái->phải; quay ngược thì lật cả chuỗi, giữ face cũ tới khi xong)
   else {
-    e.face = dx < 0 ? -1 : 1;
+    const want = dx < 0 ? -1 : 1;
+    if (want !== e.face && dist > 30) { if (S.bi.anims.turn) { e.state = 'turn'; setAnim(e, 'turn'); e.vx = 0; adv(e, dt); e.x = clamp(e.x, HX + 60, HX + W - 60); return; } e.face = want; }
     if (P.state === 'dead' || e.cd > 0) { e.state = 'idle'; setAnim(e, 'idle'); e.vx = 0; }
     else if (dist > BI.reach) { e.state = 'run'; setAnim(e, 'run'); e.vx = e.face * BI.speed; }
     else { e.state = 'bite'; e.hitDone = false; e.vx = 0; setAnim(e, 'bite'); }
     adv(e, dt);
   }
-  if (e.state !== 'run' && e.state !== 'back' && e.state !== 'bite') e.vx *= Math.pow(0.02, dt);
+  if (e.state !== 'run' && e.state !== 'bite') e.vx *= Math.pow(0.02, dt);
   e.x = clamp(e.x + e.vx * dt, HX + 60, HX + W - 60);
 }
 // Chú: đi tới gần Nam, chém ngang / chém bổ (chọn ngẫu nhiên), nghỉ giữa các đòn. Đang vung kiếm thì không bị ngắt.
-const CHU = { reach: 200, speed: 150, dmg: 2, hit: { slash: [11, 13], slash2: [10, 12] }, cd: [0.9, 1.7], blockP: 0.45, blockT: 0.75, drunkAt: 0.35, sumCd: 9 };
+const CHU = { reach: 200, speed: 150, dmg: 2, hit: { slash: [11, 13], slash2: [10, 12] }, cd: [0.9, 1.7], blockP: 0.45, blockT: 0.75, drunkAt: 0.35, sumAt: 0.5 };
 function updChu(e, dt) {
   e.flash = Math.max(0, e.flash - dt * 5);
   if (e.state === 'dead') { e.deadT += dt; e.vx *= Math.pow(0.05, dt); e.x += e.vx * dt; return; }
   e.cd = (e.cd ?? 1.2) - dt;
   const dx = P.x - e.x, dist = Math.abs(dx);
-  if (!e.drunk && e.hp <= e.maxhp * CHU.drunkAt && (e.state === 'idle' || e.state === 'walk' || e.state === 'block')) { e.state = 'drink'; setAnim(e, 'drink'); e.vx = 0; }   // gần hết máu -> uống rượu
-  e.sumCd = (e.sumCd ?? 3) - dt;
-  if (e.state === 'summon') {   // đập tay xuống sàn (khung 10), Bi hiện ra trong khói ở khung 11
+  const biUp = enemies.some((o) => o.bi && o.state !== 'dead');
+  if (S.bi && !e.summoned && e.hp <= e.maxhp * CHU.sumAt && (e.state === 'idle' || e.state === 'walk' || e.state === 'block')) {   // còn nửa máu: ra góc phải gọi Bi (Nam lùi về góc trái đứng nhìn)
+    e.summoned = true; e.state = 'goR'; e.vx = 0; cine = { nam: 'walk', nx: HX + 150 };
+  }
+  if (!e.drunk && !biUp && (e.summoned || !S.bi) && e.hp <= e.maxhp * CHU.drunkAt && (e.state === 'idle' || e.state === 'walk' || e.state === 'block' || e.state === 'watch')) { e.state = 'drink'; setAnim(e, 'drink'); e.vx = 0; }   // gần hết máu -> uống rượu
+  if (e.state === 'goR') {   // đi ra cuối màn hình bên phải, quay lại chờ Nam lùi xong rồi gọi Bi
+    const tx = HX + W - 140;
+    if (e.x < tx - 4) { e.face = 1; setAnim(e, 'walk'); e.vx = CHU.speed * 1.3; adv(e, dt); }
+    else { e.vx = 0; e.face = -1; setAnim(e, 'idle'); adv(e, dt); if (!cine || cine.nam === 'done') { e.state = 'summon'; e.sumDone = false; setAnim(e, 'summon'); } }
+  }
+  else if (e.state === 'summon') {   // đập tay xuống sàn (khung 10), Bi hiện ra trong khói ở khung 11
     adv(e, dt);
     if (!e.sumDone && e.frame >= 11) { e.sumDone = true; spawnBi(e.x + e.face * 95, e.face); shake = Math.max(shake, 6); grassKick(e.x + e.face * 60, 6, 120); }
-    if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.5; }
+    if (e.done) { e.state = 'watch'; setAnim(e, 'idle'); }
   }
   else if (e.state === 'drink') { adv(e, dt); if (e.done) { e.drunk = true; e.T.name = 'Chú say'; e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.3; } }
   else if (e.state === 'hurt') { setAnim(e, 'hurt'); adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = Math.min(e.cd, 0.35); } }
@@ -917,13 +927,13 @@ function updChu(e, dt) {
     if (e.done) { e.state = 'idle'; e.cd = CHU.cd[0] + Math.random() * (CHU.cd[1] - CHU.cd[0]); setAnim(e, 'idle'); }
   } else {
     e.face = dx < 0 ? -1 : 1;
-    if (P.state === 'dead') { e.state = 'idle'; setAnim(e, 'idle'); }
+    if (biUp) { e.state = 'watch'; e.vx = 0; setAnim(e, 'idle'); }   // Bi còn trên trận: đứng yên ở góc phải nhìn
+    else if (P.state === 'dead') { e.state = 'idle'; setAnim(e, 'idle'); }
     else if (P.state === 'attack' && dist < CHU.reach + 90 && (P.x - e.x) * P.face < 0 && e.blockRoll !== P.atk) {   // Nam vung kiếm: tung xúc xắc đỡ 1 lần / đòn
       e.blockRoll = P.atk;
       if (Math.random() < CHU.blockP) { e.state = 'block'; e.blockT = CHU.blockT; e.vx = 0; setAnim(e, 'block'); }
     }
-    if (e.state === 'block') { /* vừa vào thế đỡ */ }
-    else if (S.bi && e.sumCd <= 0 && !enemies.some((o) => o.bi && o.state !== 'dead') && P.state !== 'attack') { e.state = 'summon'; e.sumDone = false; e.vx = 0; setAnim(e, 'summon'); e.sumCd = CHU.sumCd; }
+    if (e.state === 'block' || e.state === 'watch') { /* vừa vào thế đỡ / đứng nhìn */ }
     else if (dist > CHU.reach) { e.state = 'walk'; setAnim(e, 'walk'); e.vx = e.face * CHU.speed; }
     else if (e.cd <= 0) { e.state = 'atk'; e.hitDone = false; e.vx = 0; const a = e.lastA === 'slash' ? 'slash2' : e.lastA === 'slash2' ? 'slash' : (Math.random() < 0.5 ? 'slash' : 'slash2'); e.lastA = a; setAnim(e, a); }
     else { e.state = 'idle'; setAnim(e, 'idle'); }
@@ -966,6 +976,7 @@ let scene = 'world', trans = null, state = 'title', P, enemies, shots, parts, ar
 try { best = +localStorage.getItem('ksrt-best') || 0; } catch (e) { best = 0; }
 
 function newGame() {
+  cine = null;
   P = { tab: 'hero', sheet: 'hero', scale: 1, x: 260, z: 0, vx: 0, vz: 0, face: 1, anim: 'idle', frame: 0, ft: 0, hp: 12, maxhp: 12, inv: 0, flash: 0,
     state: 'idle', buf: false, hitSet: new Set(), blockT: 0, combo: 0, comboT: 0, hurtT: 0, swung: false };
   enemies = []; shots = []; parts = []; arcs = []; camX = 0; shake = 0; hitstop = 0; slow = 1; slowT = 0; score = 0; waveIdx = 0; wave = null; lock = null;
@@ -1035,14 +1046,14 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
   P.combo++; P.comboT = 1.8;
   if (e.hp <= 0) {
     if (e.chu) for (const o of enemies) if (o.bi && o.state !== 'dead') { o.state = 'dead'; o.deadT = 0; }   // Chú gục: Bi tan theo
-    if (e.bi) { e.state = 'dead'; e.vx = dir * kb * 0.4; e.deadT = 0; sfx('hit'); score += 300; text(hx, hy - 40, '+300', '#ffe6a8', 22); const c = enemies.find((o) => o.chu); if (c) c.sumCd = CHU.sumCd; return; }
+    if (e.bi) { e.state = 'dead'; e.vx = dir * kb * 0.4; e.deadT = 0; sfx('hit'); score += 300; text(hx, hy - 40, '+300', '#ffe6a8', 22); return; }
     e.state = 'dead'; setAnim(e, 'death'); e.vx = dir * kb * 0.6; e.deadT = 0; sfx('death'); grassKick(e.x, 9, 150);
     const pts = (e.boss ? 2000 : e.elite ? 300 : 100) * (1 + Math.floor(P.combo / 5));
     score += pts; text(hx, hy - 70, '+' + pts, '#ffe6a8', 24);
     if (e.boss || enemies.filter((o) => o.state !== 'dead').length === 0) { slow = 0.25; slowT = 0.6; }
     return;
   }
-  const armor = (e.boss && !heavy && Math.random() < 0.5) || (e.chu && (e.state === 'atk' || e.state === 'drink' || e.state === 'summon'));
+  const armor = (e.boss && !heavy && Math.random() < 0.5) || (e.chu && (e.state === 'atk' || e.state === 'drink' || e.state === 'summon' || e.state === 'goR'));
   if (armor) { e.vx = dir * kb * 0.25; return; }
   e.state = 'hurt'; e.hurtT = heavy ? 0.5 : 0.32; setAnim(e, 'hurt'); e.vx = dir * kb; e.thrown = !e.bi;
 }
@@ -1062,7 +1073,7 @@ function doPlayerHits(A) {
   }
 }
 function damagePlayer(dmg, src, proj) {
-  if (P.inv > 0 || P.state === 'dead') return false;
+  if (P.inv > 0 || P.state === 'dead' || cine) return false;
   if (P.carryE && !P.carryE.carried) releaseCarry();     // đang đi tới xác: huỷ
   if (P.qc) dropHeld(true);                              // đang cầm quạ: buông rơi
   if (P.state === 'rstop') { setCarrySheet(false); P.state = 'idle'; setAnim(P, 'idle'); }
@@ -1581,7 +1592,14 @@ function update(dt) {
   if (slowT > 0) { slowT -= dt; if (slowT <= 0) slow = 1; }
   if (hitstop > 0) { hitstop -= dt; return; }
   const gdt = dt * slow;
-  updPlayer(gdt);
+  if (cine) {   // Nam không điều khiển được: tự đi về góc trái, quay mặt sang phải, đứng nhìn
+    const real = { ...keys }; for (const k in keys) keys[k] = false; for (const k in pressed) pressed[k] = false;
+    if (cine.nam === 'walk') { if (P.x > cine.nx) keys.left = true; else cine.nam = 'turn'; }
+    else if (cine.nam === 'turn') { if (P.face > 0 && P.state !== 'turn') cine.nam = 'done'; else if (P.state !== 'turn' && P.state !== 'attack' && P.z <= 0 && P.anim === 'idle') keys.right = true; }
+    updPlayer(gdt); for (const k in keys) keys[k] = !!real[k];
+    if (cine.nam !== 'done' && P.state !== 'turn' && P.face > 0 && P.x <= cine.nx) cine.nam = 'done';
+    const b = enemies.find((o) => o.bi); if (b && b.state !== 'appear') cine = null;
+  } else updPlayer(gdt);
   for (const e of enemies) updEnemy(e, gdt);
   updTrans(dt); updShots(gdt); updParts(gdt); if (scene === 'world') updWaves(gdt); updRafts(gdt); updSocs(gdt); updLeaves(gdt); updCrows(gdt); updFeathers(gdt);
   const target = lock ? (lock.min + lock.max) / 2 - W / 2 : P.x - W * 0.42 + P.face * 60;
