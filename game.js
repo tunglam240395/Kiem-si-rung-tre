@@ -54,7 +54,7 @@ const ANIM = {
     slash2: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
     block: { d: [.02, .025, .025, .03, .03, .035, .08, .08, .08, .08, .08, .08] }, blockhit: { fps: 26 }, hurt: { d: [.02, .03, .035, .04, .045, .045, .045, .045, .04, .04, .04, .04] },
     summon: { fps: 16 }, command: { fps: 16 }, drink: { fps: 12 }, dodge: { fps: 20 } },
-  bi: { idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 }, turn: { fps: 24 }, turn2: { fps: 24 }, turn3: { fps: 24 }, turn4: { fps: 24 }, hurt: { fps: 18 }, rturn: { fps: 24 }, run2: { fps: 18, loop: 1 }, run3: { fps: 18, loop: 1 }, run4: { fps: 18, loop: 1 }, rest: { fps: 12, loop: 1 }, dodge1: { fps: 20 }, dodge2: { fps: 20 }, dodge3: { fps: 20 }, jbark: { fps: 16 }, tired: { fps: 10, loopFrom: 8 } },
+  bi: { idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 }, bite2: { fps: 20 }, bite3: { fps: 20 }, bite4: { fps: 20 }, turn: { fps: 24 }, turn2: { fps: 24 }, turn3: { fps: 24 }, turn4: { fps: 24 }, hurt: { fps: 18 }, rturn: { fps: 24 }, run2: { fps: 18, loop: 1 }, run3: { fps: 18, loop: 1 }, run4: { fps: 18, loop: 1 }, rest: { fps: 12, loop: 1 }, dodge1: { fps: 20 }, dodge2: { fps: 20 }, dodge3: { fps: 20 }, jbark: { fps: 16 }, tired: { fps: 10, loopFrom: 8 } },
   qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },   // quạ tự đếm khung (updCrows), không dùng adv
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
   soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
@@ -855,7 +855,12 @@ function updTrans(dt) {   // tới cuối sông, lên bờ: tối dần -> sang 
   if (trans.t >= TRANS_T * 2) trans = null;
 }
 // Bi (chó Chú triệu hồi): hiện ra trong khói -> gầm gừ -> chạy tới cắn -> lùi ra gầm gừ. Sheet Bi quay mặt sang trái.
-const BI = { hp: 4, speed: 300, reach: 105, dmg: 1, hit: [9, 12], cd: [0.7, 1.4], hitP: 0.2, chargeP: 0.65, fleeP: 0.5, restAfter: 10, restP: 0.1, restT: [2.5, 3.5], jumpH: 60, pullFps: 14, pullNear: 450, pullSpeed: 3, dodge: { dodge1: -260, dodge2: 0, dodge3: 120 } };   // hitP: tỉ lệ chém trúng; dodge: tốc độ dịch người khi né (âm = lùi)
+const BI = { atk: {   // kiểu tấn công: go = khung lao tới (vận tốc v), hit = khung trúng đòn (mỗi đòn trúng tối đa 1 lần)
+    bite: { go: [6, 11], v: 330, hit: [9, 12] },     // cắn thường
+    bite2: { go: [5, 12], v: 360, hit: [9, 12] },    // nhảy vồ cắn
+    bite3: { go: [4, 10], v: 380, hit: [8, 11] },    // húc đầu
+    bite4: { go: [3, 16], v: 200, hit: [4, 15] },    // cắn liên hoàn 3 phát
+  }, hp: 4, speed: 300, reach: 105, dmg: 1, hit: [9, 12], cd: [0.7, 1.4], hitP: 0.2, chargeP: 0.65, fleeP: 0.5, restAfter: 10, restP: 0.1, restT: [2.5, 3.5], jumpH: 60, pullFps: 14, pullNear: 450, pullSpeed: 3, dodge: { dodge1: -260, dodge2: 0, dodge3: 120 } };   // hitP: tỉ lệ chém trúng; dodge: tốc độ dịch người khi né (âm = lùi)
 const biTurns = () => ['turn', 'turn2', 'turn3', 'turn4'].filter((k) => S.bi.anims[k]);   // các kiểu quay đầu tại chỗ, chọn ngẫu nhiên
 function biCharge(e) { e.charging = Math.random() < BI.chargeP; e.over = 160 + Math.random() * 160; e.hitPass = false; if (e.charging) e.nCharge = (e.nCharge || 0) + 1; }
 // sau 10 lần lao đầu tiên (cắn hoặc lao qua người): đứng thở nghỉ; từ đó mỗi lần lao xong có 10% nghỉ
@@ -925,8 +930,8 @@ function updBi(e, dt) {
   else if (e.state === 'appear') { adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.3; } }
   else if (e.state === 'hurt') { setAnim(e, 'hurt'); adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = Math.min(e.cd, 0.3); } }
   else if (e.state === 'bite') {
-    adv(e, dt); e.vx = e.frame >= 6 && e.frame <= 11 ? e.face * 330 : 0;
-    if (!e.hitDone && e.frame >= BI.hit[0] && e.frame <= BI.hit[1] && dx * e.face > -20 && dist < BI.reach + 30 && P.state !== 'dead') { e.hitDone = true; damagePlayer(BI.dmg, e); }
+    const A = BI.atk[e.anim] || BI.atk.bite; adv(e, dt); e.vx = e.frame >= A.go[0] && e.frame <= A.go[1] ? e.face * A.v : 0;
+    if (!e.hitDone && e.frame >= A.hit[0] && e.frame <= A.hit[1] && dx * e.face > -20 && dist < BI.reach + 30 && P.state !== 'dead') { e.hitDone = true; damagePlayer(BI.dmg, e); }
     if (e.done && (e.nCharge = (e.nCharge || 0) + 1) && biNeedRest(e)) { e.rested = true; e.state = 'rest'; e.restT = BI.restT[0] + Math.random() * (BI.restT[1] - BI.restT[0]); e.vx = 0; setAnim(e, S.bi.anims.rest ? 'rest' : 'idle'); }   // lần lao (cắn / lao qua) thứ 10: đứng thở nghỉ
     else if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = BI.cd[0] + Math.random() * (BI.cd[1] - BI.cd[0]); if (Math.random() < BI.fleeP) { e.flee = true; e.fleeD = 300 + Math.random() * 180; } }   // cắn xong: nửa số lần chạy ra xa rồi quay ngoắt lao lại
   }
@@ -966,7 +971,7 @@ function updBi(e, dt) {
     if (e.flee) { e.state = 'run'; biRun(e); e.vx = e.face * BI.speed; }
     else if (P.state === 'dead' || e.cd > 0) { e.state = 'idle'; setAnim(e, 'idle'); e.vx = 0; }
     else if (dist > BI.reach) { if (e.state !== 'run') biCharge(e); e.state = 'run'; biRun(e); e.vx = e.face * BI.speed; }
-    else { e.state = 'bite'; e.hitDone = false; e.vx = 0; setAnim(e, 'bite'); }
+    else { const L = Object.keys(BI.atk).filter((k) => S.bi.anims[k]); e.state = 'bite'; e.hitDone = false; e.vx = 0; setAnim(e, L[Math.floor(Math.random() * L.length)] || 'bite'); }   // chọn ngẫu nhiên một kiểu tấn công
     adv(e, dt);
   }
   if (e.state !== 'run' && e.state !== 'bite' && e.state !== 'dodge' && e.state !== 'rturn' && e.state !== 'pullgo') e.vx *= Math.pow(0.02, dt);
