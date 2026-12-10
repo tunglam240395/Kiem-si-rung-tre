@@ -1208,11 +1208,33 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
   if (e.bi) { e.face = -dir; e.frame = 0; e.ft = 0; e.done = false; }   // Bi: mỗi nhát chém chạy lại anim trúng đòn, quay mặt về phía bị chém
   if (e.bi && S.bi.anims.knock && Math.random() < BI.knockP) { e.state = 'knock'; e.kd = dir; setAnim(e, 'knock'); e.frame = 0; e.ft = 0; e.done = false; }   // 10%: bị chém bắn văng ra xa, lăn lông lốc
 }
+// Nam đâm xuyên ninja đang nhảy chém trên không (sheet ghép 'npierce' 24 khung: 3-5 đâm, 5 xuyên người, 6-11 giữ, 12-15 rút kiếm ninja rơi, 16 chạm đất, 17-23 vẩy máu về thế thủ)
+const PIERCE_D = [.05, .05, .05, .04, .035, .05, ...Array(6).fill(.07), ...Array(4).fill(.05), ...Array(8).fill(.055)];
+const PIERCE_F0 = 3, PIERCE_HIT = 5, PIERCE_LAND = 16, PIERCE_DX = 287;   // bắt đầu từ khung 3 (ninja đã sát kiếm); xác ninja nằm cách chân Nam 287px
+function canPierce(e) { return S.npierce && e.sheet === 'ninja' && !e.elite && !e.boss && e.state === 'leap' && e.air && e.z > 30 && P.z <= 0 && !P.carryE && solidAt(P.x + (e.x > P.x ? 1 : -1) * PIERCE_DX); }
+function startPierce(e) {
+  P.state = 'pierce'; P.pT = 0; P.pF = PIERCE_F0; P.vx = 0; P.atk = null; P.face = e.x > P.x ? 1 : -1;
+  e.state = 'dead'; e.pierced = true; e.hp = 0; e.vx = 0; e.vz = 0; e.z = 0; e.air = false; e.flash = 0; e.face = P.face; e.x = P.x + P.face * PIERCE_DX;
+  setAnim(e, 'death'); e.frame = S.ninja.anims.death.count - 1; e.done = true; e.deadT = 0;
+  P.combo++; P.comboT = 1.8; const pts = 150 * (1 + Math.floor(P.combo / 5)); score += pts; text(P.x + P.face * 150, GROUND - 260, '+' + pts, '#ffe6a8', 24);
+  if (enemies.filter((o) => o.state !== 'dead').length === 0) { slow = 0.25; slowT = 0.6; }
+}
+function updPierce(p, dt) {
+  p.pT += dt; let f = PIERCE_F0, t = p.pT; while (f < PIERCE_D.length && t >= PIERCE_D[f]) { t -= PIERCE_D[f]; f++; }
+  if (f !== p.pF) {
+    if (f >= PIERCE_HIT && p.pF < PIERCE_HIT) { sfx('heavy'); sfx('hit'); sfx('death'); hitstop = 0.12; shake = Math.max(shake, 12); burst(p.x + p.face * 210, GROUND - 230, p.face, 16, true); }
+    if (f >= PIERCE_LAND && p.pF < PIERCE_LAND) { sfx('land'); shake = Math.max(shake, 6); grassKick(p.x + p.face * PIERCE_DX, 8, 150); }
+    p.pF = Math.min(f, PIERCE_D.length - 1);
+  }
+  p.vx = 0;
+  if (f >= PIERCE_D.length) { p.state = 'idle'; setAnim(p, 'idle'); }
+  phys(p, dt);
+}
 function doPlayerHits(A) {
   for (const e of enemies) {
     if (e.state === 'dead' || P.hitSet.has(e)) continue;
     const dx = (e.x - P.x) * P.face;
-    if (dx >= A.range[0] - 35 && dx <= A.range[1] + 25 * e.scale && (A.air ? hz(P) - hz(e) < 330 && hz(P) - hz(e) > -60 : Math.abs(hz(e) - hz(P)) < 160)) { P.hitSet.add(e); hitEnemy(e, A.dmg, P.face, A.kb, A.heavy); }
+    if (dx >= A.range[0] - 35 && dx <= A.range[1] + 25 * e.scale && (A.air ? hz(P) - hz(e) < 330 && hz(P) - hz(e) > -60 : Math.abs(hz(e) - hz(P)) < 160)) { P.hitSet.add(e); if (canPierce(e)) { startPierce(e); return; } hitEnemy(e, A.dmg, P.face, A.kb, A.heavy); }
   }
   hitCrows(A);
   for (const s of shots) {
@@ -1224,7 +1246,7 @@ function doPlayerHits(A) {
   }
 }
 function damagePlayer(dmg, src, proj) {
-  if (P.inv > 0 || P.state === 'dead' || cine || latch) return false;
+  if (P.inv > 0 || P.state === 'dead' || P.state === 'pierce' || cine || latch) return false;
   if (P.carryE && !P.carryE.carried) releaseCarry();     // đang đi tới xác: huỷ
   if (P.qc) dropHeld(true);                              // đang cầm quạ: buông rơi
   if (P.state === 'rstop') { setCarrySheet(false); P.state = 'idle'; setAnim(P, 'idle'); }
@@ -1501,6 +1523,7 @@ function updPlayer(dt) {
   p.comboT -= dt; if (p.comboT <= 0) p.combo = 0;
   if (p.state === 'dead') { adv(p, dt); p.vx *= Math.pow(0.05, dt); phys(p, dt); p.deadT += dt; return; }
   if (p.state === 'roll') { updRoll(p, dt); return; }
+  if (p.state === 'pierce') { updPierce(p, dt); return; }
   if (onG && (['idle', 'run', 'land', 'turn', 'block'].includes(p.state) || (p.state === 'hurt' && p.hurtT < 0.2)) && tryRoll(p, (keys.right ? 1 : 0) - (keys.left ? 1 : 0))) { updRoll(p, dt); return; }
   if (p.state === 'hurt') { adv(p, dt); p.hurtT -= dt; p.vx *= Math.pow(0.02, dt); if (p.hurtT <= 0) { p.state = 'idle'; } phys(p, dt); return; }
   if (p.carryE) { updCarry(p, dt, onG); return; }
@@ -1850,7 +1873,7 @@ function buildGsh(nm) {
 }
 function shadowE(e) {
   if (!solidAt(e.x) || e.wet) return;
-  if (e.latched) return;
+  if (e.latched || (e.pierced && P.state === 'pierce')) return;
   if (e.bi && ((e.state === 'dead' && !(scene === 'hall' && e.anim === 'tired')) || (e.anim === 'appear' && e.frame < 9))) return;   // Bi trong khói: chưa/không còn chân chạm đất (nằm mệt vẫn có bóng)   // Bi trong khói: chưa/không còn chân chạm đất
   const bo = bobAt(e.x) + (dropAt(e.x) || 0); if (bo) { ctx.save(); ctx.translate(0, bo); shadowE0(e); ctx.restore(); } else shadowE0(e);
   if (e.state === 'dead' && e.deadT > 0.6) contactShadow(e);
@@ -1924,6 +1947,8 @@ function drawEntity(e) {
   if (e === P && P.inv > 0 && P.state !== 'dead' && Math.floor(P.inv * 14) % 2) alpha = 0.55;
   if (e.chu) { drawSprite('chu', e.anim, e.frame, x, y, e.face, s, e.flash, alpha, null); return; }
   if (e.latched) return;
+  if (e === P && P.state === 'pierce' && S.npierce) { drawSprite('npierce', 'pierce', P.pF, x, y, e.face, s, e.flash, alpha, null); return; }   // đâm xuyên ninja (ninja vẽ chung trong sheet)
+  if (e.pierced && P.state === 'pierce') return;   // ninja bị xiên: đang nằm trong sheet của Nam
   if (e === P && P.state === 'rturn' && S.prturn) { drawSprite('prturn', 'rturn', P.rtF || 0, x, y, e.face, s, e.flash, alpha, null); return; }   // chạy quay đầu
   if (e === P && P.state === 'roll' && S.proll) { drawSprite('proll', 'roll', P.rollF || 0, x, y, e.face, s, e.flash, 1, null); return; }   // lăn thoát khỏi góc
   if (e === P && latch) { drawSprite(latch.sh, latch.an, latch.f, x, y, e.face, s, e.flash, alpha, null); return; }   // Bi ngoạm áo: Nam + Bi chung một sheet
