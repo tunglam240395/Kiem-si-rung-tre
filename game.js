@@ -855,7 +855,7 @@ function updTrans(dt) {   // tới cuối sông, lên bờ: tối dần -> sang 
   if (trans.t >= TRANS_T * 2) trans = null;
 }
 // Bi (chó Chú triệu hồi): hiện ra trong khói -> gầm gừ -> chạy tới cắn -> lùi ra gầm gừ. Sheet Bi quay mặt sang trái.
-const BI = { hp: 4, speed: 300, reach: 105, dmg: 1, hit: [9, 12], cd: [0.7, 1.4], hitP: 0.2, chargeP: 0.65, fleeP: 0.5, restAfter: 10, restP: 0.1, restT: [2.5, 3.5], dodge: { dodge1: -260, dodge2: 0, dodge3: 120 } };   // hitP: tỉ lệ chém trúng; dodge: tốc độ dịch người khi né (âm = lùi)
+const BI = { hp: 4, speed: 300, reach: 105, dmg: 1, hit: [9, 12], cd: [0.7, 1.4], hitP: 0.2, chargeP: 0.65, fleeP: 0.5, restAfter: 10, restP: 0.1, restT: [2.5, 3.5], jumpH: 60, dodge: { dodge1: -260, dodge2: 0, dodge3: 120 } };   // hitP: tỉ lệ chém trúng; dodge: tốc độ dịch người khi né (âm = lùi)
 const biTurns = () => ['turn', 'turn2', 'turn3', 'turn4'].filter((k) => S.bi.anims[k]);   // các kiểu quay đầu tại chỗ, chọn ngẫu nhiên
 function biCharge(e) { e.charging = Math.random() < BI.chargeP; e.over = 160 + Math.random() * 160; e.hitPass = false; if (e.charging) e.nCharge = (e.nCharge || 0) + 1; }
 // sau 10 lần lao đầu tiên (cắn hoặc lao qua người): đứng thở nghỉ; từ đó mỗi lần lao xong có 10% nghỉ
@@ -872,6 +872,7 @@ function spawnBi(x, face) {
 }
 function updBi(e, dt) {
   e.flash = Math.max(0, e.flash - dt * 5); e.cd -= dt;
+  if (e.state !== 'jbark') e.z = 0;   // độ cao chỉ dùng khi nhảy sủa (khung 6-14 rời đất)
   const dx = P.x - e.x, dist = Math.abs(dx);
   if (e.state === 'dead' && S.bi.anims.tired) {   // hết máu: nằm mệt (khung 0-7 gục xuống, 8-19 nằm thở dốc lặp)
     e.deadT += dt; e.vx *= Math.pow(0.05, dt); e.x = clamp(e.x + e.vx * dt, HX + 60, HX + W - 60);
@@ -896,7 +897,7 @@ function updBi(e, dt) {
     if (e.done && (e.nCharge = (e.nCharge || 0) + 1) && biNeedRest(e)) { e.rested = true; e.state = 'rest'; e.restT = BI.restT[0] + Math.random() * (BI.restT[1] - BI.restT[0]); e.vx = 0; setAnim(e, S.bi.anims.rest ? 'rest' : 'idle'); }   // lần lao (cắn / lao qua) thứ 10: đứng thở nghỉ
     else if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = BI.cd[0] + Math.random() * (BI.cd[1] - BI.cd[0]); if (Math.random() < BI.fleeP) { e.flee = true; e.fleeD = 300 + Math.random() * 180; } }   // cắn xong: nửa số lần chạy ra xa rồi quay ngoắt lao lại
   }
-  else if (e.state === 'jbark') { e.vx = 0; adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = Math.min(e.cd, 0.1); } }   // nhảy tại chỗ sủa lên Nam đang lơ lửng trên đầu
+  else if (e.state === 'jbark') { e.vx = 0; adv(e, dt); const q = (e.frame + e.ft * ANIM.bi.jbark.fps - 4.5) / 9.5; e.z = q > 0 && q < 1 ? BI.jumpH * Math.sin(Math.PI * q) : 0; if (e.done) { e.z = 0; e.state = 'idle'; setAnim(e, 'idle'); e.cd = Math.min(e.cd, 0.1); } }   // nhảy tại chỗ sủa lên Nam đang lơ lửng trên đầu
   else if (e.state === 'rest') { e.vx = 0; e.restT -= dt; adv(e, dt); if (e.restT <= 0) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.2; } }   // đứng thở mệt, nghỉ một lúc
   else if (e.state === 'rturn') { adv(e, dt); e.vx = e.face * BI.speed * Math.max(0, 1 - e.frame / 5) - e.face * BI.speed * Math.max(0, (e.frame - 6) / 5); if (e.done) { e.face = -e.face; if (e.wantRest) { e.wantRest = false; e.rested = true; e.state = 'rest'; e.restT = BI.restT[0] + Math.random() * (BI.restT[1] - BI.restT[0]); e.vx = 0; setAnim(e, S.bi.anims.rest ? 'rest' : 'idle'); } else { e.state = 'run'; biRun(e); e.vx = e.face * BI.speed; if (!e.flee) biCharge(e); } } }   // đang chạy đổi hướng: phanh, xoay, chạy ngược lại (cùng quy ước lật như 'turn')
   else if (e.state === 'turn' || e.state === 'turnX') { e.vx = 0; adv(e, dt); if (e.done) { e.face = -e.face; e.state = 'idle'; setAnim(e, 'idle'); } }   // quay đầu (sheet xoay trái->phải; quay ngược thì lật cả chuỗi, giữ face cũ tới khi xong)
@@ -911,7 +912,7 @@ function updBi(e, dt) {
       if ((e.x - P.x) * e.face > e.over || (wall && e.vx * (e.x - HX - W / 2) > 0)) { e.charging = false; if (biNeedRest(e)) e.wantRest = true; }
       else { e.vx = e.face * BI.speed * 1.15; adv(e, dt); e.x = clamp(e.x + e.vx * dt, HX + 60, HX + W - 60); return; }
     }
-    if (S.bi.anims.jbark && !e.flee && P.gO > 0 && P.z > 50 && dist < 70 && P.state !== 'dead') { e.state = 'jbark'; e.vx = 0; setAnim(e, 'jbark'); adv(e, dt); return; }   // Nam giữ nút nhảy lơ lửng ngay trên đầu: Bi nhảy lên sủa
+    if (S.bi.anims.jbark && !e.flee && (P.gO > 0 || keys.jump) && P.z > 50 && dist < 70 && P.state !== 'dead') { e.state = 'jbark'; e.vx = 0; setAnim(e, 'jbark'); adv(e, dt); return; }   // Nam giữ nút nhảy lơ lửng ngay trên đầu: Bi nhảy lên sủa
     const want = (dx < 0 ? -1 : 1) * (e.flee ? -1 : 1);
     if (want !== e.face && (dist > 30 || e.flee) && e.state === 'run' && S.bi.anims.rturn && (dist > BI.reach || e.flee)) { e.state = 'rturn'; setAnim(e, 'rturn'); adv(e, dt); e.x = clamp(e.x + e.vx * dt, HX + 60, HX + W - 60); return; }
     if (want !== e.face && (dist > 30 || e.flee)) { const T = biTurns(); if (T.length) { e.state = 'turn'; setAnim(e, T[Math.floor(Math.random() * T.length)]); e.vx = 0; adv(e, dt); e.x = clamp(e.x, HX + 60, HX + W - 60); return; } e.face = want; }
