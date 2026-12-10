@@ -71,6 +71,9 @@ const ANIM = {
     attack: { windN: 8, d: [...Array(8).fill(.05), .035, .035, .04, ...Array(9).fill(.045)] },
     throw: { d: [...Array(8).fill(.055), .035, .035, ...Array(6).fill(.05)] }, hurt: { fps: 32 }, leap: { fps: 0 },
     death: { d: [...Array(19).fill(.05), .12, .12, .12, .3] },
+    die1: { d: [...Array(20).fill(.05), .1, .1, .1, .3] }, die2: { d: [...Array(20).fill(.05), .1, .1, .1, .3] },
+    die3: { d: [...Array(20).fill(.065), .1, .1, .1, .3] }, die4: { d: [...Array(20).fill(.065), .1, .1, .1, .3] }, die5: { d: [...Array(20).fill(.07), .1, .1, .1, .3] },
+    die6: { d: [...Array(20).fill(.055), .1, .1, .1, .3] }, die7: { d: [...Array(20).fill(.06), .1, .1, .1, .3] },
     back: { fps: 14, loop: 1 }, back2: { fps: 16, loop: 1 }, back3: { fps: 14, loop: 1 }, deathstar: { d: [...Array(10).fill(.055), ...Array(17).fill(.09), 1] } },
 };
 // độ dời gốc (px) trong sprite ở frame đầu / cuối — để nối animation không bị giật
@@ -1165,6 +1168,9 @@ function starKill(e, dir) {
   score += pts; text(e.x, hy - 60, 'Gậy ông đập lưng ông! +' + pts, '#ffe6a8', 24);
   if (enemies.filter((o) => o.state !== 'dead').length === 0) { slow = 0.25; slowT = 0.6; }
 }
+// ninja chết: chọn ngẫu nhiên 1 trong các kiểu chết (death + die1..die7), không lặp kiểu vừa dùng; die1/die2 bị văng mạnh ra xa (vx lớn, ma sát xác giữ nguyên)
+const DIE_FAR = { die1: 3.4, die2: 3.0 }; let lastDie = '';
+function deathAnim(e) { const A = S[e.sheet].anims, pool = ['death', 'die1', 'die2', 'die3', 'die4', 'die5', 'die6', 'die7'].filter((a) => A[a] && a !== lastDie); lastDie = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'death'; return lastDie; }
 function hitEnemy(e, dmg, dir, kb, heavy) {
   if (e.latched) return false;
   if (e.bi && (e.state === 'grow' || (e.state === 'giant' && !S.bigbi.anims.hurt))) return false;   // đang hoá khổng lồ: không đánh được
@@ -1194,7 +1200,7 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
     if (e.bi) { e.state = 'dead'; e.vx = dir * kb * 0.4; e.deadT = 0; sfx('hit'); score += 300; text(hx, hy - 40, '+300', '#ffe6a8', 22);
       const c = e.sheet === 'bi' && enemies.find((o) => o.chu && o.state !== 'dead'); if (c && S.chu.anims.angry) { c.state = 'angry'; c.vx = 0; c.face = e.x < c.x ? -1 : 1; setAnim(c, 'angry'); }   // Bi hết máu nằm mệt: Chú tức giận
       return; }
-    e.state = 'dead'; setAnim(e, 'death'); e.vx = dir * kb * 0.6; e.deadT = 0; sfx('death'); grassKick(e.x, 9, 150);
+    const da = deathAnim(e); e.state = 'dead'; e.face = -dir; setAnim(e, da); e.vx = dir * kb * (DIE_FAR[da] || 0.6); e.deadT = 0; sfx('death'); grassKick(e.x, 9, 150);
     const pts = (e.boss ? 2000 : e.elite ? 300 : 100) * (1 + Math.floor(P.combo / 5));
     score += pts; text(hx, hy - 70, '+' + pts, '#ffe6a8', 24);
     if (e.boss || enemies.filter((o) => o.state !== 'dead').length === 0) { slow = 0.25; slowT = 0.6; }
