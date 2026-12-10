@@ -1847,11 +1847,18 @@ function shadowE0(e) {
   const m = S[e.sheet], a = m.anims[e.anim], idx = a.frames[Math.min(e.frame, a.count - 1)], ext = FOOT[e.sheet] && FOOT[e.sheet][idx];
   const s = e.scale || 1;
   if (!ext) return shadow(e.x - camX, e.z, s);
-  let [l, r] = ext; if (e.face < 0) [l, r] = [-r, -l];
+  let [l, r] = ext; if ((e.bi ? -e.face : e.face) < 0) [l, r] = [-r, -l];   // sheet Bi vẽ quay trái
   const k = clamp(1 - e.z / 300, 0.3, 1), cx = e.x - camX + ((l + r) / 2) * s, hw = ((r - l) / 2) * s * k;
+  if (scene === 'hall' && !(e.state === 'dead' && e.deadT > 0.6)) { hallShadow(cx, hw / k, k, s); return; }   // đại sảnh: bóng mềm, đậm, rộng bằng thế đứng (theo ảnh mẫu)
   const lying = e.state === 'dead' && e.deadT > 0.6, cs = lying && contactOf(e.sheet, idx), gy = cs ? GROUND + Math.min(2, (cs.yb - m.anchor[1]) * s + 3) : GROUND + 2;   // xác nằm: bóng nền dời lên đúng chỗ thân chạm đất
   ctx.fillStyle = `rgba(18,12,6,${(lying ? 0.32 : 0.26) * k})`; ctx.beginPath(); ctx.ellipse(cx, gy, hw + 20 * s, (lying ? 12 : 10) * s * k, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = `rgba(10,6,2,${(lying ? 0.45 : 0.3) * k})`; ctx.beginPath(); ctx.ellipse(cx, gy - 1, hw + 4 * s, (lying ? 5.5 : 4.5) * s * k, 0, 0, Math.PI * 2); ctx.fill();
+}
+function hallShadow(cx, hw, k, s) {   // bóng trên sàn gỗ đại sảnh: elip dẹt, lõi tối, mép mờ dần; rộng hơn chân một chút
+  const rx = (hw + 24 * s) * k, ry = (3 + rx * 0.035) * Math.max(0.5, k), y = GROUND - 1;
+  ctx.save(); ctx.translate(cx, y); ctx.scale(1, ry / rx);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(6,3,1,${0.88 * k})`); g.addColorStop(0.6, `rgba(6,3,1,${0.75 * k})`); g.addColorStop(0.85, `rgba(6,3,1,${0.3 * k})`); g.addColorStop(1, 'rgba(6,3,1,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 }
 function shadow(x, z, s) { const k = clamp(1 - z / 300, 0.3, 1); ctx.fillStyle = `rgba(20,14,8,${0.35 * k})`; ctx.beginPath(); ctx.ellipse(x, GROUND + 2, 58 * s * k, 11 * s * k, 0, 0, Math.PI * 2); ctx.fill(); }
 let nearC = null;
@@ -2154,7 +2161,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
   if (S.leaves) IMG.leaves = await loadImg('assets/' + S.leaves.img);
   if (S.longqua) IMG.longqua = await loadImg('assets/' + S.longqua.img);
   if (S.bg4.water) BG.water = await Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f)));
-  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua', 'bi', 'bigbi']) if (S[nm]) buildFoot(nm); initGrass(); initKhom(); initPetals(); newGame(); camX = 0;
+  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua', 'bi', 'bigbi', 'chu']) if (S[nm]) buildFoot(nm); initGrass(); initKhom(); initPetals(); newGame(); camX = 0;
   requestAnimationFrame(frame);
 })().catch((err) => { ctx.fillStyle = '#300'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillText('Lỗi tải tài nguyên: ' + err, W / 2, H / 2); });
 }
