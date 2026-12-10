@@ -54,7 +54,7 @@ const ANIM = {
     slash2: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
     block: { d: [.02, .025, .025, .03, .03, .035, .08, .08, .08, .08, .08, .08] }, blockhit: { fps: 26 }, hurt: { d: [.02, .03, .035, .04, .045, .045, .045, .045, .04, .04, .04, .04] },
     summon: { fps: 16 }, command: { fps: 16 }, drink: { fps: 12 }, angry: { fps: 12 }, dodge: { fps: 20 } },
-  bi: { idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 }, bite2: { fps: 20 }, bite3: { fps: 20 }, bite4: { fps: 20 }, turn: { fps: 24 }, turn2: { fps: 24 }, turn3: { fps: 24 }, turn4: { fps: 24 }, hurt: { fps: 18 }, rturn: { fps: 24 }, run2: { fps: 18, loop: 1 }, run3: { fps: 18, loop: 1 }, run4: { fps: 18, loop: 1 }, rest: { fps: 12, loop: 1 }, dodge1: { fps: 20 }, dodge2: { fps: 20 }, dodge3: { fps: 20 }, jbark: { fps: 16 }, knock: { fps: 16 }, tired: { fps: 10, loopFrom: 8 } },
+  bi: { grow: { fps: 14 }, giant: { fps: 8, loop: 1 }, idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 }, bite2: { fps: 20 }, bite3: { fps: 20 }, bite4: { fps: 20 }, turn: { fps: 24 }, turn2: { fps: 24 }, turn3: { fps: 24 }, turn4: { fps: 24 }, hurt: { fps: 18 }, rturn: { fps: 24 }, run2: { fps: 18, loop: 1 }, run3: { fps: 18, loop: 1 }, run4: { fps: 18, loop: 1 }, rest: { fps: 12, loop: 1 }, dodge1: { fps: 20 }, dodge2: { fps: 20 }, dodge3: { fps: 20 }, jbark: { fps: 16 }, knock: { fps: 16 }, tired: { fps: 10, loopFrom: 8 } },
   qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },   // quạ tự đếm khung (updCrows), không dùng adv
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
   soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
@@ -911,6 +911,9 @@ function updBi(e, dt) {
   if (e.latched) return;   // đang ngoạm áo Nam: vẽ trong sheet chung của Nam
   if (e.state !== 'jbark' && e.state !== 'knock') e.z = 0;   // độ cao chỉ dùng khi nhảy sủa (khung 6-14 rời đất)
   const dx = P.x - e.x, dist = Math.abs(dx);
+  if (e.state === 'grow') { e.vx = 0; adv(e, dt); if (e.done) { e.state = 'giant'; e.gf = 0; } return; }   // Bi gồng lên hoá khổng lồ (sheet bigbi)
+  if (e.state === 'giant') { e.vx = 0; e.gf = (e.gf || 0) + dt * 8; const k = Math.floor(e.gf) % 10; e.frame = 24 + (k < 6 ? k : 10 - k); return; }   // tạm: chưa có sheet Bi khổng lồ chiến đấu -> đứng thở ở các khung cuối
+  if (e.state === 'dead' && e.sheet === 'bigbi') { e.fade = e.fade || 0.001; return; }   // Chú gục khi Bi đã khổng lồ: mờ dần
   if (e.state === 'dead' && S.bi.anims.tired) {   // hết máu: nằm mệt (khung 0-7 gục xuống, 8-19 nằm thở dốc lặp)
     e.deadT += dt; e.vx *= Math.pow(0.05, dt); e.x = clamp(e.x + e.vx * dt, HX + 60, HX + W - 60);
     if (e.anim !== 'tired') setAnim(e, 'tired'); adv(e, dt); return;
@@ -991,7 +994,7 @@ function updChu(e, dt) {
   if (e.state === 'dead') { e.deadT += dt; e.vx *= Math.pow(0.05, dt); e.x += e.vx * dt; return; }
   e.cd = (e.cd ?? 1.2) - dt;
   const dx = P.x - e.x, dist = Math.abs(dx);
-  const biUp = enemies.some((o) => o.bi && o.state !== 'dead');
+  const biUp = enemies.some((o) => o.bi && o.state !== 'dead' && o.state !== 'giant');
   if (S.bi && !e.summoned && e.hp <= e.maxhp * CHU.sumAt && (e.state === 'idle' || e.state === 'walk' || e.state === 'block')) {   // còn nửa máu: ra góc phải gọi Bi (Nam lùi về góc trái đứng nhìn)
     e.summoned = true; e.state = 'goR'; e.vx = 0; cine = { nam: 'walk', nx: HX + 150 };
   }
@@ -1007,7 +1010,9 @@ function updChu(e, dt) {
     if (e.done) { e.state = 'watch'; setAnim(e, 'idle'); }
   }
   else if (e.state === 'dodge') { adv(e, dt); e.vx = e.frame < 8 ? -e.face * 220 : 0; if (e.done) { e.state = 'watch'; setAnim(e, 'idle'); } }
-  else if (e.state === 'angry') { e.vx = 0; adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.3; } }   // Bi gục: Chú tức giận, bực bội (sau đó Bi hoá khổng lồ, chờ sheet)
+  else if (e.state === 'angry') { e.vx = 0; adv(e, dt); if (e.done) { const b = S.bigbi && enemies.find((o) => o.bi && o.state === 'dead' && o.sheet === 'bi' && !o.fade);
+    if (b) { b.state = 'grow'; b.sheet = 'bigbi'; b.vx = 0; setAnim(b, 'grow'); e.state = 'gwatch'; setAnim(e, 'idle'); } else { e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.3; } } }
+  else if (e.state === 'gwatch') { e.vx = 0; adv(e, dt); const b = enemies.find((o) => o.bi && o.state === 'grow'); if (!b) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.3; } else e.face = b.x < e.x ? -1 : 1; }   // đứng nhìn Bi hoá khổng lồ   // Bi gục: Chú tức giận, bực bội (sau đó Bi hoá khổng lồ, chờ sheet)
   else if (e.state === 'drink') { adv(e, dt); if (e.done) { e.drunk = true; e.T.name = 'Chú say'; e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.3; } }
   else if (e.state === 'hurt') { setAnim(e, 'hurt'); adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = Math.min(e.cd, 0.35); } }
   else if (e.state === 'block' || e.state === 'bhit') {      // đỡ: giơ kiếm chắn, giữ thế (lặp khung 7–12); bị chém vào kiếm -> 'bhit' rồi về thế đỡ
@@ -1130,16 +1135,17 @@ function starKill(e, dir) {
 }
 function hitEnemy(e, dmg, dir, kb, heavy) {
   if (e.latched) return false;
+  if (e.bi && (e.state === 'grow' || e.state === 'giant')) return false;   // đang/đã hoá khổng lồ: chưa đánh được (chờ sheet chiến đấu)
   if (e.bi && biDodges().length) {   // Bi né rất giỏi: chỉ 20% số nhát trúng
     if (e.state === 'dodge' || e.state === 'knock') return;
     const own = P.state === 'attack' && e.roll === P.swing;
     if (own ? !e.rollHit : Math.random() >= BI.hitP) { e.face = dir < 0 ? 1 : -1; biDodge(e); if (P.state === 'attack') { e.roll = P.swing; e.rollHit = false; } return; }
   }
-  if (e.chu && e.state !== 'dead' && e.state !== 'summon' && e.state !== 'goR' && enemies.some((o) => o.bi && o.state !== 'dead')) {   // Bi còn trên trận: Chú tránh được mọi đòn
+  if (e.chu && e.state !== 'dead' && e.state !== 'summon' && e.state !== 'goR' && enemies.some((o) => o.bi && o.state !== 'dead' && o.state !== 'giant')) {   // Bi còn trên trận: Chú tránh được mọi đòn
     if (S.chu.anims.dodge) { if (e.state !== 'dodge') { e.state = 'dodge'; setAnim(e, 'dodge'); e.frame = 0; e.done = false; e.face = dir < 0 ? 1 : -1; } return; }
     e.face = dir < 0 ? 1 : -1; e.state = 'block'; e.blockT = 0.4;   // chưa có sheet né: giơ kiếm đỡ (kể cả nhát mạnh)
   }
-  if (e.chu && (e.state === 'block' || e.state === 'bhit') && (!heavy || enemies.some((o) => o.bi && o.state !== 'dead')) && (P.x - e.x) * e.face > 0) {   // Chú đỡ được (nhát 3 combo phá thế đỡ)
+  if (e.chu && (e.state === 'block' || e.state === 'bhit') && (!heavy || enemies.some((o) => o.bi && o.state !== 'dead' && o.state !== 'giant')) && (P.x - e.x) * e.face > 0) {   // Chú đỡ được (nhát 3 combo phá thế đỡ)
     const bx = e.x + e.face * 70, by = GROUND - 150;
     sfx('clang'); burst(bx, by, e.face, 10, false); hitstop = 0.05; shake = Math.max(shake, 5);
     e.state = 'bhit'; setAnim(e, 'blockhit'); e.frame = 0; e.done = false; e.blockT = Math.max(e.blockT, 0.35); e.vx = -e.face * 120;
@@ -1162,7 +1168,7 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
     if (e.boss || enemies.filter((o) => o.state !== 'dead').length === 0) { slow = 0.25; slowT = 0.6; }
     return;
   }
-  const armor = (e.boss && !heavy && Math.random() < 0.5) || (e.chu && (e.state === 'atk' || e.state === 'drink' || e.state === 'summon' || e.state === 'goR' || e.state === 'angry'));
+  const armor = (e.boss && !heavy && Math.random() < 0.5) || (e.chu && (e.state === 'atk' || e.state === 'drink' || e.state === 'summon' || e.state === 'goR' || e.state === 'angry' || e.state === 'gwatch'));
   if (armor) { e.vx = dir * kb * 0.25; return; }
   e.state = 'hurt'; e.hurtT = heavy ? 0.5 : 0.32; setAnim(e, 'hurt'); e.vx = dir * kb; e.thrown = !e.bi;
   if (e.bi) { e.face = -dir; e.frame = 0; e.ft = 0; e.done = false; }   // Bi: mỗi nhát chém chạy lại anim trúng đòn, quay mặt về phía bị chém
@@ -1827,7 +1833,7 @@ function drawEntity(e) {
   if (e.chu) { drawSprite('chu', e.anim, e.frame, x, y, e.face, s, e.flash, alpha, null); return; }
   if (e.latched) return;
   if (e === P && latch) { drawSprite(latch.sh, latch.an, latch.f, x, y, e.face, s, e.flash, alpha, null); return; }   // Bi ngoạm áo: Nam + Bi chung một sheet
-  if (e.bi) { drawSprite('bi', e.anim, e.frame, x, y, -e.face, s, e.flash, alpha, null); return; }   // sheet Bi quay trái
+  if (e.bi) { drawSprite(e.sheet, e.anim, e.frame, x, y, -e.face, s, e.flash, alpha, null); return; }   // sheet Bi quay trái
   if (e === P && P.gw > 0 && !P.wet) {   // lách cỏ: hoà từ dáng thường sang dáng khom người đi rẽ cỏ
     drawSprite('gwalk', 'gwalk', Math.floor(P.gwF || 0), x, y, e.face, s, e.flash, alpha * P.gw, null);
     if (P.gw >= 1) return; alpha *= 1 - P.gw;
@@ -2103,7 +2109,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
   if (S.leaves) IMG.leaves = await loadImg('assets/' + S.leaves.img);
   if (S.longqua) IMG.longqua = await loadImg('assets/' + S.longqua.img);
   if (S.bg4.water) BG.water = await Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f)));
-  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua', 'bi']) if (S[nm]) buildFoot(nm); initGrass(); initKhom(); initPetals(); newGame(); camX = 0;
+  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua', 'bi', 'bigbi']) if (S[nm]) buildFoot(nm); initGrass(); initKhom(); initPetals(); newGame(); camX = 0;
   requestAnimationFrame(frame);
 })().catch((err) => { ctx.fillStyle = '#300'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillText('Lỗi tải tài nguyên: ' + err, W / 2, H / 2); });
 }
