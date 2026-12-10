@@ -1103,7 +1103,7 @@ try { best = +localStorage.getItem('ksrt-best') || 0; } catch (e) { best = 0; }
 
 function newGame() {
   cine = null; latch = null; bixDone = {}; pullDone = false;
-  P = { tab: 'hero', sheet: 'hero', scale: 1, x: 260, z: 0, vx: 0, vz: 0, face: 1, anim: 'idle', frame: 0, ft: 0, hp: 12, maxhp: 12, inv: 0, flash: 0,
+  P = { tab: 'hero', sheet: 'hero', scale: 1, x: 260, z: 0, vx: 0, vz: 0, face: 1, anim: 'idle', frame: 0, ft: 0, hp: 30, maxhp: 30, inv: 0, flash: 0,
     state: 'idle', buf: false, hitSet: new Set(), blockT: 0, combo: 0, comboT: 0, hurtT: 0, swung: false };
   enemies = []; shots = []; parts = []; arcs = []; camX = 0; shake = 0; hitstop = 0; slow = 1; slowT = 0; score = 0; waveIdx = 0; wave = null; lock = null;
   initSocs(); initLeaves(); initCrows(); FEATHERS = [];
@@ -1466,12 +1466,12 @@ function startAttack(name, step) {
   } else P.atk = PATK[name];
   P.state = 'attack'; setAnim(P, P.atk.gl ? 'jump' : name); P.hitSet = new Set(); P.buf = false; P.swung = false;
 }
-const ROLL = { fps: 20, near: 360, wall: 300, past: 240 };   // bị dồn vào góc (Bi khổng lồ / Chú chắn trước, tường sau lưng): bấm chạy về phía nó -> lăn qua
+const ROLL = { fps: 20, near: 360, wall: 300, past: 240 };   // bị dồn vào góc (Bi khổng lồ chắn trước, tường sau lưng): bấm chạy về phía nó -> lăn qua
 function tryRoll(p, mv) {
   if (!S.proll || !mv || latch || cine || p.wet || p.z > 0 || p.carryE || p.qc) return false;
   const lo = lock ? lock.min + 40 : 60, hi = lock ? lock.max - 40 : WORLD_END - 60;
   if ((mv > 0 ? p.x - lo : hi - p.x) > ROLL.wall) return false;
-  let g = null; for (const o of enemies) if ((o.sheet === 'bigbi' || o.chu) && o.state !== 'dead' && (o.x - p.x) * mv > -40 && (o.x - p.x) * mv < ROLL.near && (!g || Math.abs(o.x - p.x) < Math.abs(g.x - p.x))) g = o;
+  let g = null; for (const o of enemies) if (o.sheet === 'bigbi' && o.state === 'giant' && (o.x - p.x) * mv > -40 && (o.x - p.x) * mv < ROLL.near && (!g || Math.abs(o.x - p.x) < Math.abs(g.x - p.x))) g = o;
   if (!g) return false;
   p.state = 'roll'; p.face = mv; p.rT = 0; p.rD = S.proll.anims.roll.count / ROLL.fps; p.rX0 = p.x; p.rX1 = clamp(g.x + mv * ROLL.past, lo, hi); p.rollF = 0;
   p.vx = 0; p.inv = Math.max(p.inv, p.rD + 0.2); p.hurtT = 0; return true;
