@@ -4249,5 +4249,25 @@ window.SPRITES = {
     "count": 16
    }
   }
+ },
+ "fxgwind": {
+  "cell": 338,
+  "cellH": 173,
+  "cols": 6,
+  "anchor": [
+   168.66666666666666,
+   169.0
+  ],
+  "count": 18
+ },
+ "fxgdust": {
+  "cell": 338,
+  "cellH": 290,
+  "cols": 6,
+  "anchor": [
+   20.0,
+   286.0
+  ],
+  "count": 12
  }
 };

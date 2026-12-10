@@ -908,18 +908,18 @@ function spawnBi(x, face) {
     hp: BI.hp, maxhp: BI.hp, flash: 0, state: 'appear', scale: 1, deadT: 0, bi: true, cd: 0.4 });
   sfx('land');
 }
-const GROW_FX = { 6: [1.3, 4], 12: [1.8, 6], 18: [2.3, 8], 24: [2.9, 12] };   // hoá khổng lồ: khung -> [cỡ khói bụi fxland bung quanh chân, rung màn hình]
+const GROW_FX = { 5: [1.1, 4], 13: [1.6, 7], 21: [2.2, 12] };   // hoá khổng lồ: khung -> [cỡ khói gió fxgwind bung quanh chân, rung màn hình]
 const GTURN_FX = [5, 9, 14, 17];   // quay đầu: khung có bước chân -> bụi ở chân
 function updBi(e, dt) {
   e.flash = Math.max(0, e.flash - dt * 5); e.cd -= dt;
   if (e.latched) return;   // đang ngoạm áo Nam: vẽ trong sheet chung của Nam
   if (e.state !== 'jbark' && e.state !== 'knock') e.z = 0;   // độ cao chỉ dùng khi nhảy sủa (khung 6-14 rời đất)
   const dx = P.x - e.x, dist = Math.abs(dx);
-  if (e.state === 'grow') { e.vx = 0; const f0 = e.frame; adv(e, dt); if (e.frame !== f0 && GROW_FX[e.frame]) { const [sc, sh] = GROW_FX[e.frame]; fx('fxland', e.x, sc, 13); shake = Math.max(shake, sh); } if (e.done) { e.state = 'giant'; e.gf = 0; e.hp = e.maxhp = BI.giantHp; if (S.bigbi.anims.roar) { setAnim(e, 'roar'); shake = Math.max(shake, 10); } } return; }   // Bi gồng lên hoá khổng lồ (sheet bigbi), xong thì gầm một tiếng
+  if (e.state === 'grow') { e.vx = 0; const f0 = e.frame; adv(e, dt); if (e.frame !== f0 && GROW_FX[e.frame]) { const [sc, sh] = GROW_FX[e.frame]; fx(S.fxgwind ? 'fxgwind' : 'fxland', e.x, sc, 14); shake = Math.max(shake, sh); } if (e.done) { e.state = 'giant'; e.gf = 0; e.hp = e.maxhp = BI.giantHp; if (S.bigbi.anims.roar) { setAnim(e, 'roar'); shake = Math.max(shake, 10); } } return; }   // Bi gồng lên hoá khổng lồ (sheet bigbi), xong thì gầm một tiếng
   if (e.state === 'giant' && S.bigbi.anims.idle) {   // Bi khổng lồ: đứng gầm gừ / bước tới Nam / thỉnh thoảng gầm (chưa có sheet đớp, vồ)
     e.x = clamp(e.x + e.vx * dt, HX + 120, HX + W - 120);
     if (e.anim === 'hurt' || e.anim === 'roar') { e.vx *= Math.pow(0.02, dt); adv(e, dt); if (e.done) setAnim(e, 'idle'); return; }
-    if (e.anim === 'gturn') { e.vx = 0; const f0 = e.frame; adv(e, dt); if (e.frame !== f0 && GTURN_FX.includes(e.frame)) fx('fxland', e.x + (Math.random() - 0.5) * 120, 0.9, 16); if (e.done) { e.face = -e.face; setAnim(e, 'idle'); } return; }   // quay đầu (sheet xoay trái -> phải), xong mới lật hướng
+    if (e.anim === 'gturn') { e.vx = 0; const f0 = e.frame; adv(e, dt); if (e.frame !== f0 && GTURN_FX.includes(e.frame)) { const d = GTURN_FX.indexOf(e.frame) % 2 ? 1 : -1; if (S.fxgdust) fx('fxgdust', e.x + d * 70, 0.85, 16, 0, d); else fx('fxland', e.x + d * 60, 0.9, 16); } if (e.done) { e.face = -e.face; setAnim(e, 'idle'); } return; }   // quay đầu (sheet xoay trái -> phải), xong mới lật hướng
     if (e.anim === 'bite' || e.anim === 'pounce') {
       const A = BI.giant[e.anim]; adv(e, dt); const go = e.frame >= A.go[0] && e.frame <= A.go[1];
       e.vx = go ? e.face * (e.anim === 'pounce' ? e.pv : dist > 170 ? A.v : 0) : 0;
@@ -1132,9 +1132,11 @@ function burst(x, y, dir, n, heavy) {
   parts.push({ k: 'ring', x, y, l: 0, m: 0.18, r: heavy ? 70 : 46 });
 }
 function dust(x, n = 5) { for (let i = 0; i < n; i++) parts.push({ k: 'dust', x: x + rand(-20, 20), y: GROUND - 4, vx: rand(-80, 80), vy: rand(-50, -10), l: 0, m: rand(0.35, 0.6), r: rand(8, 16) }); }
-function fx(nm, x, sc = 1, fps = 15, vx = 0) {
+const FX_DRAWN = { fxgwind: 1, fxgdust: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
+function fx(nm, x, sc = 1, fps = 15, vx = 0, fl = 1) {   // fl = -1: lật ngang (bụi bay sang trái)
   if (!S[nm]) return;
-  parts.push({ k: 'fx', nm, x, y: GROUND + 2, vx: vx * 0.3, vy: 0, l: 0, m: S[nm].count / fps, sc });
+  parts.push({ k: 'fx', nm, x, y: GROUND + 2, vx: vx * 0.3, vy: 0, l: 0, m: S[nm].count / fps, sc, fl });
+  if (FX_DRAWN[nm]) return;
   const land = nm === 'fxland', n = Math.round((land ? 9 : 6) * sc);
   for (let i = 0; i < n; i++) {           // bụi mềm loang ra hai bên, bay lên và nhạt dần
     const d = Math.random() < 0.5 ? -1 : 1, sp = rand(land ? 90 : 40, land ? 260 : 140) * sc;
@@ -1964,14 +1966,16 @@ function drawParts(back) {   // back=true: chỉ đất đá văng của đòn b
     }
     else if (q.k === 'fx') {
       const m = S[q.nm], im = IMG[q.nm], t = u * (m.count - 1), fi = Math.min(m.count - 1, Math.floor(t)), fr = t - fi;
-      const drawn = m.count >= 24;   // sheet vẽ sẵn đoạn tan -> chỉ cần mờ nhẹ ở cuối
+      const drawn = m.count >= 24 || FX_DRAWN[q.nm];   // sheet vẽ sẵn đoạn tan -> chỉ cần mờ nhẹ ở cuối
       const A = drawn ? (u < 0.85 ? 1 : (1 - u) / 0.15) : u < 0.45 ? 1 : Math.pow(1 - (u - 0.45) / 0.55, 1.3);           // mờ dần
       const soft = drawn ? 0 : Math.min(1, Math.max(0, (u - 0.4) / 0.45));              // nhoè dần như khói tan
-      const sx = q.sc * (1 + 0.18 * u), sy = q.sc * (1 + 0.08 * u), dx = x - m.anchor[0] * sx, dy = q.y - m.anchor[1] * sy;
+      const gr = FX_DRAWN[q.nm] ? 0.04 : 0.18, sx = q.sc * (1 + gr * u), sy = q.sc * (1 + 0.08 * u), dx = (q.fl === -1 ? -x : x) - m.anchor[0] * sx, dy = q.y - m.anchor[1] * sy;
+      if (q.fl === -1) { ctx.save(); ctx.scale(-1, 1); }
       const cell = (src, f, a) => { if (a <= 0.01) return; ctx.globalAlpha = a; ctx.drawImage(src, (f % m.cols) * m.cell, Math.floor(f / m.cols) * m.cellH, m.cell, m.cellH, dx, dy, m.cell * sx, m.cellH * sy); };
       const nx = Math.min(m.count - 1, fi + 1);
       cell(im.img, fi, A * (1 - soft) * (1 - fr * 0.5)); cell(im.img, nx, A * (1 - soft) * fr);
       cell(im.soft, fi, A * soft * 0.9 * (1 - fr * 0.5)); cell(im.soft, nx, A * soft * 0.9 * fr);
+      if (q.fl === -1) ctx.restore();
     }
     else if (q.k === 'puff') { if (q.l < 0) continue; const r = q.r * (1 + (q.g - 1) * Math.sqrt(u)), a = 0.32 * Math.pow(1 - u, 1.5) * Math.min(1, q.l * 10);
       const gr = ctx.createRadialGradient(x, q.y, 0, x, q.y, r); gr.addColorStop(0, `rgba(214,198,166,${a})`); gr.addColorStop(0.55, `rgba(190,176,150,${a * 0.55})`); gr.addColorStop(1, 'rgba(180,168,145,0)');
