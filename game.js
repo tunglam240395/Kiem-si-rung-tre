@@ -22,6 +22,19 @@ function tintFx(img) { const [t, tg] = mk(img.width, img.height); tg.drawImage(i
 // bóng trắng khi trúng đòn: nửa độ phân giải để không vượt giới hạn canvas trên điện thoại
 function whiteOf(img) { const [c, g] = mk(Math.ceil(img.width / 2), Math.ceil(img.height / 2)); g.drawImage(img, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return c; }
 
+// sheet nhân vật rất cao (tới 12204px) vượt giới hạn texture GPU (8192 trên nhiều máy) -> trình duyệt vẽ chậm, giật.
+// Cắt mỗi sheet thành các trang canvas cao <= 4096px (nguyên hàng khung), bóng trắng cũng theo trang; bỏ ảnh gốc để đỡ RAM.
+const PAGE_H = 4096;
+function paged(img, ch) {
+  const rpp = Math.max(1, Math.floor(PAGE_H / ch)), pg = [], wp = [];
+  for (let y = 0; y < img.height; y += rpp * ch) { const h = Math.min(rpp * ch, img.height - y), [c, g] = mk(img.width, h); g.drawImage(img, 0, y, img.width, h, 0, 0, img.width, h); pg.push(c); wp.push(whiteOf(c)); }
+  return { pg, wp, ph: rpp * ch };
+}
+// vẽ 1 vùng khung (toạ độ theo sheet gốc) từ đúng trang; white: lấy bóng trắng nửa độ phân giải
+function blit(g, im, white, sx, sy, sw, sh, dx, dy, dw, dh) {
+  const k = Math.min(im.pg.length - 1, Math.floor(sy / im.ph)), y = sy - k * im.ph;
+  if (white) g.drawImage(im.wp[k], sx / 2, y / 2, sw / 2, sh / 2, dx, dy, dw, dh); else g.drawImage(im.pg[k], sx, y, sw, sh, dx, dy, dw, dh);
+}
 function drawSprite(name, anim, frame, x, y, face, scale, flash, alpha, tf) {
   const m = S[name], a = m.anims[anim], cw = m.cell, chh = m.cellH || m.cell;
   const f = Math.min(frame, a.count - 1);
@@ -30,8 +43,8 @@ function drawSprite(name, anim, frame, x, y, face, scale, flash, alpha, tf) {
   const sx = (idx % m.cols) * cw, sy = Math.floor(idx / m.cols) * chh;
   ctx.save(); ctx.translate(x, y); ctx.scale(face * scale, scale); ctx.globalAlpha = alpha;
   if (tf) { ctx.translate(tf.dx || 0, 0); ctx.rotate(((tf.rot || 0) * Math.PI) / 180); ctx.scale(tf.sx || 1, tf.sy || 1); }
-  ctx.drawImage(IMG[name].img, sx, sy, cw, chh, -m.anchor[0], -m.anchor[1], cw, chh);
-  if (flash > 0) { ctx.globalAlpha = alpha * Math.min(1, flash); ctx.drawImage(IMG[name].white, sx / 2, sy / 2, cw / 2, chh / 2, -m.anchor[0], -m.anchor[1], cw, chh); }
+  blit(ctx, IMG[name], false, sx, sy, cw, chh, -m.anchor[0], -m.anchor[1], cw, chh);
+  if (flash > 0) { ctx.globalAlpha = alpha * Math.min(1, flash); blit(ctx, IMG[name], true, sx, sy, cw, chh, -m.anchor[0], -m.anchor[1], cw, chh); }
   ctx.restore();
 }
 // động tác tạm cho nhân vật 2D (chưa có khung vẽ riêng): nghiêng (độ), dịch ngang, co giãn
@@ -313,8 +326,8 @@ function drawKhom(front) {   // front: chỉ phần gốc (dưới thắt lưng 
   if (!KH) return; const m = S.cokhom, x = KH.x - camX - m.anchor[0], y = KH.y - m.anchor[1]; if (x > W || x + m.cell < 0) return;
   const g = khCv.getContext('2d'); g.clearRect(0, 0, m.cell, m.cellH);
   const f0 = Math.floor(KH.f), fr = KH.f - f0, f1 = f0 >= 17 ? 0 : f0 + 1, src = (i) => [(i % m.cols) * m.cell, Math.floor(i / m.cols) * m.cellH];
-  let [sx, sy] = src(f0); g.globalAlpha = 1; g.drawImage(IMG.cokhom.img, sx, sy, m.cell, m.cellH, 0, 0, m.cell, m.cellH);
-  if (fr > 0.02) { [sx, sy] = src(f1); g.globalAlpha = fr; g.drawImage(IMG.cokhom.img, sx, sy, m.cell, m.cellH, 0, 0, m.cell, m.cellH); }
+  let [sx, sy] = src(f0); g.globalAlpha = 1; blit(g, IMG.cokhom, false, sx, sy, m.cell, m.cellH, 0, 0, m.cell, m.cellH);
+  if (fr > 0.02) { [sx, sy] = src(f1); g.globalAlpha = fr; blit(g, IMG.cokhom, false, sx, sy, m.cell, m.cellH, 0, 0, m.cell, m.cellH); }
   const a = GROUND - 82 - y, b = GROUND - 38 - y, gr = g.createLinearGradient(0, a, 0, b);
   gr.addColorStop(0, front ? 'rgba(0,0,0,0)' : '#000'); gr.addColorStop(1, front ? '#000' : 'rgba(0,0,0,0)');
   g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.fillStyle = gr; g.fillRect(0, 0, m.cell, m.cellH); g.globalCompositeOperation = 'source-over';
@@ -1852,12 +1865,12 @@ function shuriken(x, y, rot, own) {
 }
 const FOOT = {};   // [trái, phải] vùng chạm đất mỗi khung (px sprite, so với điểm neo)
 function buildFoot(nm) {
-  const m = S[nm], img = IMG[nm].img, ch = m.cellH || m.cell, band = 26, out = {};
+  const m = S[nm], im = IMG[nm], ch = m.cellH || m.cell, band = 26, out = {};
   const [c, g] = mk(m.cell, band);
   const idxs = new Set(); for (const a of Object.values(m.anims)) for (const f of a.frames) idxs.add(f);
   for (const i of idxs) {
     g.clearRect(0, 0, m.cell, band);
-    g.drawImage(img, (i % m.cols) * m.cell, Math.floor(i / m.cols) * ch + m.anchor[1] - band + 4, m.cell, band, 0, 0, m.cell, band);
+    blit(g, im, false, (i % m.cols) * m.cell, Math.floor(i / m.cols) * ch + m.anchor[1] - band + 4, m.cell, band, 0, 0, m.cell, band);
     const d = g.getImageData(0, 0, m.cell, band).data; let l = 1e9, r = -1e9;
     for (let y = 0; y < band; y++) for (let x = 0; x < m.cell; x++) if (d[(y * m.cell + x) * 4 + 3] > 60) { if (x < l) l = x; if (x > r) r = x; }
     if (r > l) out[i] = [l - m.anchor[0], r - m.anchor[0]];
@@ -1866,10 +1879,10 @@ function buildFoot(nm) {
 }
 const GSH = {};   // bóng đại sảnh cho Bi: mỗi khung [trái, phải] của phần thân thấp (35% dưới của hình) + độ cao rời đất (đáy hình so với neo)
 function buildGsh(nm) {
-  const m = S[nm], img = IMG[nm].img, cw = m.cell, ch = m.cellH || m.cell, out = {}, [c, g] = mk(cw, ch);
+  const m = S[nm], im = IMG[nm], cw = m.cell, ch = m.cellH || m.cell, out = {}, [c, g] = mk(cw, ch);
   const idxs = new Set(); for (const a of Object.values(m.anims)) for (const f of a.frames) idxs.add(f);
   for (const i of idxs) {
-    g.clearRect(0, 0, cw, ch); g.drawImage(img, (i % m.cols) * cw, Math.floor(i / m.cols) * ch, cw, ch, 0, 0, cw, ch);
+    g.clearRect(0, 0, cw, ch); blit(g, im, false, (i % m.cols) * cw, Math.floor(i / m.cols) * ch, cw, ch, 0, 0, cw, ch);
     const d = g.getImageData(0, 0, cw, ch).data; let top = -1, bot = -1;
     for (let y = 0; y < ch && top < 0; y++) for (let x = 0; x < cw; x++) if (d[(y * cw + x) * 4 + 3] > 90) { top = y; break; }
     for (let y = ch - 1; y >= 0 && bot < 0; y--) for (let x = 0; x < cw; x++) if (d[(y * cw + x) * 4 + 3] > 90) { bot = y; break; }
@@ -1892,7 +1905,7 @@ const CONTACT = {};
 function contactOf(nm, i) {
   const key = nm + ':' + i; if (key in CONTACT) return CONTACT[key];
   const m = S[nm], cw = m.cell, ch = m.cellH || m.cell, L = 9, PAD = L + 4;
-  const [c, g] = mk(cw, ch); g.drawImage(IMG[nm].img, (i % m.cols) * cw, Math.floor(i / m.cols) * ch, cw, ch, 0, 0, cw, ch);
+  const [c, g] = mk(cw, ch); blit(g, IMG[nm], false, (i % m.cols) * cw, Math.floor(i / m.cols) * ch, cw, ch, 0, 0, cw, ch);
   const d = g.getImageData(0, 0, cw, ch).data, H = ch + PAD, A = new Float32Array(cw * H); let sum = 0, n = 0;
   for (let x = 0; x < cw; x++) {
     let yb = -1; for (let y = ch - 1; y >= 0; y--) if (d[(y * cw + x) * 4 + 3] > 110) { yb = y; break; }
@@ -2231,7 +2244,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
   const names = Object.keys(S).filter((k) => S[k].cell);
   let n = 0;
   await Promise.all(names.map(async (nm) => { if (nm.startsWith('tuft')) { IMG[nm] = { img: await loadImg(`assets/${nm}.png`) }; n++; return; }
-    const img = await loadImg(`assets/${nm}.webp`); IMG[nm] = S[nm].anims ? { img, white: whiteOf(img) } : S[nm].raw ? { img } : { img: tintFx(img), soft: tintFx(await loadImg(`assets/${nm}_soft.webp`)) }; n++;
+    const img = await loadImg(`assets/${nm}.webp`); IMG[nm] = S[nm].anims ? paged(img, S[nm].cellH || S[nm].cell) : S[nm].raw ? { img } : { img: tintFx(img), soft: tintFx(await loadImg(`assets/${nm}_soft.webp`)) }; n++;
     ctx.fillStyle = '#20352f'; ctx.fillRect(0, H / 2 - 40, W, 80); ctx.fillStyle = '#efe6d2'; ctx.fillText(`Đang tải nhân vật ${n}/${names.length}…`, W / 2, H / 2); }));
   try { IMG.portrait = await loadImg('assets/portrait.png'); } catch (e) { IMG.portrait = null; }
   if (S.hall) IMG.hall = await loadImg('assets/' + S.hall.img);
@@ -2240,7 +2253,8 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
   if (S.leaves) IMG.leaves = await loadImg('assets/' + S.leaves.img);
   if (S.longqua) IMG.longqua = await loadImg('assets/' + S.longqua.img);
   if (S.bg4.water) BG.water = await Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f)));
-  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua', 'bi', 'bigbi', 'chu']) if (S[nm]) buildFoot(nm); for (const nm of ['bi', 'bigbi']) if (S[nm]) buildGsh(nm); initGrass(); initKhom(); initPetals(); newGame(); camX = 0;
+  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua', 'bi', 'bigbi', 'chu']) if (S[nm]) buildFoot(nm); for (const nm of ['bi', 'bigbi']) if (S[nm]) buildGsh(nm); for (const im of Object.values(IMG)) if (im) for (const c of im.pg ? [...im.pg, ...im.wp] : im.width ? [im] : [im.img, im.soft]) if (c) ctx.drawImage(c, 0, 0, c.width, c.height, 0, 0, c.width * 0.6, c.height * 0.6);   // vẽ thu nhỏ để trình duyệt dựng sẵn mipmap   // đẩy sẵn mọi trang lên GPU lúc tải -> không khựng khi khung đó vẽ lần đầu
+  initGrass(); initKhom(); initPetals(); newGame(); camX = 0;
   requestAnimationFrame(frame);
 })().catch((err) => { ctx.fillStyle = '#300'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillText('Lỗi tải tài nguyên: ' + err, W / 2, H / 2); });
 }
