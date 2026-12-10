@@ -1484,6 +1484,7 @@ function updRoll(p, dt) {
   p.rollF = Math.min(S.proll.anims.roll.count - 1, Math.floor(p.rT * ROLL.fps));
   if (t >= 1) { p.state = 'idle'; p.anim = ''; setAnim(p, 'idle'); }
 }
+const RTURN_FPS = 26;
 function updPlayer(dt) {
   const p = P, onG = p.z <= 0;
   p.gs = 1; if (onG && p.state !== 'attack') p.airAtk = false;
@@ -1525,6 +1526,18 @@ function updPlayer(dt) {
     p.frame = p.blockT < 8 / 40 ? Math.floor(p.blockT * 40) : 8 + Math.floor((p.blockT - 8 / 40) * 12) % 14; phys(p, dt); return;
   }
   if (p.state === 'block') p.state = 'idle';
+  // đang chạy mà bấm ngược chiều: phanh trượt, xoay người rồi chạy về hướng mới (sheet prturn: khung đầu quay phải, khung cuối quay trái)
+  if (p.state === 'rturn') {
+    if (pressed.jump || pressed.attack || keys.block) { p.face = -p.face; p.state = 'idle'; }
+    else {
+      const n = S.prturn.anims.rturn.count; p.rtT += dt; p.rtF = Math.min(n - 1, Math.floor(p.rtT * RTURN_FPS)); const t = p.rtT * RTURN_FPS / n;
+      p.vx = t < 0.55 ? p.face * SPEED * 0.85 * (1 - t / 0.55) : -p.face * SPEED * 0.6 * Math.min(1, (t - 0.55) / 0.45);
+      if (t >= 1) { p.face = -p.face; p.state = 'idle'; setAnim(p, mv ? 'run' : 'idle'); } else { phys(p, dt); return; }
+    }
+  }
+  if (S.prturn && mv && mv !== p.face && onG && !p.wasAir && p.anim === 'run' && p.state === 'idle' && Math.abs(p.vx) > SPEED * 0.6 && !pressed.attack && !pressed.jump) {
+    p.state = 'rturn'; p.rtT = 0; p.rtF = 0; phys(p, dt); return;
+  }
   // xoay người khi đang đứng yên mà bấm hướng ngược lại: 50/50 xoay qua mặt trước hoặc qua sau lưng.
   // Khung vẽ xoay từ phải sang trái; quay từ trái sang phải thì lật cả chuỗi (giữ face cũ tới khi xoay xong).
   if (p.state === 'turn') {
@@ -1905,6 +1918,7 @@ function drawEntity(e) {
   if (e === P && P.inv > 0 && P.state !== 'dead' && Math.floor(P.inv * 14) % 2) alpha = 0.55;
   if (e.chu) { drawSprite('chu', e.anim, e.frame, x, y, e.face, s, e.flash, alpha, null); return; }
   if (e.latched) return;
+  if (e === P && P.state === 'rturn' && S.prturn) { drawSprite('prturn', 'rturn', P.rtF || 0, x, y, e.face, s, e.flash, alpha, null); return; }   // chạy quay đầu
   if (e === P && P.state === 'roll' && S.proll) { drawSprite('proll', 'roll', P.rollF || 0, x, y, e.face, s, e.flash, 1, null); return; }   // lăn thoát khỏi góc
   if (e === P && latch) { drawSprite(latch.sh, latch.an, latch.f, x, y, e.face, s, e.flash, alpha, null); return; }   // Bi ngoạm áo: Nam + Bi chung một sheet
   if (e.bi) { drawSprite(e.sheet, e.anim, e.frame, x, y, -e.face, s, e.flash, alpha, null); return; }   // sheet Bi quay trái
