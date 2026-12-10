@@ -1087,16 +1087,16 @@ const SLASH = {
 const STEP = [{ dmg: 1, kb: 230 }, { dmg: 1, kb: 250 }, { dmg: 2, kb: 560, heavy: true, lungeK: 1.6, range2: 25 }];
 const PATK = {
   jattack: { hit: [13, 18], dmg: 2, range: [-10, 210], kb: 320, lunge: {}, chain: 99, next: null, arc: [-95, 85, 165, 34], air: true },
-  gslash: { hit: [5, 9], dmg: 2, range: [-10, 215], kb: 320, lunge: {}, chain: 99, next: null, arc: [-120, 40, 165, 34], air: true, gl: true },   // giữ nhảy (đang lướt) + chém
+  gslash: { hit: [8, 10], dmg: 2, range: [-10, 215], kb: 320, lunge: {}, chain: 99, next: null, arc: [-120, 40, 165, 34], air: true, gl: true },   // giữ nhảy (đang lướt) + chém
 };
-// chém khi lướt (sheet gslash 18 khung): vung kiếm qua vai chậm, nhát chém 6-9 nhanh, thu kiếm về dáng lướt
+// chém khi lướt (sheet gslash 18 khung): vung kiếm lên đầu, nhát chém 8-10 nhanh, thu kiếm về dáng lướt
 // giữ nút chém: gồng (sheet pcharge 'charge': khung 0-7 vung kiếm lên, 8-17 lặp giữ thế); nhả: bổ mạnh ('strike', khung 5 = kiếm chạm đất)
 const CHARGE_HOLD = 0.22, CHARGE_FULL = 0.85, CH_UP = 0.05, CH_LOOP = 0.07;
 const STRIKE_TIP = 140;   // mũi kiếm chạm đất ở khung 5, tính từ chân Nam
 // effect vệt kiếm (fxstrike): khung 0-5 chạy cùng nhịp anim bổ (khung 5 = chớp sáng lúc chạm đất), sau đó tự chạy
 const FXS_D = [.032, .03, .026, .024, .024, ...Array(13).fill(.05)];
 const ST_D = [.032, .03, .026, .024, .024, .03, .06, .06, .06, .06, .06, ...Array(7).fill(.045)];
-const GSL_D = [...Array(5).fill(.034), ...Array(4).fill(.022), ...Array(4).fill(.034), ...Array(5).fill(.04)];
+const GSL_D = [...Array(8).fill(.034), ...Array(3).fill(.024), ...Array(2).fill(.04), ...Array(5).fill(.04)];   // 0-7 vung kiếm lên, 8-10 chém, 11-17 thu về dáng lướt
 const SPEED = 300, JUMPV = 900, G = 2500;
 const GLIDE_FPS = 14;
 const GLIDE_MAX = 2.2, GLIDE_G = 0.25, GLIDE_V = 140;   // lơ lửng khi giữ nút nhảy
