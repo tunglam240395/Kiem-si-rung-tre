@@ -915,11 +915,11 @@ function updBi(e, dt) {
   if (e.latched) return;   // đang ngoạm áo Nam: vẽ trong sheet chung của Nam
   if (e.state !== 'jbark' && e.state !== 'knock') e.z = 0;   // độ cao chỉ dùng khi nhảy sủa (khung 6-14 rời đất)
   const dx = P.x - e.x, dist = Math.abs(dx);
-  if (e.state === 'grow') { e.vx = 0; const f0 = e.frame; adv(e, dt); if (e.frame !== f0 && GROW_FX[e.frame]) { const [sc, sh] = GROW_FX[e.frame]; fx(S.fxgwind ? 'fxgwind' : 'fxland', e.x, sc, 14); shake = Math.max(shake, sh); } if (e.done) { e.state = 'giant'; e.gf = 0; e.hp = e.maxhp = BI.giantHp; if (S.bigbi.anims.roar) { setAnim(e, 'roar'); shake = Math.max(shake, 10); } } return; }   // Bi gồng lên hoá khổng lồ (sheet bigbi), xong thì gầm một tiếng
+  if (e.state === 'grow') { e.vx = 0; const f0 = e.frame; adv(e, dt); if (e.frame !== f0 && GROW_FX[e.frame]) { const [sc, sh] = GROW_FX[e.frame]; fx('fxgwind', e.x, sc, 14); shake = Math.max(shake, sh); } if (e.done) { e.state = 'giant'; e.gf = 0; e.hp = e.maxhp = BI.giantHp; if (S.bigbi.anims.roar) { setAnim(e, 'roar'); shake = Math.max(shake, 10); } } return; }   // Bi gồng lên hoá khổng lồ (sheet bigbi), xong thì gầm một tiếng
   if (e.state === 'giant' && S.bigbi.anims.idle) {   // Bi khổng lồ: đứng gầm gừ / bước tới Nam / thỉnh thoảng gầm (chưa có sheet đớp, vồ)
     e.x = clamp(e.x + e.vx * dt, HX + 120, HX + W - 120);
     if (e.anim === 'hurt' || e.anim === 'roar') { e.vx *= Math.pow(0.02, dt); adv(e, dt); if (e.done) setAnim(e, 'idle'); return; }
-    if (e.anim === 'gturn') { e.vx = 0; const f0 = e.frame; adv(e, dt); if (e.frame !== f0 && GTURN_FX.includes(e.frame)) { const d = GTURN_FX.indexOf(e.frame) % 2 ? 1 : -1; if (S.fxgdust) fx('fxgdust', e.x + d * 70, 0.85, 16, 0, d); else fx('fxland', e.x + d * 60, 0.9, 16); } if (e.done) { e.face = -e.face; setAnim(e, 'idle'); } return; }   // quay đầu (sheet xoay trái -> phải), xong mới lật hướng
+    if (e.anim === 'gturn') { e.vx = 0; const f0 = e.frame; adv(e, dt); if (e.frame !== f0 && GTURN_FX.includes(e.frame)) { const d = GTURN_FX.indexOf(e.frame) % 2 ? 1 : -1; fx('fxgdust', e.x + d * 70, 0.85, 16, 0, d); } if (e.done) { e.face = -e.face; setAnim(e, 'idle'); } return; }   // quay đầu (sheet xoay trái -> phải), xong mới lật hướng
     if (e.anim === 'bite' || e.anim === 'pounce') {
       const A = BI.giant[e.anim]; adv(e, dt); const go = e.frame >= A.go[0] && e.frame <= A.go[1];
       e.vx = go ? e.face * (e.anim === 'pounce' ? e.pv : dist > 170 ? A.v : 0) : 0;
@@ -1132,6 +1132,8 @@ function burst(x, y, dir, n, heavy) {
   parts.push({ k: 'ring', x, y, l: 0, m: 0.18, r: heavy ? 70 : 46 });
 }
 function dust(x, n = 5) { for (let i = 0; i < n; i++) parts.push({ k: 'dust', x: x + rand(-20, 20), y: GROUND - 4, vx: rand(-80, 80), vy: rand(-50, -10), l: 0, m: rand(0.35, 0.6), r: rand(8, 16) }); }
+const JUMP_FX = ['fxjump', 'fxjump2', 'fxjump3']; let lastJumpFx = '';   // khói bật nhảy: chỉ dùng cho nhảy, chọn ngẫu nhiên, không lặp lại kiểu vừa dùng
+function jumpFx() { const a = JUMP_FX.filter(n => S[n] && n !== lastJumpFx); lastJumpFx = a.length ? a[Math.floor(Math.random() * a.length)] : lastJumpFx; return lastJumpFx; }
 const FX_DRAWN = { fxgwind: 1, fxgdust: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
 function fx(nm, x, sc = 1, fps = 15, vx = 0, fl = 1) {   // fl = -1: lật ngang (bụi bay sang trái)
   if (!S[nm]) return;
@@ -1560,7 +1562,7 @@ function updPlayer(dt) {
     if (!p.airAtk) { p.airAtk = true; p.vz = Math.max(p.vz, 140); startAttack('jattack'); return; } }
   const spd = SPEED * (1 - KH_SLOW * (p.gw || 0));   // lách qua khóm cỏ: đi chậm lại
   if (mv) { p.face = mv; p.vx = mv * spd; } else p.vx = p.anim === 'run' && onG && !p.wasAir ? p.face * spd : 0;
-  if (pressed.jump && onG) { p.vz = JUMPV; sfx('jump'); if (dusty(p.x)) fx('fxjump', p.x, 1, 26, p.vx); else if ((p.base || 0) > 0) raftKick(p.x, -420); }
+  if (pressed.jump && onG) { p.vz = JUMPV; sfx('jump'); if (dusty(p.x)) fx(jumpFx(), p.x, 1, 26, p.vx); else if ((p.base || 0) > 0) raftKick(p.x, -420); }
   // giữ nút nhảy khi đang rơi: Nam lơ lửng lâu hơn rồi rơi chậm dần (tối đa GLIDE_MAX giây, chạm đất mới dùng lại)
   if (onG) p.glideT = 0;
   const glide = keys.jump && !onG && !p.wet && p.vz < 80 && (p.glideT || 0) < GLIDE_MAX;
@@ -1608,7 +1610,7 @@ function updCharge(p, dt, onG) {   // bấm nhanh = chém thường; giữ = g�
     p.stImp = true; const ix = p.x + p.face * STRIKE_TIP;
     shake = Math.max(shake, A.full ? 16 : 10); hitstop = Math.max(hitstop, 0.05); slow = 0.35; slowT = A.full ? 0.28 : 0.14;
     grassKick(ix, A.full ? 10 : 7, A.full ? 200 : 150);
-    if (dusty(ix)) { if (S.fxsmash) parts.push({ k: 'fxd', x: ix, y: GROUND + 2, l: 0, m: 0.95, sc: A.full ? 1 : 0.75 }); else fx('fxland', ix, A.full ? 1.3 : 1, 13, 0); }
+    if (dusty(ix)) { if (S.fxsmash) parts.push({ k: 'fxd', x: ix, y: GROUND + 2, l: 0, m: 0.95, sc: A.full ? 1 : 0.75 }); }
   }
   phys(p, dt); return true;
 }
