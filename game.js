@@ -1098,7 +1098,7 @@ const FXS_D = [.032, .03, .026, .024, .024, ...Array(13).fill(.05)];
 const ST_D = [.032, .03, .026, .024, .024, .03, .06, .06, .06, .06, .06, ...Array(7).fill(.045)];
 const GSL_D = [...Array(8).fill(.034), ...Array(3).fill(.024), ...Array(2).fill(.04), ...Array(5).fill(.04)];   // 0-7 vung kiếm lên, 8-10 chém, 11-17 thu về dáng lướt
 const SPEED = 300, JUMPV = 900, G = 2500;
-const GLIDE_FPS = 14;
+const GLIDE_FPS = 14, GLIDE_HOLD = 0.25;
 const GLIDE_MAX = 2.2, GLIDE_G = 0.25, GLIDE_V = 140;   // lơ lửng khi giữ nút nhảy
 
 const keys = {}, pressed = {};
@@ -1593,7 +1593,9 @@ function updPlayer(dt) {
   if (glide) { p.glideT = (p.glideT || 0) + dt; p.vz = Math.max(p.vz, -GLIDE_V * Math.min(1, 0.2 + 0.8 * p.glideT)); }   // mới đầu treo gần như đứng yên, sau rơi dần nhanh lên tới GLIDE_V
   phys(p, dt);
   // hình lơ lửng (sheet glide): gO = độ mở áo 0..6 (khung 0-5 chuyển tiếp), mở dần khi lượn, khép nhanh khi thả nút; xong thì lặp khung 6-23
-  p.gO = clamp((p.gO || 0) + (glide ? 1 : -1.6) * GLIDE_FPS * dt, 0, 6); p.gL = glide && p.gO >= 6 ? (p.gL || 0) + dt : p.gO >= 6 ? p.gL : 0;
+  // bấm nhả nút nhảy liên tục: hình giữ dáng lượn thêm GLIDE_HOLD giây sau khi thả (không mở/khép áo liên tục gây nháy); vòng lặp áo chỉ chạy lại từ đầu khi đã khép hẳn
+  p.gRel = glide ? 0 : (p.gRel || 0) + dt; const gOpen = glide || (p.gO > 0 && p.gRel < GLIDE_HOLD);
+  p.gO = clamp((p.gO || 0) + (gOpen ? 1 : -1.6) * GLIDE_FPS * dt, 0, 6); p.gL = p.gO >= 6 ? (p.gL || 0) + dt : p.gO > 0 ? (p.gL || 0) : 0;
   if (onG || p.wet) p.gO = 0;
   if (p.z > 0 || p.wet) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), 0, n - 1); p.wasAir = true; }   // vừa rơi xuống nước: giữ dáng nhảy, không lộ 1 khung tiếp đất
   else if (p.wasAir && !mv && S[p.sheet].anims.land) { p.wasAir = false; p.state = 'land'; setAnim(p, 'land'); }
