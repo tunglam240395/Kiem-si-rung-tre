@@ -1002,7 +1002,7 @@ function updChu(e, dt) {
   if (e.state === 'dead') { e.deadT += dt; e.vx *= Math.pow(0.05, dt); e.x += e.vx * dt; return; }
   e.cd = (e.cd ?? 1.2) - dt;
   const dx = P.x - e.x, dist = Math.abs(dx);
-  const biUp = enemies.some((o) => o.bi && o.state !== 'dead' && o.state !== 'giant');
+  const biUp = enemies.some((o) => o.bi && o.state !== 'dead');
   if (S.bi && !e.summoned && e.hp <= e.maxhp * CHU.sumAt && (e.state === 'idle' || e.state === 'walk' || e.state === 'block')) {   // còn nửa máu: ra góc phải gọi Bi (Nam lùi về góc trái đứng nhìn)
     e.summoned = true; e.state = 'goR'; e.vx = 0; cine = { nam: 'walk', nx: HX + 150 };
   }
@@ -1149,11 +1149,11 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
     const own = P.state === 'attack' && e.roll === P.swing;
     if (own ? !e.rollHit : Math.random() >= BI.hitP) { e.face = dir < 0 ? 1 : -1; biDodge(e); if (P.state === 'attack') { e.roll = P.swing; e.rollHit = false; } return; }
   }
-  if (e.chu && e.state !== 'dead' && e.state !== 'summon' && e.state !== 'goR' && enemies.some((o) => o.bi && o.state !== 'dead' && o.state !== 'giant')) {   // Bi còn trên trận: Chú tránh được mọi đòn
+  if (e.chu && e.state !== 'dead' && e.state !== 'summon' && e.state !== 'goR' && enemies.some((o) => o.bi && o.state !== 'dead')) {   // Bi còn trên trận: Chú tránh được mọi đòn
     if (S.chu.anims.dodge) { if (e.state !== 'dodge') { e.state = 'dodge'; setAnim(e, 'dodge'); e.frame = 0; e.done = false; e.face = dir < 0 ? 1 : -1; } return; }
     e.face = dir < 0 ? 1 : -1; e.state = 'block'; e.blockT = 0.4;   // chưa có sheet né: giơ kiếm đỡ (kể cả nhát mạnh)
   }
-  if (e.chu && (e.state === 'block' || e.state === 'bhit') && (!heavy || enemies.some((o) => o.bi && o.state !== 'dead' && o.state !== 'giant')) && (P.x - e.x) * e.face > 0) {   // Chú đỡ được (nhát 3 combo phá thế đỡ)
+  if (e.chu && (e.state === 'block' || e.state === 'bhit') && (!heavy || enemies.some((o) => o.bi && o.state !== 'dead')) && (P.x - e.x) * e.face > 0) {   // Chú đỡ được (nhát 3 combo phá thế đỡ)
     const bx = e.x + e.face * 70, by = GROUND - 150;
     sfx('clang'); burst(bx, by, e.face, 10, false); hitstop = 0.05; shake = Math.max(shake, 5);
     e.state = 'bhit'; setAnim(e, 'blockhit'); e.frame = 0; e.done = false; e.blockT = Math.max(e.blockT, 0.35); e.vx = -e.face * 120;
