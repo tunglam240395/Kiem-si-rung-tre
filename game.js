@@ -1135,7 +1135,7 @@ function dust(x, n = 5) { for (let i = 0; i < n; i++) parts.push({ k: 'dust', x:
 const FX_DRAWN = { fxgwind: 1, fxgdust: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
 function fx(nm, x, sc = 1, fps = 15, vx = 0, fl = 1) {   // fl = -1: lật ngang (bụi bay sang trái)
   if (!S[nm]) return;
-  parts.push({ k: 'fx', nm, x, y: GROUND + 2, vx: vx * 0.3, vy: 0, l: 0, m: S[nm].count / fps, sc, fl });
+  parts.push({ k: 'fx', nm, x, y: GROUND + 2, vx: vx * 0.3, vy: 0, l: 0, m: S[nm].count / fps, sc, fl, still: FX_DRAWN[nm] });   // sheet vẽ sẵn: đứng yên sát đất, không trôi lên
   if (FX_DRAWN[nm]) return;
   const land = nm === 'fxland', n = Math.round((land ? 9 : 6) * sc);
   for (let i = 0; i < n; i++) {           // bụi mềm loang ra hai bên, bay lên và nhạt dần
@@ -1969,7 +1969,7 @@ function drawParts(back) {   // back=true: chỉ đất đá văng của đòn b
       const drawn = m.count >= 24 || FX_DRAWN[q.nm];   // sheet vẽ sẵn đoạn tan -> chỉ cần mờ nhẹ ở cuối
       const A = drawn ? (u < 0.85 ? 1 : (1 - u) / 0.15) : u < 0.45 ? 1 : Math.pow(1 - (u - 0.45) / 0.55, 1.3);           // mờ dần
       const soft = drawn ? 0 : Math.min(1, Math.max(0, (u - 0.4) / 0.45));              // nhoè dần như khói tan
-      const gr = FX_DRAWN[q.nm] ? 0.04 : 0.18, sx = q.sc * (1 + gr * u), sy = q.sc * (1 + 0.08 * u), dx = (q.fl === -1 ? -x : x) - m.anchor[0] * sx, dy = q.y - m.anchor[1] * sy;
+      const gr = FX_DRAWN[q.nm] ? 0.04 : 0.18, sx = q.sc * (1 + gr * u), sy = q.sc * (1 + (FX_DRAWN[q.nm] ? 0 : 0.08) * u), dx = (q.fl === -1 ? -x : x) - m.anchor[0] * sx, dy = q.y - m.anchor[1] * sy;
       if (q.fl === -1) { ctx.save(); ctx.scale(-1, 1); }
       const cell = (src, f, a) => { if (a <= 0.01) return; ctx.globalAlpha = a; ctx.drawImage(src, (f % m.cols) * m.cell, Math.floor(f / m.cols) * m.cellH, m.cell, m.cellH, dx, dy, m.cell * sx, m.cellH * sy); };
       const nx = Math.min(m.count - 1, fi + 1);
