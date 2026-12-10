@@ -4269,5 +4269,25 @@ window.SPRITES = {
    286.0
   ],
   "count": 12
+ },
+ "fxjump2": {
+  "cell": 208,
+  "cellH": 191,
+  "cols": 6,
+  "anchor": [
+   104.4,
+   187.60000000000002
+  ],
+  "count": 24
+ },
+ "fxjump3": {
+  "cell": 208,
+  "cellH": 191,
+  "cols": 6,
+  "anchor": [
+   104.4,
+   187.60000000000002
+  ],
+  "count": 24
  }
 };
