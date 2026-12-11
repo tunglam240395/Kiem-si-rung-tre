@@ -367,15 +367,15 @@ function wjumpFx(x) {   // nhảy khỏi mặt nước: nước kéo theo ngư�
 //  - bơi: sóng mũi phía trước + đuôi sóng phía sau, to/dày theo tốc độ; té nước theo nhịp quạt tay (fxwstroke), cỡ theo tốc độ
 //  - bơi đứng: tay chân đạp nhẹ -> gợn nhỏ hai bên, mạnh lên theo nhịp nhún
 //  - quay người: thân xoay -> sóng hai bên mạnh dần rồi yếu dần theo khung quay
-const SWW = { stroke: [8, 24], strokeSc: 0.6 };
+const SWW = { stroke: [8, 24], strokeSc: 0.5 };
 function swimWater(p, dt, mv, prevF, turning) {
   if (!S.fxwwake || p.dip || p.state === 'dead') return;
   const u = clamp(Math.abs(p.vx) / (SPEED * SWIM_K), 0, 1), f = p.face, side = () => (Math.random() < 0.5 ? -1 : 1);
   if (p.anim === 'swim' && S.fxwstroke && u > 0.15 && p.frame !== prevF) for (const k of SWW.stroke) if (prevF < k && p.frame >= k || (prevF > p.frame && k <= p.frame))
     parts.push({ k: 'fx', nm: 'fxwstroke', x: p.x + f * 52, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S.fxwstroke.count / 22, sc: SWW.strokeSc * (0.4 + 0.6 * u) * rand(0.92, 1.08), fl: f, still: 1 });   // té nước theo nhịp quạt tay, nhẹ khi bơi chậm
   const mf = Math.sign(p.vx) || f;
-  waveEmit(p, 'wBow', u * 0.6, dt, () => [p.x + mf * rand(50, 80), mf]);                       // sóng mũi trước ngực
-  waveEmit(p, 'wWake', u * 0.45, dt, () => [p.x - mf * rand(50, 100), 0]);                        // đuôi sóng phía sau
+  waveEmit(p, 'wBow', u * 0.45, dt, () => [p.x + mf * rand(50, 80), mf]);                       // sóng mũi trước ngực
+  waveEmit(p, 'wWake', u * 0.33, dt, () => [p.x - mf * rand(50, 100), 0]);                        // đuôi sóng phía sau
   let It = 0;
   if (turning) { const n = S.swim.anims[p.anim].count; It = 0.55 * Math.sin(Math.PI * clamp(p.frame / (n - 1), 0, 1)); }   // quay người
   else if (p.anim === 'idle') It = (0.1 + 0.12 * Math.abs(Math.sin(Math.PI * p.frame / 15))) * (1 - u);                    // bơi đứng: đạp nhẹ, theo nhịp nhún (2 nhịp / 30 khung)
