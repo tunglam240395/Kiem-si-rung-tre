@@ -81,7 +81,7 @@ const ANIM = {
     slash: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
     slash2: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
     block: { d: [.02, .025, .025, .03, .03, .035, .08, .08, .08, .08, .08, .08] }, blockhit: { fps: 26 }, hurt: { d: [.02, .03, .035, .04, .045, .045, .045, .045, .04, .04, .04, .04] },
-    summon: { fps: 16 }, command: { fps: 16 }, drink: { fps: 12 }, angry: { fps: 12 }, dodge: { fps: 20 }, walkb: { fps: 12, loop: 1 }, turn: { fps: 22 }, cmdrun: { fps: 14, loopFrom: 10 }, cmdatk: { fps: 20 }, cmddodge: { fps: 24 } },
+    summon: { fps: 16 }, command: { fps: 16 }, drink: { fps: 12 }, angry: { fps: 12 }, dodge1: { fps: 22 }, dodge2: { fps: 20 }, dodge3: { fps: 22 }, walkb: { fps: 12, loop: 1 }, turn: { fps: 22 }, cmdrun: { fps: 14, loopFrom: 10 }, cmdatk: { fps: 20 }, cmddodge: { fps: 24 } },
   bi: { grow: { fps: 14 }, giant: { fps: 8, loop: 1 }, walk: { fps: 12, loop: 1 }, roar: { fps: 14 }, pounce: { fps: 16 }, gturn: { fps: 16 }, idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 }, bite2: { fps: 20 }, bite3: { fps: 20 }, bite4: { fps: 20 }, turn: { fps: 24 }, turn2: { fps: 24 }, turn3: { fps: 24 }, turn4: { fps: 24 }, hurt: { fps: 18 }, rturn: { fps: 24 }, run2: { fps: 18, loop: 1 }, run3: { fps: 18, loop: 1 }, run4: { fps: 18, loop: 1 }, rest: { fps: 12, loop: 1 }, dodge1: { fps: 20 }, dodge2: { fps: 20 }, dodge3: { fps: 20 }, jbark: { fps: 16 }, knock: { fps: 16 }, tired: { fps: 10, loopFrom: 8 } },
   qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },   // quạ tự đếm khung (updCrows), không dùng adv
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
@@ -1112,7 +1112,7 @@ function updChu(e, dt) {
     if (e.done) { e.state = 'watch'; setAnim(e, 'idle'); }
   }
   else if (e.state === 'turn') { e.vx = 0; adv(e, dt); if (e.done) { e.face = e.tf; e.state = e.after || 'idle'; e.after = null; setAnim(e, 'idle'); } }   // xoay người: vẽ theo hướng cũ, xong mới đổi hướng
-  else if (e.state === 'dodge') { adv(e, dt); e.vx = e.frame < 8 ? -e.face * 220 : 0; if (e.done) { e.state = 'watch'; setAnim(e, 'idle'); } }
+  else if (e.state === 'dodge') { adv(e, dt); e.vx = e.anim === 'dodge1' && e.frame >= 3 && e.frame < 10 ? -e.face * 300 : 0; if (e.done) { e.state = 'watch'; setAnim(e, 'idle'); } }   // bật lùi: lùi thật; ngả người / cúi rạp: tại chỗ
   else if (e.state === 'angry') { e.vx = 0; adv(e, dt); if (e.done) { const b = S.bigbi && enemies.find((o) => o.bi && o.state === 'dead' && o.sheet === 'bi' && !o.fade);
     if (b) { b.state = 'grow'; b.sheet = 'bigbi'; b.vx = 0; setAnim(b, 'grow'); e.state = 'gwatch'; setAnim(e, 'idle'); } else { e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.3; } } }
   else if (e.state === 'gwatch') { e.vx = 0; adv(e, dt); const b = enemies.find((o) => o.bi && o.state === 'grow'); if (!b) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.3; } else e.face = b.x < e.x ? -1 : 1; }   // đứng nhìn Bi hoá khổng lồ   // Bi gục: Chú tức giận, bực bội (sau đó Bi hoá khổng lồ, chờ sheet)
@@ -1259,7 +1259,8 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
     if (own ? !e.rollHit : Math.random() >= BI.hitP) { e.face = dir < 0 ? 1 : -1; biDodge(e); if (P.state === 'attack') { e.roll = P.swing; e.rollHit = false; } return; }
   }
   if (e.chu && e.state !== 'dead' && e.state !== 'summon' && e.state !== 'goR' && enemies.some((o) => o.bi && o.state !== 'dead')) {   // Bi còn trên trận: Chú tránh được mọi đòn
-    if (S.chu.anims.dodge) { if (e.state !== 'dodge') { e.state = 'dodge'; setAnim(e, 'dodge'); e.frame = 0; e.done = false; e.face = dir < 0 ? 1 : -1; } return; }
+    const DZ = ['dodge1', 'dodge2', 'dodge3'].filter((a) => S.chu.anims[a] && a !== e.lastDodge);   // 3 kiểu né, không lặp kiểu vừa dùng
+    if (DZ.length) { if (e.state !== 'dodge') { const a = DZ[Math.floor(Math.random() * DZ.length)]; e.lastDodge = a; e.state = 'dodge'; e.anim = ''; setAnim(e, a); e.face = dir < 0 ? 1 : -1; sfx('swoosh'); } return; }
     e.face = dir < 0 ? 1 : -1; e.state = 'block'; e.blockT = 0.4;   // chưa có sheet né: giơ kiếm đỡ (kể cả nhát mạnh)
   }
   if (e.chu && (e.state === 'block' || e.state === 'bhit') && (!heavy || enemies.some((o) => o.bi && o.state !== 'dead')) && (P.x - e.x) * e.face > 0) {   // Chú đỡ được (nhát 3 combo phá thế đỡ)
