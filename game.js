@@ -1119,7 +1119,9 @@ function updChu(e, dt) {
   else if (e.state === 'drink') { adv(e, dt); if (e.done) { e.drunk = true; e.T.name = 'Chú say'; e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.3; } }
   else if (e.state === 'hurt') { setAnim(e, 'hurt'); adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); e.cd = Math.min(e.cd, 0.35); } }
   else if (e.state === 'block' || e.state === 'bhit') {      // đỡ: giơ kiếm chắn, giữ thế (lặp khung 7–12); bị chém vào kiếm -> 'bhit' rồi về thế đỡ
-    e.face = dx < 0 ? -1 : 1; e.blockT -= dt; adv(e, dt);
+    const want = dx < 0 ? -1 : 1;   // Nam vòng ra sau lưng (nhảy qua đầu): bỏ thế đỡ, xoay người lại
+    if (want !== e.face && dist > 40 && chuTurn(e, want, 'idle')) { e.x = clamp(e.x + e.vx * dt, HX + 80, HX + W - 80); return; }
+    e.face = want; e.blockT -= dt; adv(e, dt);
     if (e.state === 'bhit' && e.done) { e.state = 'block'; setAnim(e, 'block'); e.frame = 6; }
     else if (e.state === 'block' && e.done) { e.frame = 6; e.done = false; }
     if (e.state === 'block' && e.blockT <= 0 && P.state !== 'attack') { e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.12; }   // đỡ xong phản đòn ngay
@@ -1131,7 +1133,10 @@ function updChu(e, dt) {
     if (e.done) { e.state = 'idle'; e.cd = CHU.cd[0] + Math.random() * (CHU.cd[1] - CHU.cd[0]); setAnim(e, 'idle'); }
   } else {
     const want = dx < 0 ? -1 : 1;
-    if (want !== e.face && dist > 40 && chuTurn(e, want, e.state === 'watch' ? 'watch' : 'idle')) { e.x = clamp(e.x + e.vx * dt, HX + 80, HX + W - 80); return; }   // Nam sang phía bên kia: xoay người
+    if (want !== e.face && S.chu.anims.turn) {   // Nam sang phía bên kia: xoay người (đang sát nhau thì đứng chờ Nam ra xa chút rồi mới xoay, không lật tức thì)
+      if (dist > 40) chuTurn(e, want, e.state === 'watch' ? 'watch' : 'idle'); else { e.vx = 0; setAnim(e, 'idle'); adv(e, dt); }
+      e.x = clamp(e.x + e.vx * dt, HX + 80, HX + W - 80); return;
+    }
     e.face = want;
     if (e.state === 'watch' && !biUp) e.state = 'idle';   // Bi đã gục: Chú quay lại đánh
     if (biUp) { e.state = 'watch'; e.vx = 0; chuCmd(e, dt); }   // Bi còn trên trận: đứng ở góc phải điều khiển Bi
