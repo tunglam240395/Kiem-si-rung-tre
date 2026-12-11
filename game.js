@@ -245,9 +245,10 @@ function raftKick(x, vz) {
 // back: mảnh sóng chạy ra xa chỗ sinh bao nhiêu (px trong sheet) -> tâm ô lệch theo hướng sóng chạy. Thêm biến thể: chỉ cần thêm dòng vào tầng.
 const WV = {
   tiers: [
-    [{ nm: 'fxwsmall', sc: [0.35, 0.75] }, { nm: 'fxwwake', sc: [0.3, 0.6] }],     // nhỏ: gợn, đuôi sóng
-    [{ nm: 'fxraftlap', sc: [0.5, 0.85], back: 110 }],                            // vừa: sóng lăn có chút bọt
-    [{ nm: 'fxwbig', sc: [0.38, 0.78] }],                                          // to: sóng cuộn vỡ bọt, té nước
+    // cỡ (sc) canh theo chiều cao thật của từng sheet để các biến thể cùng tầng cao ngang nhau
+    [{ nm: 'fxwsmall', sc: [0.35, 0.75] }, { nm: 'fxwsmall2', sc: [0.35, 0.72] }, { nm: 'fxwsmall3', sc: [0.25, 0.5] }, { nm: 'fxwwake', sc: [0.3, 0.6] }],   // nhỏ: gợn, lăn tăn, vệt bọt, đuôi sóng
+    [{ nm: 'fxwmid1', sc: [0.55, 0.9] }, { nm: 'fxwmid2', sc: [0.5, 0.85] }, { nm: 'fxwmid3', sc: [0.65, 1.05] }, { nm: 'fxraftlap', sc: [0.5, 0.85], back: 110 }],   // vừa: sóng lăn, tràn bọt, hai ngọn, sóng vỗ
+    [{ nm: 'fxwbig', sc: [0.38, 0.78] }, { nm: 'fxwbig2', sc: [0.42, 0.85] }],   // to: sóng cuộn vỡ bọt, dồn nước thấp rộng
   ],
   radial: [{ nm: 'fxwring', sc: [0.3, 0.85] }],                                   // vòng loang (nước bị nhấn tại chỗ)
   spray: { nm: 'fxwstroke', sc: [0.4, 0.8], fps: 22 }, MIN: 0.05,
@@ -373,8 +374,8 @@ function swimWater(p, dt, mv, prevF, turning) {
   if (p.anim === 'swim' && S.fxwstroke && u > 0.15 && p.frame !== prevF) for (const k of SWW.stroke) if (prevF < k && p.frame >= k || (prevF > p.frame && k <= p.frame))
     parts.push({ k: 'fx', nm: 'fxwstroke', x: p.x + f * 52, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S.fxwstroke.count / 22, sc: SWW.strokeSc * (0.4 + 0.6 * u) * rand(0.92, 1.08), fl: f, still: 1 });   // té nước theo nhịp quạt tay, nhẹ khi bơi chậm
   const mf = Math.sign(p.vx) || f;
-  waveEmit(p, 'wBow', u * 0.75, dt, () => [p.x + mf * rand(30, 55), mf]);                       // sóng mũi trước ngực
-  waveEmit(p, 'wWake', u * 0.55, dt, () => [p.x - mf * rand(35, 85), 0]);                        // đuôi sóng phía sau
+  waveEmit(p, 'wBow', u * 0.6, dt, () => [p.x + mf * rand(50, 80), mf]);                       // sóng mũi trước ngực
+  waveEmit(p, 'wWake', u * 0.45, dt, () => [p.x - mf * rand(50, 100), 0]);                        // đuôi sóng phía sau
   let It = 0;
   if (turning) { const n = S.swim.anims[p.anim].count; It = 0.55 * Math.sin(Math.PI * clamp(p.frame / (n - 1), 0, 1)); }   // quay người
   else if (p.anim === 'idle') It = (0.1 + 0.12 * Math.abs(Math.sin(Math.PI * p.frame / 15))) * (1 - u);                    // bơi đứng: đạp nhẹ, theo nhịp nhún (2 nhịp / 30 khung)
@@ -1308,7 +1309,7 @@ function burst(x, y, dir, n, heavy) {
 function dust(x, n = 5) { for (let i = 0; i < n; i++) parts.push({ k: 'dust', x: x + rand(-20, 20), y: GROUND - 4, vx: rand(-80, 80), vy: rand(-50, -10), l: 0, m: rand(0.35, 0.6), r: rand(8, 16) }); }
 const JUMP_FX = ['fxjump', 'fxjump2', 'fxjump3']; let lastJumpFx = '';   // khói bật nhảy: chỉ dùng cho nhảy, chọn ngẫu nhiên, không lặp lại kiểu vừa dùng
 function jumpFx() { const a = JUMP_FX.filter(n => S[n] && n !== lastJumpFx); lastJumpFx = a.length ? a[Math.floor(Math.random() * a.length)] : lastJumpFx; return lastJumpFx; }
-const FX_DRAWN = { fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxraftlap: 1, fxwsmall: 1, fxwbig: 1, fxwring: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
+const FX_DRAWN = { fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxraftlap: 1, fxwsmall: 1, fxwbig: 1, fxwring: 1, fxwsmall2: 1, fxwsmall3: 1, fxwmid1: 1, fxwmid2: 1, fxwmid3: 1, fxwbig2: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
 function fx(nm, x, sc = 1, fps = 15, vx = 0, fl = 1) {   // fl = -1: lật ngang (bụi bay sang trái)
   if (!S[nm]) return;
   parts.push({ k: 'fx', nm, x, y: GROUND + 2, vx: vx * 0.3, vy: 0, l: 0, m: S[nm].count / fps, sc, fl, still: FX_DRAWN[nm] });   // sheet vẽ sẵn: đứng yên sát đất, không trôi lên
@@ -2257,7 +2258,7 @@ function drawEntity(e) {
 function drawParts(back) {   // back=true: chỉ đất đá văng của đòn bổ (sau nhân vật); 'water': chỉ té nước (sau đá phía trước); không có: phần còn lại
   const mode = back === true ? 'back' : back || '';
   for (const q of parts) {
-    if ((q.k === 'fxd' ? 'back' : q.k === 'drop' || q.k === 'ripple' || (q.k === 'fx' && (q.nm === 'fxsplash' || q.nm === 'fxstompw' || q.nm === 'fxwfall' || q.nm === 'fxwjump' || q.nm === 'fxwstroke' || q.nm === 'fxwwake' || q.nm === 'fxraftlap' || q.nm === 'fxwsmall' || q.nm === 'fxwbig' || q.nm === 'fxwring')) ? 'water' : '') !== mode) continue;
+    if ((q.k === 'fxd' ? 'back' : q.k === 'drop' || q.k === 'ripple' || (q.k === 'fx' && (q.nm === 'fxsplash' || q.nm === 'fxstompw' || q.nm === 'fxwfall' || q.nm === 'fxwjump' || q.nm === 'fxwstroke' || q.nm === 'fxwwake' || q.nm === 'fxraftlap' || q.nm === 'fxwsmall' || q.nm === 'fxwbig' || q.nm === 'fxwring' || q.nm === 'fxwsmall2' || q.nm === 'fxwsmall3' || q.nm === 'fxwmid1' || q.nm === 'fxwmid2' || q.nm === 'fxwmid3' || q.nm === 'fxwbig2')) ? 'water' : '') !== mode) continue;
     const u = q.l / q.m, x = q.x - camX;
     if (q.k === 'spark') { ctx.strokeStyle = q.c; ctx.globalAlpha = 1 - u; ctx.lineWidth = 3 * (1 - u) + 1; ctx.beginPath(); ctx.moveTo(x, q.y); ctx.lineTo(x - q.vx * 0.025, q.y - q.vy * 0.025); ctx.stroke(); }
     else if (q.k === 'ink') { ctx.globalAlpha = 1 - u * u; ctx.fillStyle = '#7d1622'; ctx.beginPath(); ctx.ellipse(x, q.y, q.r * (q.vy === 0 ? 1.8 : 1), q.r * (q.vy === 0 ? 0.5 : 1), 0, 0, Math.PI * 2); ctx.fill(); }

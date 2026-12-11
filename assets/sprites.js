@@ -5184,5 +5184,71 @@ window.SPRITES = {
   ],
   "count": 20,
   "tinted": true
+ },
+ "fxwmid1": {
+  "cell": 404,
+  "cellH": 207,
+  "cols": 5,
+  "anchor": [
+   198.5,
+   125.0
+  ],
+  "count": 20,
+  "tinted": true
+ },
+ "fxwsmall3": {
+  "cell": 404,
+  "cellH": 207,
+  "cols": 5,
+  "anchor": [
+   214.0,
+   114.0
+  ],
+  "count": 20,
+  "tinted": true
+ },
+ "fxwmid2": {
+  "cell": 404,
+  "cellH": 207,
+  "cols": 5,
+  "anchor": [
+   214.0,
+   150.0
+  ],
+  "count": 20,
+  "tinted": true
+ },
+ "fxwmid3": {
+  "cell": 404,
+  "cellH": 207,
+  "cols": 5,
+  "anchor": [
+   214.0,
+   133.0
+  ],
+  "count": 20,
+  "tinted": true
+ },
+ "fxwbig2": {
+  "cell": 404,
+  "cellH": 207,
+  "cols": 5,
+  "anchor": [
+   214.5,
+   132.5
+  ],
+  "count": 20,
+  "tinted": true
+ },
+ "fxwsmall2": {
+  "cell": 404,
+  "cellH": 207,
+  "cols": 5,
+  "anchor": [
+   233.5,
+   114.0
+  ],
+  "count": 20,
+  "tinted": true
  }
 };
