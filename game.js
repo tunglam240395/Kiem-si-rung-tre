@@ -1266,7 +1266,7 @@ function burst(x, y, dir, n, heavy) {
 function dust(x, n = 5) { for (let i = 0; i < n; i++) parts.push({ k: 'dust', x: x + rand(-20, 20), y: GROUND - 4, vx: rand(-80, 80), vy: rand(-50, -10), l: 0, m: rand(0.35, 0.6), r: rand(8, 16) }); }
 const JUMP_FX = ['fxjump', 'fxjump2', 'fxjump3']; let lastJumpFx = '';   // khói bật nhảy: chỉ dùng cho nhảy, chọn ngẫu nhiên, không lặp lại kiểu vừa dùng
 function jumpFx() { const a = JUMP_FX.filter(n => S[n] && n !== lastJumpFx); lastJumpFx = a.length ? a[Math.floor(Math.random() * a.length)] : lastJumpFx; return lastJumpFx; }
-const FX_DRAWN = { fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxwring: 1, fxraftlap: 1, fxraftpush: 1, fxraftstomp: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
+const FX_DRAWN = { fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxwring: 1, fxraftlap: 1, fxraftpush: 1, fxraftstomp: 1, fxwturn: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
 function fx(nm, x, sc = 1, fps = 15, vx = 0, fl = 1) {   // fl = -1: lật ngang (bụi bay sang trái)
   if (!S[nm]) return;
   parts.push({ k: 'fx', nm, x, y: GROUND + 2, vx: vx * 0.3, vy: 0, l: 0, m: S[nm].count / fps, sc, fl, still: FX_DRAWN[nm] });   // sheet vẽ sẵn: đứng yên sát đất, không trôi lên
@@ -1461,7 +1461,7 @@ function updSwim(p, dt) {
   if (S.swim && p.sheet !== 'swim' && !p.dip) { p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; }
   const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), SA = S.swim && S.swim.anims;
   let turning = p.sheet === 'swim' && /^turn/.test(p.anim) && !p.done;
-  if (!turning && mv && mv !== p.face && SA && SA.turn && p.sheet === 'swim' && !p.dip) { p.anim = ''; setAnim(p, SA.turn2 && Math.random() < 0.5 ? 'turn2' : 'turn'); turning = true; }   // quay qua mặt trước hoặc qua lưng (ngẫu nhiên)   // quay người dưới nước
+  if (!turning && mv && mv !== p.face && SA && SA.turn && p.sheet === 'swim' && !p.dip) { p.anim = ''; setAnim(p, SA.turn2 && Math.random() < 0.5 ? 'turn2' : 'turn'); turning = true; if (S.fxwturn) parts.push({ k: 'fx', nm: 'fxwturn', x: p.x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S.fxwturn.count / 24, sc: 0.65, fl: p.face, still: 1 }); }   // nước xoáy khi quay người (sheet vẽ quay phải -> trái; quay trái -> phải thì lật)   // quay qua mặt trước hoặc qua lưng (ngẫu nhiên)   // quay người dưới nước
   else if (mv && !turning) p.face = mv;
   p.vx += ((turning ? 0 : mv) * SPEED * SWIM_K - p.vx) * Math.min(1, dt * 4);
   if (pressed.jump && p.vz === 0 && !p.dip && !p.jprep) { p.jprep = JPREP; p.jo = 0; }   // bấm nhảy: nhún xuống lấy đà một nhịp rồi mới bật
@@ -2214,7 +2214,7 @@ function drawEntity(e) {
 function drawParts(back) {   // back=true: chỉ đất đá văng của đòn bổ (sau nhân vật); 'water': chỉ té nước (sau đá phía trước); không có: phần còn lại
   const mode = back === true ? 'back' : back || '';
   for (const q of parts) {
-    if ((q.k === 'fxd' ? 'back' : q.k === 'drop' || q.k === 'ripple' || (q.k === 'fx' && (q.nm === 'fxsplash' || q.nm === 'fxstompw' || q.nm === 'fxwfall' || q.nm === 'fxwjump' || q.nm === 'fxwstroke' || q.nm === 'fxwwake' || q.nm === 'fxwring' || q.nm === 'fxraftlap' || q.nm === 'fxraftpush' || q.nm === 'fxraftstomp')) ? 'water' : '') !== mode) continue;
+    if ((q.k === 'fxd' ? 'back' : q.k === 'drop' || q.k === 'ripple' || (q.k === 'fx' && (q.nm === 'fxsplash' || q.nm === 'fxstompw' || q.nm === 'fxwfall' || q.nm === 'fxwjump' || q.nm === 'fxwstroke' || q.nm === 'fxwwake' || q.nm === 'fxwring' || q.nm === 'fxraftlap' || q.nm === 'fxraftpush' || q.nm === 'fxraftstomp' || q.nm === 'fxwturn')) ? 'water' : '') !== mode) continue;
     const u = q.l / q.m, x = q.x - camX;
     if (q.k === 'spark') { ctx.strokeStyle = q.c; ctx.globalAlpha = 1 - u; ctx.lineWidth = 3 * (1 - u) + 1; ctx.beginPath(); ctx.moveTo(x, q.y); ctx.lineTo(x - q.vx * 0.025, q.y - q.vy * 0.025); ctx.stroke(); }
     else if (q.k === 'ink') { ctx.globalAlpha = 1 - u * u; ctx.fillStyle = '#7d1622'; ctx.beginPath(); ctx.ellipse(x, q.y, q.r * (q.vy === 0 ? 1.8 : 1), q.r * (q.vy === 0 ? 0.5 : 1), 0, 0, Math.PI * 2); ctx.fill(); }

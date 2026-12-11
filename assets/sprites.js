@@ -5184,5 +5184,16 @@ window.SPRITES = {
   ],
   "count": 20,
   "tinted": true
+ },
+ "fxwturn": {
+  "cell": 404,
+  "cellH": 207,
+  "cols": 5,
+  "anchor": [
+   205.5,
+   135.0
+  ],
+  "count": 20,
+  "tinted": true
  }
 };
