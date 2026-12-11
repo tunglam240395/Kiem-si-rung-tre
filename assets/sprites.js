@@ -5250,5 +5250,159 @@ window.SPRITES = {
   ],
   "count": 20,
   "tinted": true
+ },
+ "fxwstrike": {
+  "cell": 303,
+  "cellH": 237,
+  "cols": 6,
+  "anchor": [
+   156.75,
+   150.125
+  ],
+  "count": 30,
+  "tinted": true
+ },
+ "fxwjump3": {
+  "cell": 288,
+  "cellH": 204,
+  "cols": 6,
+  "anchor": [
+   144.25,
+   150.875
+  ],
+  "count": 30,
+  "tinted": true
+ },
+ "fxwfall2": {
+  "cell": 303,
+  "cellH": 226,
+  "cols": 6,
+  "anchor": [
+   159.0,
+   132.54166666666666
+  ],
+  "count": 30,
+  "tinted": true
+ },
+ "fxwfall3": {
+  "cell": 288,
+  "cellH": 218,
+  "cols": 6,
+  "anchor": [
+   144.5,
+   157.41666666666669
+  ],
+  "count": 30,
+  "tinted": true
+ },
+ "fxstompw3": {
+  "cell": 288,
+  "cellH": 270,
+  "cols": 6,
+  "anchor": [
+   144.5,
+   170.91666666666669
+  ],
+  "count": 30,
+  "tinted": true
+ },
+ "fxstompw2": {
+  "cell": 237,
+  "cellH": 281,
+  "cols": 6,
+  "anchor": [
+   120.5,
+   159.54166666666669
+  ],
+  "count": 30,
+  "tinted": true
+ },
+ "fxwjump2": {
+  "cell": 288,
+  "cellH": 245,
+  "cols": 6,
+  "anchor": [
+   145.0,
+   150.70833333333331
+  ],
+  "count": 30,
+  "tinted": true
+ },
+ "fxwsmall4": {
+  "cell": 404,
+  "cellH": 207,
+  "cols": 5,
+  "anchor": [
+   210.0,
+   139.0
+  ],
+  "count": 20,
+  "tinted": true
+ },
+ "fxwmid4": {
+  "cell": 404,
+  "cellH": 207,
+  "cols": 5,
+  "anchor": [
+   218.0,
+   135.0
+  ],
+  "count": 20,
+  "tinted": true
+ },
+ "fxwbig4": {
+  "cell": 404,
+  "cellH": 207,
+  "cols": 5,
+  "anchor": [
+   204.5,
+   139.0
+  ],
+  "count": 20,
+  "tinted": true
+ },
+ "fxwbig3": {
+  "cell": 404,
+  "cellH": 207,
+  "cols": 5,
+  "anchor": [
+   205.0,
+   150.0
+  ],
+  "count": 20,
+  "tinted": true
+ },
+ "fxwmid5": {
+  "cell": 404,
+  "cellH": 207,
+  "cols": 5,
+  "anchor": [
+   198.5,
+   128.0
+  ],
+  "count": 20,
+  "tinted": true
+ },
+ "fxwring2": {
+  "cell": 404,
+  "cellH": 207,
+  "cols": 5,
+  "anchor": [
+   198.0,
+   143.0
+  ],
+  "count": 20,
+  "tinted": true
+ },
+ "fxwspray2": {
+  "cell": 404,
+  "cellH": 207,
+  "cols": 5,
+  "anchor": [
+   199.0,
+   145.5
+  ],
+  "count": 20,
+  "tinted": true
  }
 };

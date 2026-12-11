@@ -246,12 +246,12 @@ function raftKick(x, vz) {
 const WV = {
   tiers: [
     // cỡ (sc) canh theo chiều cao thật của từng sheet để các biến thể cùng tầng cao ngang nhau
-    [{ nm: 'fxwsmall', sc: [0.35, 0.75] }, { nm: 'fxwsmall2', sc: [0.35, 0.72] }, { nm: 'fxwsmall3', sc: [0.25, 0.5] }, { nm: 'fxwwake', sc: [0.3, 0.6] }],   // nhỏ: gợn, lăn tăn, vệt bọt, đuôi sóng
-    [{ nm: 'fxwmid1', sc: [0.55, 0.9] }, { nm: 'fxwmid2', sc: [0.5, 0.85] }, { nm: 'fxwmid3', sc: [0.65, 1.05] }, { nm: 'fxraftlap', sc: [0.5, 0.85], back: 110 }],   // vừa: sóng lăn, tràn bọt, hai ngọn, sóng vỗ
-    [{ nm: 'fxwbig', sc: [0.38, 0.78] }, { nm: 'fxwbig2', sc: [0.42, 0.85] }],   // to: sóng cuộn vỡ bọt, dồn nước thấp rộng
+    [{ nm: 'fxwsmall', sc: [0.35, 0.75] }, { nm: 'fxwsmall2', sc: [0.35, 0.72] }, { nm: 'fxwsmall3', sc: [0.25, 0.5] }, { nm: 'fxwwake', sc: [0.3, 0.6] }, { nm: 'fxwsmall4', sc: [0.3, 0.6] }],   // nhỏ: gợn, lăn tăn, vệt bọt, đuôi sóng
+    [{ nm: 'fxwmid1', sc: [0.55, 0.9] }, { nm: 'fxwmid2', sc: [0.5, 0.85] }, { nm: 'fxwmid3', sc: [0.65, 1.05] }, { nm: 'fxraftlap', sc: [0.5, 0.85], back: 110 }, { nm: 'fxwmid4', sc: [0.5, 0.85] }, { nm: 'fxwmid5', sc: [0.5, 0.85] }],   // vừa: sóng lăn, tràn bọt, hai ngọn, sóng vỗ
+    [{ nm: 'fxwbig', sc: [0.38, 0.78] }, { nm: 'fxwbig2', sc: [0.42, 0.85] }, { nm: 'fxwbig3', sc: [0.4, 0.8] }, { nm: 'fxwbig4', sc: [0.4, 0.8] }],   // to: sóng cuộn vỡ bọt, dồn nước thấp rộng
   ],
-  radial: [{ nm: 'fxwring', sc: [0.3, 0.85] }],                                   // vòng loang (nước bị nhấn tại chỗ)
-  spray: { nm: 'fxwstroke', sc: [0.4, 0.8], fps: 22 }, MIN: 0.05,
+  radial: [{ nm: 'fxwring', sc: [0.3, 0.85] }, { nm: 'fxwring2', sc: [0.3, 0.8] }],                                   // vòng loang (nước bị nhấn tại chỗ)
+  spray: [{ nm: 'fxwstroke', sc: [0.4, 0.8], fps: 22, dir: -1 }, { nm: 'fxwspray2', sc: [0.4, 0.75], fps: 22, dir: 1 }], MIN: 0.05,   // dir: hướng nước té trong sheet (-1 sang trái)
 };
 // luân phiên biến thể: mỗi tầng có một "túi" xáo trộn, rút lần lượt hết túi mới xáo lại (không lặp cùng mảnh liên tiếp) -> đều tay mà vẫn ngẫu nhiên
 const WBAG = {};
@@ -274,7 +274,8 @@ function waveBit(x, I, dir, kind = 'push') {
   const v = pickVar('t' + k, T[k]), t = clamp(f - Math.floor(f), 0, 1);
   const sc = (v.sc[0] + (v.sc[1] - v.sc[0]) * t) * rand(0.88, 1.12), fl = dir || (Math.random() < 0.5 ? 1 : -1);
   parts.push({ k: 'fx', nm: v.nm, x: x + fl * (v.back || 0) * sc, y, vx: 0, vy: 0, l: 0, m: S[v.nm].count / (v.fps || 18) * rand(0.9, 1.15), sc, fl, still: 1 });
-  if (WV.spray && S[WV.spray.nm] && I > 0.8 && Math.random() < 0.35) { const q = (I - 0.8) / 0.2; parts.push({ k: 'fx', nm: WV.spray.nm, x, y, vx: 0, vy: 0, l: 0, m: S[WV.spray.nm].count / WV.spray.fps, sc: (WV.spray.sc[0] + (WV.spray.sc[1] - WV.spray.sc[0]) * q) * rand(0.85, 1.15), fl: -fl, still: 1 }); }   // rất mạnh: thêm nước té lên (sheet té bắn sang trái -> lật theo hướng sóng)
+  const SP = WV.spray.filter((v) => S[v.nm]);
+  if (SP.length && I > 0.8 && Math.random() < 0.35) { const q = (I - 0.8) / 0.2, w = pickVar('spray', SP); parts.push({ k: 'fx', nm: w.nm, x, y, vx: 0, vy: 0, l: 0, m: S[w.nm].count / w.fps, sc: (w.sc[0] + (w.sc[1] - w.sc[0]) * q) * rand(0.85, 1.15), fl: fl * w.dir, still: 1 }); }   // rất mạnh: thêm nước té lên theo hướng sóng
 }
 function waveEmit(o, key, I, dt, at) {   // phát mảnh sóng đều theo cường độ: càng mạnh càng dày; at() -> [x, dir, kind]
   if (I < WV.MIN) { o[key] = 0; return; }
@@ -324,6 +325,8 @@ function raftDrift(r, dt) {
     waveEmit(r, 'wDB', I * 0.6, dt, () => [sd > 0 ? r.x + rand(-20, 40) : r.x + r.w - rand(-20, 40), 0]); }
 }
 // biến thể sheet chính (fxwjump, fxwjump2, fxwjump3...): thêm file là tự vào vòng random, không lặp liên tiếp
+const MAIN_K = { fxwjump3: 1.15, fxstompw2: 1.25 };   // cỡ riêng biến thể (bật mạnh to hơn, váy nước ngang rộng hơn); còn lại = cỡ bản gốc
+const mainK = (nm) => MAIN_K[nm] || 1;
 function mainVar(base) { const L = Object.keys(S).filter((k) => k === base || (k.startsWith(base) && /^\d+$/.test(k.slice(base.length)))); return L.length ? pickVar('m_' + base, L) : null; }
 const onScreenR = (r) => r.x - camX < W + 80 && r.x + r.w - camX > -80;
 function raftBurst(r, s, lv) {   // lúc va chạm (nhảy lên / đáp / dẫm): một loạt mảnh sóng ngay lập tức, đầu bè bị dẫm mạnh hơn
@@ -394,7 +397,7 @@ function drawWaterLip() {   // vẽ lại mặt nước của nền (mờ) phủ
 function wjumpFx(x) {   // nhảy khỏi mặt nước: nước kéo theo người rồi rơi lại, sóng loang
   const nm = mainVar('fxwjump'); if (!nm) { splash(x, 0.7); return; }
   waterForce(x, 0.3);
-  parts.push({ k: 'fx', nm, x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: 1.1, still: 1, fl: Math.random() < 0.5 ? 1 : -1 });
+  parts.push({ k: 'fx', nm, x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: 1.1 * mainK(nm), still: 1, fl: Math.random() < 0.5 ? 1 : -1 });
   waterDisturb(x, 0.5, 1.1);
 }
 // nước quanh Nam khi đang nổi: ghép mảnh sóng theo chuyển động (waveEmit), không có sóng riêng cho từng động tác
@@ -419,7 +422,7 @@ function swimWater(p, dt, mv, prevF, turning) {
 function splash(x, big = 1) {
   waterForce(x, 0.4 * big);   // té nước hất lá, đẩy bè
   sfx('land'); const fnm = mainVar('fxwfall');
-  if (fnm) { parts.push({ k: 'fx', nm: fnm, x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[fnm].count / 24, fl: Math.random() < 0.5 ? 1 : -1, sc: 0.55 + 0.5 * big, still: 1 }); waterDisturb(x, clamp(0.35 + 0.4 * big, 0, 0.9), 1.3); return; }   // rơi xuống nước: sheet riêng có sẵn giọt + sóng loang
+  if (fnm) { parts.push({ k: 'fx', nm: fnm, x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[fnm].count / 24, fl: Math.random() < 0.5 ? 1 : -1, sc: (0.55 + 0.5 * big) * mainK(fnm), still: 1 }); waterDisturb(x, clamp(0.35 + 0.4 * big, 0, 0.9), 1.3); return; }   // rơi xuống nước: sheet riêng có sẵn giọt + sóng loang
   if (S.fxsplash) parts.push({ k: 'fx', nm: 'fxsplash', x, y: GROUND + RV.waterTop + 10, vx: 0, vy: 0, l: 0, m: S.fxsplash.count / 22, sc: 0.55 + 0.45 * big, still: 1 });   // cột nước vẽ sẵn
   for (let i = 0; i < (S.fxsplash ? 6 : 16) * big; i++) parts.push({ k: 'drop', x: x + rand(-30, 30), y: GROUND + RV.waterTop + 4, vx: rand(-160, 160), vy: -rand(200, 620) * big, l: 0, m: rand(0.5, 0.9), r: rand(2.5, 6) });
   parts.push({ k: 'ripple', x, y: GROUND + RV.waterTop + 8, l: 0, m: 0.9, r: 30 * big });
@@ -1809,7 +1812,7 @@ function strikeWater(x, face, full) {
   const k = full ? 1 : 0.7, y = GROUND + RV.waterTop + 8;
   sfx('land'); shake = Math.max(shake, full ? 18 : 12); waterForce(x, full ? 1.4 : 0.95);
   const nm = mainVar('fxwstrike');
-  if (nm) parts.push({ k: 'fx', nm, x, y, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: 1.2 * (0.8 + 0.2 * k), fl: face, still: 1 });
+  if (nm) parts.push({ k: 'fx', nm, x, y, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: 1.65 * (0.8 + 0.2 * k), fl: face, still: 1 });
   else {
     const sp = mainVar('fxstompw'); if (sp) parts.push({ k: 'fx', nm: sp, x, y, vx: 0, vy: 0, l: 0, m: S[sp].count / 26, sc: 1.05 * (0.75 + 0.25 * k), fl: face, still: 1 });   // cột nước chính
     if (S.fxwstroke) for (let i = 0; i < 2 + k * 2; i++) parts.push({ k: 'fx', nm: 'fxwstroke', x: x + face * rand(10, 60), y, vx: 0, vy: 0, l: -i * 0.05, m: S.fxwstroke.count / 22, sc: rand(0.7, 1) * (0.7 + 0.3 * k), fl: -face, still: 1 });   // nước té về phía trước nhát chém (sheet té sang trái -> lật)
@@ -1820,7 +1823,7 @@ function strikeWater(x, face, full) {
 }
 function stompWater(x) {
   sfx('land'); sfx('heavy'); shake = Math.max(shake, 10); waterForce(x, 1);
-  const nm = mainVar('fxstompw'); parts.push({ k: 'fx', nm, x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: 1.5, still: 1, fl: Math.random() < 0.5 ? 1 : -1 });
+  const nm = mainVar('fxstompw'); parts.push({ k: 'fx', nm, x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: 1.5 * mainK(nm), still: 1, fl: Math.random() < 0.5 ? 1 : -1 });
   waterDisturb(x, 1, 1.6);
 }
 function updPlayer(dt) {
