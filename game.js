@@ -325,7 +325,8 @@ function raftDrift(r, dt) {
     waveEmit(r, 'wDB', I * 0.6, dt, () => [sd > 0 ? r.x + rand(-20, 40) : r.x + r.w - rand(-20, 40), 0]); }
 }
 // biến thể sheet chính (fxwjump, fxwjump2, fxwjump3...): thêm file là tự vào vòng random, không lặp liên tiếp
-const MAIN_K = { fxwjump3: 1.15, fxstompw2: 1.25 };   // cỡ riêng biến thể (bật mạnh to hơn, váy nước ngang rộng hơn); còn lại = cỡ bản gốc
+// biến thể chỉ để random, KHÔNG làm lố hơn bản gốc: biến thể nào vẽ cao hơn bản gốc thì thu nhỏ về bằng chiều cao bản gốc (đo trên sheet), không phóng to bản nào
+const MAIN_K = { fxwfall3: 0.76, fxwjump3: 0.96 };
 const mainK = (nm) => MAIN_K[nm] || 1;
 function mainVar(base) { const L = Object.keys(S).filter((k) => k === base || (k.startsWith(base) && /^\d+$/.test(k.slice(base.length)))); return L.length ? pickVar('m_' + base, L) : null; }
 const onScreenR = (r) => r.x - camX < W + 80 && r.x + r.w - camX > -80;
