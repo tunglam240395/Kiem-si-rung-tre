@@ -333,6 +333,7 @@ function raftDrift(r, dt) {
   if (!dx) return;
   for (const e of [P, ...enemies]) if (!e.wet && raftAt(e.x) === r && (e.base || 0) > 0 && hz(e) < 30) e.x += dx;   // người trên bè trôi theo
   for (const c of [P, ...enemies]) if (c.safeX && raftAt(c.safeX) === r) c.safeX += dx;
+  if (P.wet && P.cling === r) P.x += dx;   // đang bám / đẩy: đi theo bè
   r.x = nx;
   if (onScreenR(r) && Math.abs(v) > 12) { const sd = Math.sign(v), I = clamp(Math.abs(v) / 260, 0, 0.8);   // bè trôi: sóng mũi phía trước, đuôi sóng phía sau
     waveEmit(r, 'wDF', I, dt, () => [sd > 0 ? r.x + r.w - rand(0, 30) : r.x + rand(0, 30), sd]);
@@ -354,6 +355,7 @@ function updRafts(dt) {
   for (const r of RV.rafts) {
     let load = 0, mom = 0;
     for (const e of [P, ...enemies]) if ((e.base || 0) > 0 && hz(e) > -(e.base) - 1 && e.z <= 1 && raftAt(e.x) === r && !e.wet) { const w = e === P ? 1 : (e.scale || 1); load += w; mom += w * (e.x - r.x - r.w / 2) / (r.w / 2); }
+    if (P.wet && P.cling === r) { load += CLG.load; mom += CLG.load * clamp((P.x - r.x - r.w / 2) / (r.w / 2), -1, 1); }   // Nam bám mép bè: đè 1 phần sức nặng lên mép đó
     const eq = load * 3.5, teq = mom * 0.03;              // chìm thêm ~3.5px mỗi người; nghiêng nhẹ về phía người đứng
     r.dy = r.dy || 0; r.vy = r.vy || 0; r.tilt = r.tilt || 0; r.vt = r.vt || 0;
     r.vy += (-(r.dy - eq) * 55 - r.vy * 3.6) * dt; r.dy += r.vy * dt;
@@ -1627,13 +1629,29 @@ function swimPhys(p, ox) {
   else if (p.vz <= 0) { p.vz = Math.max(p.vz, -340); if (p.z <= zs + 6) { p.z = zs + Math.sin(clock * 2.4) * 5 - (p.jo || 0); p.vz = 0; } }
   if (solidAt(p.x) && p.z < -30) p.x = ox;      // không luồn xuống dưới bè / bến: phải nhảy lên
 }
+// ---- Nam bám bè / đẩy bè: bơi sát mép bè (mặt hướng vào bè) thì bám 1 phần người lên bè; bấm đi tiếp về phía bè thì đạp chân đẩy bè trôi
+const CLG = { reach: 14, load: 0.5, acc: 240, vmax: 70 };
+function raftEdge(p) {   // [bè, sd]: sd = 1 bè ở bên phải Nam
+  for (const r of RV.rafts) { const L = r.x + 55, R = r.x + r.w - 55;
+    if (p.x <= L && L - p.x < CLG.reach) return [r, 1];
+    if (p.x >= R && p.x - R < CLG.reach) return [r, -1]; }
+  return null;
+}
+function updCling(p, dt, mv) {   // trả về: 0 không bám, 1 bám yên, 2 đang đẩy
+  const ed = !p.dip && !p.jprep && p.z < -30 ? raftEdge(p) : null;
+  if (!ed || p.face !== ed[1] || mv === -ed[1]) { p.cling = null; return 0; }
+  const [r, sd] = ed; p.cling = r; p.clingSd = sd;
+  if (mv !== sd) return 1;
+  if (sd * (r.vxr || 0) < CLG.vmax) r.vxr = (r.vxr || 0) + sd * Math.min(CLG.acc * dt, CLG.vmax - sd * (r.vxr || 0));
+  p.vx = 0; return 2;
+}
 function updSwim(p, dt) {
   if (p.carryE) releaseCarry();
   if (p.qc) dropHeld(true);
   if (p.sheet === 'carry') setCarrySheet(false);
   p.inv = Math.max(0, p.inv - dt); p.flash = Math.max(0, p.flash - dt * 5);
   if (p.state === 'dead') { adv(p, dt); p.vx *= Math.pow(0.05, dt); phys(p, dt); p.deadT += dt; return; }
-  p.state = 'swim';
+  p.state = 'swim'; p.cling = null;   // bám bè: updCling đặt lại mỗi khung
   if (S.swim && p.sheet !== 'swim' && !p.dip) { p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; }
   const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), SA = S.swim && S.swim.anims;
   if (!p.swS && pressed.attack && SA && SA.slash && p.sheet === 'swim' && !p.dip && !p.jprep && !(/^turn/.test(p.anim) && !p.done)) {   // chém khi bơi: rút kiếm chém ngang trước ngực
@@ -1665,11 +1683,17 @@ function updSwim(p, dt) {
   }
   if (p.dip) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), 0, n - 1); }
   else if (turning) { adv(p, dt); swimWater(p, dt, mv, p.frame, !p.done); if (p.done) { p.face = -p.face; setAnim(p, mv ? 'swim' : 'idle'); } }   // quay xong: lật hướng (khung cuối đã quay mặt sang bên kia)
-  else if (SA && SA.idle) { setAnim(p, mv ? 'swim' : 'idle'); const pf = p.frame; adv(p, dt); swimWater(p, dt, mv, pf, false); }      // bấm di chuyển: sải tay bơi; đứng yên: bơi đứng
+  else if (SA && SA.idle) {
+    const cl = updCling(p, dt, mv);   // bám bè: sheet bám (cling / cpush) nếu có, chưa có thì tạm dùng khung bơi
+    if (cl && !p.clOn) { p.clOn = true; if (SA.cgrab) { p.anim = ''; setAnim(p, 'cgrab'); p.clG = true; } }
+    if (!cl) { p.clOn = false; p.clG = false; }
+    if (p.clG && p.done) p.clG = false;
+    if (!p.clG) setAnim(p, cl === 2 ? (SA.cpush ? 'cpush' : 'swim') : cl === 1 ? (SA.cling ? 'cling' : 'idle') : mv ? 'swim' : 'idle');
+    const pf = p.frame; adv(p, dt); swimWater(p, dt, cl === 1 ? 0 : mv, pf, false); }      // bấm di chuyển: sải tay bơi; đứng yên: bơi đứng      // bấm di chuyển: sải tay bơi; đứng yên: bơi đứng
   else { setAnim(p, S.swim ? 'swim' : 'idle'); adv(p, mv ? dt : dt * 0.35); }
   if (!S.fxwwake && mv && Math.random() < dt * 2.5) parts.push({ k: 'ripple', x: p.x - mv * 40, y: GROUND + RV.waterTop + 8, l: 0, m: 0.8, r: 24 });
   phys(p, dt);
-  if (!p.wet) { p.state = 'idle'; p.wasAir = true; if (p.sheet === 'swim') { p.tab = p.sheet = 'hero'; p.anim = ''; setAnim(p, 'jump'); } }
+  if (!p.wet) { p.cling = null; p.clOn = false; p.state = 'idle'; p.wasAir = true; if (p.sheet === 'swim') { p.tab = p.sheet = 'hero'; p.anim = ''; setAnim(p, 'jump'); } }
 }
 function drown(e) {
   e.wet = false; e.z = 0; e.vz = 0; e.vx = 0;
