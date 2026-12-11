@@ -228,7 +228,7 @@ function dropAt(x) { if (!RV || x < RV.pierEnd - 12 || x >= RV.bank.solid) retur
 function bridgeDrop(x) { const B = S.bg4 && S.bg4.bridge, d = (S.bg4 && S.bg4.bridgeDrop) || 0; if (!B || !d) return 0; const t = Math.min(x - B[0], B[1] - x); return t <= 0 ? 0 : d * Math.min(1, t / 60); }
 const hz = (e) => e.z - (e.base || 0);       // độ cao thật so với mặt đường
 // bè có chút vật lý: lò xo dọc (người nhảy lên -> bè chìm xuống rồi nhấp nhô tắt dần), nghiêng theo chỗ người đứng
-function bobOf(r) { return r ? Math.sin(clock * 1.6 + r.x * 0.0013) * 4.5 + (r.dy || 0) : 0; }
+function bobOf(r) { return r ? Math.sin(clock * 1.6 + (r.x0 ?? r.x) * 0.0013) * 4.5 + (r.dy || 0) : 0; }
 function bobAt(x) { const r = raftAt(x); return r ? bobOf(r) + (r.tilt || 0) * (x - r.x - r.w / 2) : 0; }
 // lực dồn xuống bè (nhảy lên / đáp xuống / dậm): bè chìm xuống, nghiêng về phía chỗ dẫm (càng xa giữa bè càng nghiêng), nước dưới bè té ra
 function raftKick(x, vz) {
@@ -292,6 +292,39 @@ function updWaterDist(dt) {
     if (u < 0.5) waveEmit(d, 'r', I * 0.8 * (1 - 2 * u), dt * 0.35, () => [d.x + rand(-25, 25), 0, 'radial']);   // nước dồn xuống chỗ rơi: vài vòng loang ở giữa lúc đầu
   }
 }
+// ===== LỰC NƯỚC ĐẨY BÈ + LÁ =====
+// cú tác động mạnh vào nước (rơi, nhảy lên, dậm, chém) đẩy nước ra xa -> bè trôi ra xa chỗ đó (càng gần càng mạnh), nước cản nên chậm dần.
+// Bè buộc dây neo lỏng (giả định): trôi xa tối đa ~RD.max px khỏi chỗ cũ, rồi rất chậm dạt về -> màn chơi không bị kẹt. Người đứng trên bè trôi theo.
+const RD = { R: 620, k: 230, drag: 0.85, home: 0.12, max: 230 };
+function waterForce(x, F) {   // F ~ 0..1.4 (rơi nhẹ ~0.4, dậm ~1, chém gồng đủ ~1.4)
+  if (!RV) return;
+  pushLeaves(x, GROUND + RV.waterTop + 10, 220 + 260 * F, 70 + 170 * F);
+  for (const r of RV.rafts) {
+    if (x > r.x && x < r.x + r.w) continue;                    // tác động ngay trên bè: lực dồn xuống (raftKick), không đẩy ngang
+    const d = x < r.x ? r.x - x : x - r.x - r.w; if (d > RD.R) continue;
+    const u = 1 - d / RD.R; r.vxr = (r.vxr || 0) + (x < r.x ? 1 : -1) * RD.k * F * u * u;
+    r.vt = (r.vt || 0) + (x < r.x ? 1 : -1) * 0.25 * F * u;     // sóng đập vào cạnh bè: lắc nhẹ
+  }
+}
+function raftDrift(r, dt) {
+  if (r.x0 == null) r.x0 = r.x;
+  const off = r.x - r.x0; let v = r.vxr || 0;
+  v += -off * RD.home * dt;                                       // dây neo kéo về rất chậm
+  if (Math.abs(off) > RD.max * 0.7 && Math.sign(v) === Math.sign(off)) v *= Math.exp(-6 * (Math.abs(off) / RD.max - 0.7) * dt * 10);   // căng dây: hãm lại gần giới hạn
+  v *= Math.exp(-RD.drag * dt);
+  let nx = clamp(r.x + v * dt, r.x0 - RD.max, r.x0 + RD.max); if (nx !== r.x + v * dt) v = 0;
+  nx = clamp(nx, RV.pierEnd + 20, RV.bank.solid - r.w - 20);
+  const dx = nx - r.x; r.vxr = Math.abs(v) < 0.5 && Math.abs(off) < 0.5 ? 0 : v;
+  if (!dx) return;
+  for (const e of [P, ...enemies]) if (!e.wet && raftAt(e.x) === r && (e.base || 0) > 0 && hz(e) < 30) e.x += dx;   // người trên bè trôi theo
+  for (const c of [P, ...enemies]) if (c.safeX && raftAt(c.safeX) === r) c.safeX += dx;
+  r.x = nx;
+  if (onScreenR(r) && Math.abs(v) > 12) { const sd = Math.sign(v), I = clamp(Math.abs(v) / 260, 0, 0.8);   // bè trôi: sóng mũi phía trước, đuôi sóng phía sau
+    waveEmit(r, 'wDF', I, dt, () => [sd > 0 ? r.x + r.w - rand(0, 30) : r.x + rand(0, 30), sd]);
+    waveEmit(r, 'wDB', I * 0.6, dt, () => [sd > 0 ? r.x + rand(-20, 40) : r.x + r.w - rand(-20, 40), 0]); }
+}
+// biến thể sheet chính (fxwjump, fxwjump2, fxwjump3...): thêm file là tự vào vòng random, không lặp liên tiếp
+function mainVar(base) { const L = Object.keys(S).filter((k) => k === base || (k.startsWith(base) && /^\d+$/.test(k.slice(base.length)))); return L.length ? pickVar('m_' + base, L) : null; }
 const onScreenR = (r) => r.x - camX < W + 80 && r.x + r.w - camX > -80;
 function raftBurst(r, s, lv) {   // lúc va chạm (nhảy lên / đáp / dẫm): một loạt mảnh sóng ngay lập tức, đầu bè bị dẫm mạnh hơn
   if (!onScreenR(r)) return;
@@ -307,8 +340,9 @@ function updRafts(dt) {
     r.dy = r.dy || 0; r.vy = r.vy || 0; r.tilt = r.tilt || 0; r.vt = r.vt || 0;
     r.vy += (-(r.dy - eq) * 55 - r.vy * 3.6) * dt; r.dy += r.vy * dt;
     r.vt += (-(r.tilt - teq) * 40 - r.vt * 5) * dt; r.tilt += r.vt * dt;
+    raftDrift(r, dt);
     if (onScreenR(r)) {   // sóng theo chuyển động của bè: mỗi đầu bè theo tốc độ chìm/nổi của đầu đó (chìm đẩy nước mạnh hơn nổi); nhấp nhô nhẹ lúc yên quá chậm -> không có sóng
-      const bobV = Math.cos(clock * 1.6 + r.x * 0.0013) * 4.5 * 1.6;
+      const bobV = Math.cos(clock * 1.6 + (r.x0 ?? r.x) * 0.0013) * 4.5 * 1.6;
       for (const sd of [-1, 1]) { const v = r.vy + bobV + sd * r.vt * r.w / 2; waveEmit(r, sd < 0 ? 'wL' : 'wR', clamp(Math.abs(v) / 170, 0, 1) * (v > 0 ? 1 : 0.6), dt, () => [sd < 0 ? r.x + rand(0, 35) : r.x + r.w - rand(0, 35), sd, Math.random() < 0.2 ? 'radial' : 'push']); }
       waveEmit(r, 'wM', clamp(Math.abs(r.vy) / 220, 0, 1) * 0.7, dt, () => [r.x + rand(30, r.w - 30), 0]);
     }
@@ -358,9 +392,9 @@ function drawWaterLip() {   // vẽ lại mặt nước của nền (mờ) phủ
   if (F && IMG.rivfront && sw.length) { ctx.save(); ctx.beginPath(); for (const e of sw) ctx.rect(e.x - camX - 170, 0, 340, H); ctx.clip(); ctx.drawImage(IMG.rivfront, Math.round(F.x - camX), F.y); ctx.restore(); }
 }
 function wjumpFx(x) {   // nhảy khỏi mặt nước: nước kéo theo người rồi rơi lại, sóng loang
-  if (!S.fxwjump) { splash(x, 0.7); return; }
-  pushLeaves(x, GROUND + RV.waterTop + 10, 160, 70);
-  parts.push({ k: 'fx', nm: 'fxwjump', x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S.fxwjump.count / 24, sc: 1.1, still: 1 });
+  const nm = mainVar('fxwjump'); if (!nm) { splash(x, 0.7); return; }
+  waterForce(x, 0.3);
+  parts.push({ k: 'fx', nm, x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: 1.1, still: 1, fl: Math.random() < 0.5 ? 1 : -1 });
   waterDisturb(x, 0.5, 1.1);
 }
 // nước quanh Nam khi đang nổi: ghép mảnh sóng theo chuyển động (waveEmit), không có sóng riêng cho từng động tác
@@ -383,9 +417,9 @@ function swimWater(p, dt, mv, prevF, turning) {
   if (p.anim === 'idle' && !turning) waveEmit(p, 'wBob', It * 2.2, dt * 0.18, () => [p.x + rand(-5, 5), 0, 'radial']);   // nhún lên xuống tại chỗ: vòng sóng loang
 }
 function splash(x, big = 1) {
-  pushLeaves(x, GROUND + RV.waterTop + 10, 220 * big, 90 * big);   // té nước hất lá ra
-  sfx('land');
-  if (S.fxwfall) { parts.push({ k: 'fx', nm: 'fxwfall', x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S.fxwfall.count / 24, sc: 0.55 + 0.5 * big, still: 1 }); waterDisturb(x, clamp(0.35 + 0.4 * big, 0, 0.9), 1.3); return; }   // rơi xuống nước: sheet riêng có sẵn giọt + sóng loang
+  waterForce(x, 0.4 * big);   // té nước hất lá, đẩy bè
+  sfx('land'); const fnm = mainVar('fxwfall');
+  if (fnm) { parts.push({ k: 'fx', nm: fnm, x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[fnm].count / 24, fl: Math.random() < 0.5 ? 1 : -1, sc: 0.55 + 0.5 * big, still: 1 }); waterDisturb(x, clamp(0.35 + 0.4 * big, 0, 0.9), 1.3); return; }   // rơi xuống nước: sheet riêng có sẵn giọt + sóng loang
   if (S.fxsplash) parts.push({ k: 'fx', nm: 'fxsplash', x, y: GROUND + RV.waterTop + 10, vx: 0, vy: 0, l: 0, m: S.fxsplash.count / 22, sc: 0.55 + 0.45 * big, still: 1 });   // cột nước vẽ sẵn
   for (let i = 0; i < (S.fxsplash ? 6 : 16) * big; i++) parts.push({ k: 'drop', x: x + rand(-30, 30), y: GROUND + RV.waterTop + 4, vx: rand(-160, 160), vy: -rand(200, 620) * big, l: 0, m: rand(0.5, 0.9), r: rand(2.5, 6) });
   parts.push({ k: 'ripple', x, y: GROUND + RV.waterTop + 8, l: 0, m: 0.9, r: 30 * big });
@@ -1309,11 +1343,13 @@ function burst(x, y, dir, n, heavy) {
 function dust(x, n = 5) { for (let i = 0; i < n; i++) parts.push({ k: 'dust', x: x + rand(-20, 20), y: GROUND - 4, vx: rand(-80, 80), vy: rand(-50, -10), l: 0, m: rand(0.35, 0.6), r: rand(8, 16) }); }
 const JUMP_FX = ['fxjump', 'fxjump2', 'fxjump3']; let lastJumpFx = '';   // khói bật nhảy: chỉ dùng cho nhảy, chọn ngẫu nhiên, không lặp lại kiểu vừa dùng
 function jumpFx() { const a = JUMP_FX.filter(n => S[n] && n !== lastJumpFx); lastJumpFx = a.length ? a[Math.floor(Math.random() * a.length)] : lastJumpFx; return lastJumpFx; }
+const WFX_RE = /^fx(splash|stompw|wfall|wjump|wstroke|wwake|raftlap|wsmall|wbig|wring|wmid|wstrike|wspray)\d*$/;   // té nước / sóng: vẽ ở lớp nước (sau đá phía trước)
+const fxDrawn = (nm) => FX_DRAWN[nm] || (nm !== 'fxsplash' && WFX_RE.test(nm));
 const FX_DRAWN = { fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxraftlap: 1, fxwsmall: 1, fxwbig: 1, fxwring: 1, fxwsmall2: 1, fxwsmall3: 1, fxwmid1: 1, fxwmid2: 1, fxwmid3: 1, fxwbig2: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
 function fx(nm, x, sc = 1, fps = 15, vx = 0, fl = 1) {   // fl = -1: lật ngang (bụi bay sang trái)
   if (!S[nm]) return;
-  parts.push({ k: 'fx', nm, x, y: GROUND + 2, vx: vx * 0.3, vy: 0, l: 0, m: S[nm].count / fps, sc, fl, still: FX_DRAWN[nm] });   // sheet vẽ sẵn: đứng yên sát đất, không trôi lên
-  if (FX_DRAWN[nm]) return;
+  parts.push({ k: 'fx', nm, x, y: GROUND + 2, vx: vx * 0.3, vy: 0, l: 0, m: S[nm].count / fps, sc, fl, still: fxDrawn(nm) });   // sheet vẽ sẵn: đứng yên sát đất, không trôi lên
+  if (fxDrawn(nm)) return;
   const land = nm === 'fxland', n = Math.round((land ? 9 : 6) * sc);
   for (let i = 0; i < n; i++) {           // bụi mềm loang ra hai bên, bay lên và nhạt dần
     const d = Math.random() < 0.5 ? -1 : 1, sp = rand(land ? 90 : 40, land ? 260 : 140) * sc;
@@ -1489,7 +1525,7 @@ function ghostOf(p, dz) { p.ghost = { sheet: p.sheet, anim: p.anim, frame: p.fra
 function swimPhys(p, ox) {
   const zs = swimZ();
   if (!p.wet) { p.wet = true; p.dip = true; p.splashed = false; p.vz = Math.max(p.vz, -520); }
-  if (p.dip && !p.splashed && p.vz <= 0 && p.z <= -RV.waterTop) { p.splashed = true; if (p.stompW && S.fxstompw) stompWater(p.x); else splash(p.x, 1.2); p.stompW = false; }   // té nước đúng lúc chân chạm mặt nước
+  if (p.dip && !p.splashed && p.vz <= 0 && p.z <= -RV.waterTop) { p.splashed = true; if (p.stompW && mainVar('fxstompw')) stompWater(p.x); else splash(p.x, 1.2); p.stompW = false; }   // té nước đúng lúc chân chạm mặt nước
   if (p.dip) { if (p.vz <= 0) { p.vz = Math.max(p.vz, -520); if (p.z <= zs - DIP_C) { p.dip = false; p.z += DIP_C; p.vz = 0; if (S.swim) { ghostOf(p, -DIP_C); p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; setAnim(p, (keys.right || keys.left) ? 'swim' : 'idle'); } } } }
   else if (p.vz <= 0) { p.vz = Math.max(p.vz, -340); if (p.z <= zs + 6) { p.z = zs + Math.sin(clock * 2.4) * 5 - (p.jo || 0); p.vz = 0; } }
   if (solidAt(p.x) && p.z < -30) p.x = ox;      // không luồn xuống dưới bè / bến: phải nhảy lên
@@ -1767,9 +1803,24 @@ function updStomp(p, dt) {
 }
 function stompGround(x) { if (raftAt(x)) { sfx('heavy'); sfx('land'); shake = Math.max(shake, 14); hitstop = Math.max(hitstop, 0.05); return; }   // dậm trên bè: bè chìm, nghiêng, té nước (raftKick lúc chạm) — không có bụi đất
   sfx('heavy'); sfx('land'); shake = Math.max(shake, 16); hitstop = Math.max(hitstop, 0.05); grassKick(x, 10, 230); fx('fxstomp', x, 1.6, 20); }
+// bổ kiếm (gồng) xuống nước: lực rất mạnh. Nếu có sheet chính fxwstrike* thì dùng; chưa có thì ghép từ thư viện sóng:
+// nước bị lưỡi kiếm xẻ -> bắn mạnh về phía trước (hướng chém) + vòng loang tại chỗ + sóng to hai bên + xao động lan xa; đẩy bè, lá rất mạnh
+function strikeWater(x, face, full) {
+  const k = full ? 1 : 0.7, y = GROUND + RV.waterTop + 8;
+  sfx('land'); shake = Math.max(shake, full ? 18 : 12); waterForce(x, full ? 1.4 : 0.95);
+  const nm = mainVar('fxwstrike');
+  if (nm) parts.push({ k: 'fx', nm, x, y, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: 1.2 * (0.8 + 0.2 * k), fl: face, still: 1 });
+  else {
+    const sp = mainVar('fxstompw'); if (sp) parts.push({ k: 'fx', nm: sp, x, y, vx: 0, vy: 0, l: 0, m: S[sp].count / 26, sc: 1.05 * (0.75 + 0.25 * k), fl: face, still: 1 });   // cột nước chính
+    if (S.fxwstroke) for (let i = 0; i < 2 + k * 2; i++) parts.push({ k: 'fx', nm: 'fxwstroke', x: x + face * rand(10, 60), y, vx: 0, vy: 0, l: -i * 0.05, m: S.fxwstroke.count / 22, sc: rand(0.7, 1) * (0.7 + 0.3 * k), fl: -face, still: 1 });   // nước té về phía trước nhát chém (sheet té sang trái -> lật)
+  }
+  for (let i = 0; i < 2; i++) waveBit(x + rand(-20, 20), 0.7 * k + 0.2, 0, 'radial');
+  for (const sd of [face, -face]) for (let i = 0, n = sd === face ? 4 : 2; i < n; i++) waveBit(x + sd * rand(40, 140), (sd === face ? 1 : 0.7) * k, sd);
+  waterDisturb(x, k, full ? 1.9 : 1.5);
+}
 function stompWater(x) {
-  sfx('land'); sfx('heavy'); shake = Math.max(shake, 10); pushLeaves(x, GROUND + RV.waterTop + 10, 380, 150);
-  parts.push({ k: 'fx', nm: 'fxstompw', x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S.fxstompw.count / 24, sc: 1.5, still: 1 });
+  sfx('land'); sfx('heavy'); shake = Math.max(shake, 10); waterForce(x, 1);
+  const nm = mainVar('fxstompw'); parts.push({ k: 'fx', nm, x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: 1.5, still: 1, fl: Math.random() < 0.5 ? 1 : -1 });
   waterDisturb(x, 1, 1.6);
 }
 function updPlayer(dt) {
@@ -1908,6 +1959,8 @@ function updCharge(p, dt, onG) {   // bấm nhanh = chém thường; giữ = g�
     shake = Math.max(shake, A.full ? 16 : 10); hitstop = Math.max(hitstop, 0.05); slow = 0.35; slowT = A.full ? 0.28 : 0.14;
     grassKick(ix, A.full ? 10 : 7, A.full ? 200 : 150);
     if (dusty(ix)) { if (S.fxsmash) parts.push({ k: 'fxd', x: ix, y: GROUND + 2, l: 0, m: 0.95, sc: A.full ? 1 : 0.75 }); }
+    else if (overWater(ix) && dropAt(ix) === null) strikeWater(ix, p.face, A.full);
+    else if (raftAt(ix)) raftKick(ix, A.full ? -2200 : -1500);   // bổ xuống mặt bè: bè chìm, nghiêng về phía nhát chém
   }
   phys(p, dt); return true;
 }
@@ -2258,7 +2311,7 @@ function drawEntity(e) {
 function drawParts(back) {   // back=true: chỉ đất đá văng của đòn bổ (sau nhân vật); 'water': chỉ té nước (sau đá phía trước); không có: phần còn lại
   const mode = back === true ? 'back' : back || '';
   for (const q of parts) {
-    if ((q.k === 'fxd' ? 'back' : q.k === 'drop' || q.k === 'ripple' || (q.k === 'fx' && (q.nm === 'fxsplash' || q.nm === 'fxstompw' || q.nm === 'fxwfall' || q.nm === 'fxwjump' || q.nm === 'fxwstroke' || q.nm === 'fxwwake' || q.nm === 'fxraftlap' || q.nm === 'fxwsmall' || q.nm === 'fxwbig' || q.nm === 'fxwring' || q.nm === 'fxwsmall2' || q.nm === 'fxwsmall3' || q.nm === 'fxwmid1' || q.nm === 'fxwmid2' || q.nm === 'fxwmid3' || q.nm === 'fxwbig2')) ? 'water' : '') !== mode) continue;
+    if ((q.k === 'fxd' ? 'back' : q.k === 'drop' || q.k === 'ripple' || (q.k === 'fx' && WFX_RE.test(q.nm)) ? 'water' : '') !== mode) continue;
     const u = q.l / q.m, x = q.x - camX;
     if (q.k === 'spark') { ctx.strokeStyle = q.c; ctx.globalAlpha = 1 - u; ctx.lineWidth = 3 * (1 - u) + 1; ctx.beginPath(); ctx.moveTo(x, q.y); ctx.lineTo(x - q.vx * 0.025, q.y - q.vy * 0.025); ctx.stroke(); }
     else if (q.k === 'ink') { ctx.globalAlpha = 1 - u * u; ctx.fillStyle = '#7d1622'; ctx.beginPath(); ctx.ellipse(x, q.y, q.r * (q.vy === 0 ? 1.8 : 1), q.r * (q.vy === 0 ? 0.5 : 1), 0, 0, Math.PI * 2); ctx.fill(); }
@@ -2272,10 +2325,10 @@ function drawParts(back) {   // back=true: chỉ đất đá văng của đòn b
     }
     else if (q.k === 'fx') {
       const m = S[q.nm], im = IMG[q.nm], t = u * (m.count - 1), fi = Math.min(m.count - 1, Math.floor(t)), fr = t - fi;
-      const drawn = m.count >= 24 || FX_DRAWN[q.nm];   // sheet vẽ sẵn đoạn tan -> chỉ cần mờ nhẹ ở cuối
+      const drawn = m.count >= 24 || fxDrawn(q.nm);   // sheet vẽ sẵn đoạn tan -> chỉ cần mờ nhẹ ở cuối
       const A = drawn ? (u < 0.85 ? 1 : (1 - u) / 0.15) : u < 0.45 ? 1 : Math.pow(1 - (u - 0.45) / 0.55, 1.3);           // mờ dần
       const soft = drawn ? 0 : Math.min(1, Math.max(0, (u - 0.4) / 0.45));              // nhoè dần như khói tan
-      const gr = FX_DRAWN[q.nm] ? 0.04 : 0.18, sx = q.sc * (1 + gr * u), sy = (q.scy || q.sc) * (1 + (FX_DRAWN[q.nm] ? 0 : 0.08) * u), dx = (q.fl === -1 ? -x : x) - m.anchor[0] * sx, dy = q.y - m.anchor[1] * sy;
+      const gr = fxDrawn(q.nm) ? 0.04 : 0.18, sx = q.sc * (1 + gr * u), sy = (q.scy || q.sc) * (1 + (fxDrawn(q.nm) ? 0 : 0.08) * u), dx = (q.fl === -1 ? -x : x) - m.anchor[0] * sx, dy = q.y - m.anchor[1] * sy;
       if (q.fl === -1) { ctx.save(); ctx.scale(-1, 1); }
       const cell = (src, f, a) => { if (a <= 0.01) return; ctx.globalAlpha = a; ctx.drawImage(src, (f % m.cols) * m.cell, Math.floor(f / m.cols) * m.cellH, m.cell, m.cellH, dx, dy, m.cell * sx, m.cellH * sy); };
       const nx = Math.min(m.count - 1, fi + 1);
@@ -2509,7 +2562,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
   let n = 0;
   await Promise.all(names.map(async (nm) => { if (nm.startsWith('tuft')) { IMG[nm] = { img: await loadImg(`assets/${nm}.png`) }; n++; return; }
     const m = S[nm], img = m.anims && m.pages ? null : await loadImg(`assets/${nm}.webp`);
-    IMG[nm] = m.anims ? (m.pages ? { pg: await Promise.all([...Array(m.pages).keys()].map((k) => loadImg(`assets/${nm}.p${k}.webp`))), ph: m.ph } : { img }) : S[nm].raw ? { img } : S[nm].tinted ? { img, soft: S[nm].count >= 24 || FX_DRAWN[nm] ? null : await loadImg(`assets/${nm}_soft.webp`) }   // khói ám màu sẵn: dùng thẳng ảnh (không canvas -> iPhone không mất hình); sheet tự vẽ đoạn tan không cần bản nhoè
+    IMG[nm] = m.anims ? (m.pages ? { pg: await Promise.all([...Array(m.pages).keys()].map((k) => loadImg(`assets/${nm}.p${k}.webp`))), ph: m.ph } : { img }) : S[nm].raw ? { img } : S[nm].tinted ? { img, soft: S[nm].count >= 24 || fxDrawn(nm) ? null : await loadImg(`assets/${nm}_soft.webp`) }   // khói ám màu sẵn: dùng thẳng ảnh (không canvas -> iPhone không mất hình); sheet tự vẽ đoạn tan không cần bản nhoè
       : { img: tintFx(img), soft: tintFx(await loadImg(`assets/${nm}_soft.webp`)) }; n++;
     ctx.fillStyle = '#20352f'; ctx.fillRect(0, H / 2 - 40, W, 80); ctx.fillStyle = '#efe6d2'; ctx.fillText(`Đang tải nhân vật ${n}/${names.length}…`, W / 2, H / 2); }));
   try { IMG.portrait = await loadImg('assets/portrait.png'); } catch (e) { IMG.portrait = null; }
