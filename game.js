@@ -2409,7 +2409,8 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
   let n = 0;
   await Promise.all(names.map(async (nm) => { if (nm.startsWith('tuft')) { IMG[nm] = { img: await loadImg(`assets/${nm}.png`) }; n++; return; }
     const m = S[nm], img = m.anims && m.pages ? null : await loadImg(`assets/${nm}.webp`);
-    IMG[nm] = m.anims ? (m.pages ? { pg: await Promise.all([...Array(m.pages).keys()].map((k) => loadImg(`assets/${nm}.p${k}.webp`))), ph: m.ph } : { img }) : S[nm].raw ? { img } : { img: tintFx(img), soft: tintFx(await loadImg(`assets/${nm}_soft.webp`)) }; n++;
+    IMG[nm] = m.anims ? (m.pages ? { pg: await Promise.all([...Array(m.pages).keys()].map((k) => loadImg(`assets/${nm}.p${k}.webp`))), ph: m.ph } : { img }) : S[nm].raw ? { img } : S[nm].tinted ? { img, soft: S[nm].count >= 24 || FX_DRAWN[nm] ? null : await loadImg(`assets/${nm}_soft.webp`) }   // khói ám màu sẵn: dùng thẳng ảnh (không canvas -> iPhone không mất hình); sheet tự vẽ đoạn tan không cần bản nhoè
+      : { img: tintFx(img), soft: tintFx(await loadImg(`assets/${nm}_soft.webp`)) }; n++;
     ctx.fillStyle = '#20352f'; ctx.fillRect(0, H / 2 - 40, W, 80); ctx.fillStyle = '#efe6d2'; ctx.fillText(`Đang tải nhân vật ${n}/${names.length}…`, W / 2, H / 2); }));
   try { IMG.portrait = await loadImg('assets/portrait.png'); } catch (e) { IMG.portrait = null; }
   if (S.hall) IMG.hall = await loadImg('assets/' + S.hall.img);

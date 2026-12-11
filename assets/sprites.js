@@ -1394,7 +1394,8 @@ window.SPRITES = {
    106.4,
    181.20000000000002
   ],
-  "count": 24
+  "count": 24,
+  "tinted": true
  },
  "fxland": {
   "cell": 272,
@@ -1404,7 +1405,8 @@ window.SPRITES = {
    136.0,
    125.2
   ],
-  "count": 24
+  "count": 24,
+  "tinted": true
  },
  "tufttall": {
   "cell": 75,
@@ -2107,7 +2109,8 @@ window.SPRITES = {
    90.2,
    165.2
   ],
-  "count": 18
+  "count": 18,
+  "tinted": true
  },
  "leaves": {
   "img": "leaves.webp",
@@ -4844,7 +4847,8 @@ window.SPRITES = {
    168.66666666666666,
    169.0
   ],
-  "count": 18
+  "count": 18,
+  "tinted": true
  },
  "fxgdust": {
   "cell": 338,
@@ -4854,7 +4858,8 @@ window.SPRITES = {
    20.0,
    286.0
   ],
-  "count": 12
+  "count": 12,
+  "tinted": true
  },
  "fxjump2": {
   "cell": 208,
@@ -4864,7 +4869,8 @@ window.SPRITES = {
    104.4,
    187.60000000000002
   ],
-  "count": 24
+  "count": 24,
+  "tinted": true
  },
  "fxjump3": {
   "cell": 208,
@@ -4874,7 +4880,8 @@ window.SPRITES = {
    104.4,
    187.60000000000002
   ],
-  "count": 24
+  "count": 24,
+  "tinted": true
  },
  "npierce": {
   "cell": 692,
@@ -5076,7 +5083,8 @@ window.SPRITES = {
    168.66666666666666,
    162.0
   ],
-  "count": 24
+  "count": 24,
+  "tinted": true
  },
  "fxstompw": {
   "cell": 260,
@@ -5086,6 +5094,7 @@ window.SPRITES = {
    130.0,
    244.0
   ],
-  "count": 24
+  "count": 24,
+  "tinted": true
  }
 };
