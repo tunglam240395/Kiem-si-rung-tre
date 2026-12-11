@@ -241,15 +241,24 @@ function raftKick(x, vz) {
 // ===== SÓNG GHÉP THEO CHUYỂN ĐỘNG =====
 // Không làm sóng riêng cho từng động tác: vật nào trong nước chuyển động thì phát ra các mảnh sóng một lần (sinh ra rồi tan, nằm lại tại chỗ),
 // to/nhỏ và dày/thưa theo cường độ chuyển động I (0..1). Đứng yên (I < MIN) thì không có sóng.
-// small = gợn nhỏ, big = sóng to; back: mảnh sóng chạy ra từ chỗ sinh bao xa (px trong sheet) -> đặt tâm ô lệch theo hướng sóng chạy
-const WV = { small: { nm: 'fxwwake', sc: [0.3, 0.62], fps: 18, back: 0 }, big: { nm: 'fxraftlap', sc: [0.45, 0.95], fps: 18, back: 110 }, spray: { nm: 'fxwstroke', sc: [0.4, 0.85], fps: 22 }, BIG_FROM: 0.45, MIN: 0.05 };
+// 3 tầng sóng: nhỏ / vừa / to, mỗi tầng nhiều biến thể -> chọn ngẫu nhiên cho tự nhiên. I chọn tầng (có xê dịch ngẫu nhiên giữa 2 tầng kề) và cỡ trong tầng.
+// back: mảnh sóng chạy ra xa chỗ sinh bao nhiêu (px trong sheet) -> tâm ô lệch theo hướng sóng chạy. Thêm biến thể: chỉ cần thêm dòng vào tầng.
+const WV = {
+  tiers: [
+    [{ nm: 'fxwsmall', sc: [0.35, 0.75] }, { nm: 'fxwwake', sc: [0.3, 0.6] }],     // nhỏ: gợn, đuôi sóng
+    [{ nm: 'fxraftlap', sc: [0.5, 0.85], back: 110 }],                            // vừa: sóng lăn có chút bọt
+    [{ nm: 'fxwbig', sc: [0.38, 0.78] }],                                          // to: sóng cuộn vỡ bọt, té nước
+  ],
+  spray: { nm: 'fxwstroke', sc: [0.4, 0.8], fps: 22 }, MIN: 0.05,
+};
 function waveBit(x, I, dir) {   // một mảnh sóng sinh tại x, chạy theo dir (1 phải, -1 trái, 0 ngẫu nhiên)
   if (!RV || I < WV.MIN) return;
-  const big = S[WV.big.nm] && I > WV.BIG_FROM && Math.random() < 0.35 + 0.65 * (I - WV.BIG_FROM) / (1 - WV.BIG_FROM), pc = big ? WV.big : WV.small;
-  if (!S[pc.nm]) return;
-  const t = big ? (I - WV.BIG_FROM) / (1 - WV.BIG_FROM) : Math.min(1, I / WV.BIG_FROM), sc = (pc.sc[0] + (pc.sc[1] - pc.sc[0]) * Math.min(1, t)) * rand(0.85, 1.15), fl = dir || (Math.random() < 0.5 ? 1 : -1);
-  parts.push({ k: 'fx', nm: pc.nm, x: x + fl * pc.back * sc, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[pc.nm].count / pc.fps * rand(0.9, 1.15), sc, fl, still: 1 });
-  if (big && WV.spray && S[WV.spray.nm] && I > 0.7 && Math.random() < 0.6) { const k = (I - 0.7) / 0.3; parts.push({ k: 'fx', nm: WV.spray.nm, x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[WV.spray.nm].count / WV.spray.fps, sc: (WV.spray.sc[0] + (WV.spray.sc[1] - WV.spray.sc[0]) * k) * rand(0.85, 1.15), fl: -fl, still: 1 }); }   // rất mạnh: kèm nước té lên (sheet té vẽ bắn sang trái -> lật theo hướng sóng)
+  const T = WV.tiers.map((t) => t.filter((v) => S[v.nm])), f = clamp(I * 3 + rand(-0.4, 0.4), 0, 2.999);
+  let k = Math.floor(f); if (!T[k].length) { const alt = [k - 1, k + 1, k - 2, k + 2].find((q) => T[q] && T[q].length); if (alt == null) return; k = alt; }
+  const v = T[k][Math.floor(Math.random() * T[k].length)], t = clamp(f - Math.floor(f), 0, 1);
+  const sc = (v.sc[0] + (v.sc[1] - v.sc[0]) * t) * rand(0.88, 1.12), fl = dir || (Math.random() < 0.5 ? 1 : -1);
+  parts.push({ k: 'fx', nm: v.nm, x: x + fl * (v.back || 0) * sc, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[v.nm].count / (v.fps || 18) * rand(0.9, 1.15), sc, fl, still: 1 });
+  if (WV.spray && S[WV.spray.nm] && I > 0.8 && Math.random() < 0.35) { const q = (I - 0.8) / 0.2; parts.push({ k: 'fx', nm: WV.spray.nm, x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[WV.spray.nm].count / WV.spray.fps, sc: (WV.spray.sc[0] + (WV.spray.sc[1] - WV.spray.sc[0]) * q) * rand(0.85, 1.15), fl: -fl, still: 1 }); }   // rất mạnh: thêm nước té lên (sheet té bắn sang trái -> lật theo hướng sóng)
 }
 function waveEmit(o, key, I, dt, at) {   // phát mảnh sóng đều theo cường độ: càng mạnh càng dày; at() -> [x, dir]
   if (I < WV.MIN) { o[key] = 0; return; }
@@ -1271,7 +1280,7 @@ function burst(x, y, dir, n, heavy) {
 function dust(x, n = 5) { for (let i = 0; i < n; i++) parts.push({ k: 'dust', x: x + rand(-20, 20), y: GROUND - 4, vx: rand(-80, 80), vy: rand(-50, -10), l: 0, m: rand(0.35, 0.6), r: rand(8, 16) }); }
 const JUMP_FX = ['fxjump', 'fxjump2', 'fxjump3']; let lastJumpFx = '';   // khói bật nhảy: chỉ dùng cho nhảy, chọn ngẫu nhiên, không lặp lại kiểu vừa dùng
 function jumpFx() { const a = JUMP_FX.filter(n => S[n] && n !== lastJumpFx); lastJumpFx = a.length ? a[Math.floor(Math.random() * a.length)] : lastJumpFx; return lastJumpFx; }
-const FX_DRAWN = { fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxraftlap: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
+const FX_DRAWN = { fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxraftlap: 1, fxwsmall: 1, fxwbig: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
 function fx(nm, x, sc = 1, fps = 15, vx = 0, fl = 1) {   // fl = -1: lật ngang (bụi bay sang trái)
   if (!S[nm]) return;
   parts.push({ k: 'fx', nm, x, y: GROUND + 2, vx: vx * 0.3, vy: 0, l: 0, m: S[nm].count / fps, sc, fl, still: FX_DRAWN[nm] });   // sheet vẽ sẵn: đứng yên sát đất, không trôi lên
@@ -2219,7 +2228,7 @@ function drawEntity(e) {
 function drawParts(back) {   // back=true: chỉ đất đá văng của đòn bổ (sau nhân vật); 'water': chỉ té nước (sau đá phía trước); không có: phần còn lại
   const mode = back === true ? 'back' : back || '';
   for (const q of parts) {
-    if ((q.k === 'fxd' ? 'back' : q.k === 'drop' || q.k === 'ripple' || (q.k === 'fx' && (q.nm === 'fxsplash' || q.nm === 'fxstompw' || q.nm === 'fxwfall' || q.nm === 'fxwjump' || q.nm === 'fxwstroke' || q.nm === 'fxwwake' || q.nm === 'fxraftlap')) ? 'water' : '') !== mode) continue;
+    if ((q.k === 'fxd' ? 'back' : q.k === 'drop' || q.k === 'ripple' || (q.k === 'fx' && (q.nm === 'fxsplash' || q.nm === 'fxstompw' || q.nm === 'fxwfall' || q.nm === 'fxwjump' || q.nm === 'fxwstroke' || q.nm === 'fxwwake' || q.nm === 'fxraftlap' || q.nm === 'fxwsmall' || q.nm === 'fxwbig')) ? 'water' : '') !== mode) continue;
     const u = q.l / q.m, x = q.x - camX;
     if (q.k === 'spark') { ctx.strokeStyle = q.c; ctx.globalAlpha = 1 - u; ctx.lineWidth = 3 * (1 - u) + 1; ctx.beginPath(); ctx.moveTo(x, q.y); ctx.lineTo(x - q.vx * 0.025, q.y - q.vy * 0.025); ctx.stroke(); }
     else if (q.k === 'ink') { ctx.globalAlpha = 1 - u * u; ctx.fillStyle = '#7d1622'; ctx.beginPath(); ctx.ellipse(x, q.y, q.r * (q.vy === 0 ? 1.8 : 1), q.r * (q.vy === 0 ? 0.5 : 1), 0, 0, Math.PI * 2); ctx.fill(); }
