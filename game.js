@@ -310,7 +310,13 @@ function waterForce(x, F) {   // F ~ 0..1.4 (rơi nhẹ ~0.4, dậm ~1, chém g�
     const u = 1 - d / RD.R; r.vxr = (r.vxr || 0) + (x < r.x ? 1 : -1) * RD.k * F * u * u;
     r.vt = (r.vt || 0) + (x < r.x ? 1 : -1) * 0.25 * F * u;     // sóng đập vào cạnh bè: lắc nhẹ
   }
+  for (const e of enemies) {                                      // xác nổi: bị sóng đẩy trôi ra như bè nhưng nặng nề hơn (đẩy ít hơn, hãm nhanh hơn)
+    if (!e.wn || e.state !== 'dead') continue;
+    const d = Math.abs(e.x - x); if (d > RD.R) continue;
+    const u = 1 - d / RD.R; e.vx += (Math.sign(e.x - x) || (Math.random() < 0.5 ? 1 : -1)) * CORPSE_W.k * F * u * u;
+  }
 }
+const CORPSE_W = { k: 95, drag: 1.25 };   // bè: k 195, drag 0.85
 function raftDrift(r, dt) {
   if (r.x0 == null) r.x0 = r.x;
   const off = r.x - r.x0; let v = r.vxr || 0;
@@ -1496,7 +1502,7 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
     if (e.bi) { e.state = 'dead'; e.vx = dir * kb * 0.4; e.deadT = 0; sfx('hit'); score += 300; text(hx, hy - 40, '+300', '#ffe6a8', 22);
       const c = e.sheet === 'bi' && enemies.find((o) => o.chu && o.state !== 'dead'); if (c && S.chu.anims.angry) { c.state = 'angry'; c.vx = 0; c.face = e.x < c.x ? -1 : 1; setAnim(c, 'angry'); }   // Bi hết máu nằm mệt: Chú tức giận
       return; }
-    const da = e.wn ? 'death' : deathAnim(e); if (e.wn) e.anim = ''; e.state = 'dead'; e.face = -dir; setAnim(e, da); e.vx = dir * kb * (DIE_FAR[da] || 0.6); e.deadT = 0; sfx('death'); grassKick(e.x, 9, 150);
+    const da = e.wn ? 'death' : deathAnim(e); if (e.wn) e.anim = ''; e.state = 'dead'; e.face = -dir; setAnim(e, da); e.vx = dir * kb * (e.wn ? 0.25 : DIE_FAR[da] || 0.6); e.deadT = 0; sfx('death'); grassKick(e.x, 9, 150);
     const pts = (e.boss ? 2000 : e.elite ? 300 : 100) * (1 + Math.floor(P.combo / 5));
     score += pts; text(hx, hy - 70, '+' + pts, '#ffe6a8', 24);
     if (e.boss || enemies.filter((o) => o.state !== 'dead').length === 0) { slow = 0.25; slowT = 0.6; }
@@ -2115,7 +2121,11 @@ function wnWater(e, dt) {   // sóng theo chuyển động: bơi -> sóng mũi +
 function updWN(e, dt) {
   e.flash = Math.max(0, e.flash - dt * 5); e.wet = true; e.base = 0;
   e.z = wnZ() + Math.sin(clock * 1.7 + e.ph) * (e.state === 'dead' ? 2.5 : 1.5);   // nhấp nhô theo sóng
-  if (e.state === 'dead') { adv(e, dt); e.deadT += dt; e.vx *= Math.pow(0.15, dt); wnMove(e, dt); return; }   // xác nổi, trôi chậm lại
+  if (e.state === 'dead') {   // xác nổi: trôi theo lực sóng, nặng nề (hãm nhanh hơn bè), chạm bè / bến / bờ thì dừng
+    adv(e, dt); e.deadT += dt; e.vx *= Math.exp(-CORPSE_W.drag * dt); if (Math.abs(e.vx) < 1) e.vx = 0; wnMove(e, dt);
+    if (Math.abs(e.vx) > 14 && e.x - camX > -80 && e.x - camX < W + 80) { const sd = Math.sign(e.vx), I = clamp(Math.abs(e.vx) / 300, 0, 0.5);   // đang trôi: gợn nhẹ phía trước, đuôi gợn phía sau
+      waveEmit(e, 'wDF', I, dt, () => [e.x + sd * rand(70, 100), sd]); waveEmit(e, 'wDB', I * 0.6, dt, () => [e.x - sd * rand(60, 100), 0]); }
+    return; }
   if (e.state === 'rise') { e.vx = 0; adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); } return; }
   if (e.state === 'hurt') { adv(e, dt); e.hurtT -= dt; e.vx *= Math.pow(0.02, dt); wnMove(e, dt); if (e.done) { e.state = 'idle'; e.cd = Math.max(e.cd, 0.4); setAnim(e, 'idle'); } return; }
   const T = e.T;
@@ -2725,7 +2735,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get IMG() { return IMG; }, get S() { return S; }, get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; enterHall(); }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get parts() { return parts; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get IMG() { return IMG; }, get S() { return S; }, get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; enterHall(); }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get parts() { return parts; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, wf: (x, F) => waterForce(x, F), set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 (async () => {
