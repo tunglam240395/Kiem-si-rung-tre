@@ -4771,5 +4771,16 @@ window.SPRITES = {
    }
   },
   "dx": 260.8052553024163
+ },
+ "fxseal": {
+  "cell": 232,
+  "cellH": 232,
+  "cols": 6,
+  "count": 24,
+  "anchor": [
+   116.0,
+   116.0
+  ],
+  "raw": true
  }
 };
