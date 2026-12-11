@@ -1,5 +1,5 @@
 """Máu: tia máu (anim, neo = điểm phun = điểm trái nhất của mọi khung), giọt máu / vết máu (hình tĩnh, mỗi ô một kiểu, neo = tâm).
-  python build_blood.py raw.jpg tên cột hàng anim|static [sc]
+  python build_blood.py raw.jpg tên cột hàng anim|animc|static [sc]
 Tách nền xanh như build_stompw, ám màu sẵn như pretint_fx (0.12 rgb(52,86,92)), lưu lossless, cờ raw (game nạp thẳng ảnh)."""
 import json, os, sys, numpy as np
 from PIL import Image
@@ -17,6 +17,9 @@ if MODE == 'anim':
     U = np.any(masks, 0); ys, xs = np.nonzero(U); y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
     first = next(m for m in masks if m.sum() > 20); fy, fx = np.nonzero(first); i = np.argmin(fx); ax, ay = fx[i], fy[i]   # điểm phun = đầu trái của khung đầu
     crops = [c[y0:y1 + 1, x0:x1 + 1] for c in cells]; AX, AY = ax - x0 + PAD, ay - y0 + PAD
+elif MODE == 'animc':   # anim loang tại chỗ (máu loang trên nước): cắt theo khung bao chung, neo = tâm khung bao (mặt nước đi qua giữa vệt)
+    U = np.any(masks, 0); ys, xs = np.nonzero(U); y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
+    crops = [c[y0:y1 + 1, x0:x1 + 1] for c in cells]; AX, AY = (x1 - x0) / 2 + PAD, (y1 - y0) / 2 + PAD
 else:
     bbs = []
     for m in masks: ys, xs = np.nonzero(m); bbs.append((ys.min(), ys.max(), xs.min(), xs.max()))

@@ -5911,5 +5911,16 @@ window.SPRITES = {
     "count": 24
    }
   }
+ },
+ "fxbloodwater": {
+  "cell": 314,
+  "cellH": 61,
+  "cols": 6,
+  "anchor": [
+   156.5,
+   30.0
+  ],
+  "count": 24,
+  "raw": true
  }
 };

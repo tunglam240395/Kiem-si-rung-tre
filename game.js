@@ -1440,7 +1440,7 @@ function updDust(dt) {
 }
 const JUMP_FX = ['fxjump', 'fxjump2', 'fxjump3']; let lastJumpFx = '';   // khói bật nhảy: chỉ dùng cho nhảy, chọn ngẫu nhiên, không lặp lại kiểu vừa dùng
 function jumpFx() { const a = JUMP_FX.filter(n => S[n] && n !== lastJumpFx); lastJumpFx = a.length ? a[Math.floor(Math.random() * a.length)] : lastJumpFx; return lastJumpFx; }
-const WFX_RE = /^fx(splash|stompw|wfall|wjump|wstroke|wwake|raftlap|wsmall|wbig|wring|wmid|wstrike|wspray)\d*$/;   // té nước / sóng: vẽ ở lớp nước (sau đá phía trước)
+const WFX_RE = /^fx(splash|stompw|wfall|wjump|wstroke|wwake|raftlap|wsmall|wbig|wring|wmid|wstrike|wspray|bloodwater)\d*$/;   // té nước / sóng: vẽ ở lớp nước (sau đá phía trước)
 const fxDrawn = (nm) => FX_DRAWN[nm] || (nm !== 'fxsplash' && WFX_RE.test(nm));
 const FX_DRAWN = { fxblood: 1, fxblood2: 1, fxdmid1: 1, fxdmid2: 1, fxdbig1: 1, fxdbig2: 1, fxdsmall: 1, fxdsmall2: 1, fxdsmall3: 1, fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxraftlap: 1, fxwsmall: 1, fxwbig: 1, fxwring: 1, fxwsmall2: 1, fxwsmall3: 1, fxwmid1: 1, fxwmid2: 1, fxwmid3: 1, fxwbig2: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
 function fx(nm, x, sc = 1, fps = 15, vx = 0, fl = 1) {   // fl = -1: lật ngang (bụi bay sang trái)
@@ -2127,6 +2127,8 @@ function updWN(e, dt) {
   e.flash = Math.max(0, e.flash - dt * 5); e.wet = true; e.base = 0;
   e.z = wnZ() + Math.sin(clock * 1.7 + e.ph) * (e.state === 'dead' ? 2.5 : 1.5);   // nhấp nhô theo sóng
   if (e.state === 'dead') {   // xác nổi: trôi theo lực sóng, nặng nề (hãm nhanh hơn bè), chạm bè / bến / bờ thì dừng
+    if (!e.bw && S.fxbloodwater && e.sheet === 'wninja' && e.frame >= 4) { e.bw = true;   // máu loang ra sông quanh xác, trôi theo xác
+      parts.push({ k: 'fx', nm: 'fxbloodwater', x: e.x, y: GROUND - wnZ() + 18, vx: 0, vy: 0, l: 0, m: 6, sc: 1, fl: Math.random() < 0.5 ? 1 : -1, still: 1, a: 0.6, fol: e }); }
     adv(e, dt); e.deadT += dt; e.vx *= Math.exp(-CORPSE_W.drag * dt); if (Math.abs(e.vx) < 1) e.vx = 0; wnMove(e, dt);
     if (Math.abs(e.vx) > 14 && e.x - camX > -80 && e.x - camX < W + 80) { const sd = Math.sign(e.vx), I = clamp(Math.abs(e.vx) / 300, 0, 0.5);   // đang trôi: gợn nhẹ phía trước, đuôi gợn phía sau
       waveEmit(e, 'wDF', I, dt, () => [e.x + sd * rand(70, 100), sd]); waveEmit(e, 'wDB', I * 0.6, dt, () => [e.x - sd * rand(60, 100), 0]); }
@@ -2330,7 +2332,7 @@ function updParts(dt) {
     if (q.k === 'ink') { q.vy += 1400 * dt; if (q.y > GROUND - 3) { q.y = GROUND - 3; q.vx = 0; q.vy = 0; } }
     if (q.k === 'blood') { q.vy += 1400 * dt; if (q.dz == null) q.dz = rand(-10, 10); if (q.vy > 0 && bloodLand(q)) q.l = q.m; }
     if (q.k === 'spark') { q.vx *= 0.9; q.vy *= 0.9; }
-    if (q.k === 'fx') { q.vx *= Math.pow(0.15, dt); q.vy = q.still ? 0 : -14; }
+    if (q.k === 'fx') { q.vx *= Math.pow(0.15, dt); q.vy = q.still ? 0 : -14; if (q.fol) q.x = q.fol.x + (q.fo || 0); }   // fol: bám theo xác trôi
     if (q.k === 'fxs') { let f = 0, t = q.l; while (f < FXS_D.length && t >= FXS_D[f]) { t -= FXS_D[f]; f++; } q.f = f; if (f >= FXS_D.length) q.l = q.m; }
     if (q.k === 'puff') { const k = Math.pow(0.08, dt); q.vx *= k; q.vy = q.vy * k - 6 * dt; }
     if (q.k === 'drop') q.vy += 1500 * dt;
@@ -2570,7 +2572,8 @@ function drawParts(back) {   // back=true: chỉ đất đá văng của đòn b
       if (q.fl === -1) { ctx.save(); ctx.scale(-1, 1); }
       const cell = (src, f, a) => { if (a <= 0.01) return; ctx.globalAlpha = a; ctx.drawImage(src, (f % m.cols) * m.cell, Math.floor(f / m.cols) * m.cellH, m.cell, m.cellH, dx, dy, m.cell * sx, m.cellH * sy); };
       const nx = Math.min(m.count - 1, fi + 1);
-      cell(im.img, fi, A * (1 - soft) * (1 - fr * 0.5)); cell(im.img, nx, A * (1 - soft) * fr);
+      const qa = q.a ?? 1;
+      cell(im.img, fi, qa * A * (1 - soft) * (1 - fr * 0.5)); cell(im.img, nx, qa * A * (1 - soft) * fr);
       cell(im.soft, fi, A * soft * 0.9 * (1 - fr * 0.5)); cell(im.soft, nx, A * soft * 0.9 * fr);
       if (q.fl === -1) ctx.restore();
     }
