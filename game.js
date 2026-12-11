@@ -1353,9 +1353,9 @@ function dust(x, n = 5) { for (let i = 0; i < n; i++) parts.push({ k: 'dust', x:
 // Sheet bụi chính (nhảy, tiếp đất, dậm, bổ kiếm) giữ nguyên. Thêm biến thể: chỉ cần thêm dòng vào tầng. dir: hướng bụi bay trong sheet (1 = sang phải).
 const DV = {
   tiers: [
-    [],                                                        // nhỏ: chưa có sheet -> chạy thường tạm chưa có bụi (không đẩy lên tầng vừa cho đỡ lố)
-    [{ nm: 'fxgdust', sc: [0.3, 0.5], fps: 18, dir: 1 }],      // vừa (tạm dùng bụi quay đầu của Bi, thu nhỏ)
-    [{ nm: 'fxgdust', sc: [0.55, 0.85], fps: 16, dir: 1 }],    // to
+    [{ nm: 'fxdsmall2', sc: [0.18, 0.35], fps: 20, dir: 1 }, { nm: 'fxdsmall3', sc: [0.15, 0.3], fps: 20, dir: 1 }],   // nhỏ: vệt bụi sát đất, vài hạt đất bật (cao tới mắt cá)
+    [{ nm: 'fxdmid1', sc: [0.33, 0.55], fps: 18, dir: 1 }, { nm: 'fxdmid2', sc: [0.3, 0.5], fps: 18, dir: 1 }],      // vừa: bụi cuộn khi phanh, đạp đất bật đi (cao tới gối)
+    [{ nm: 'fxdbig1', sc: [0.55, 0.95], fps: 17, dir: 1 }, { nm: 'fxdbig2', sc: [0.55, 0.95], fps: 17, dir: 1 }],   // to: cuộn bụi lớn (tới hông), tường bụi thấp rộng
   ], MIN: 0.08,
 };
 function dustBit(x, I, dir) {
@@ -1382,14 +1382,14 @@ function updDust(dt) {
     e.dAcc = (e.dAcc || 0) + (Math.abs(e.vx - pv) / dt - (e.dAcc || 0)) * Math.min(1, dt * 10);   // độ lớn lực ngang (gia tốc, làm mượt)
     dustEmit(e, 'dR', clamp((sp - 120) / SPEED, 0, 1.6) * 0.18 * s, dt, () => [e.x - mv * rand(20, 50) * s, -mv]);   // chạy: gót hất bụi ra sau
     const ad = -Math.sign(e.vx - pv) || mv;
-    dustEmit(e, 'dA', clamp((e.dAcc - 1000) / 4500, 0, 1) * s, dt, () => [e.x + ad * rand(10, 40) * s, ad]);   // lực: bụi bắn ngược hướng lực
+    dustEmit(e, 'dA', clamp((e.dAcc - 1000) / 7000, 0, 1) * s, dt, () => [e.x + ad * rand(40, 85) * s, ad]);   // lực: bụi bắn ngược hướng lực (sinh cách chân một đoạn, không đè lên người)
   }
 }
 const JUMP_FX = ['fxjump', 'fxjump2', 'fxjump3']; let lastJumpFx = '';   // khói bật nhảy: chỉ dùng cho nhảy, chọn ngẫu nhiên, không lặp lại kiểu vừa dùng
 function jumpFx() { const a = JUMP_FX.filter(n => S[n] && n !== lastJumpFx); lastJumpFx = a.length ? a[Math.floor(Math.random() * a.length)] : lastJumpFx; return lastJumpFx; }
 const WFX_RE = /^fx(splash|stompw|wfall|wjump|wstroke|wwake|raftlap|wsmall|wbig|wring|wmid|wstrike|wspray)\d*$/;   // té nước / sóng: vẽ ở lớp nước (sau đá phía trước)
 const fxDrawn = (nm) => FX_DRAWN[nm] || (nm !== 'fxsplash' && WFX_RE.test(nm));
-const FX_DRAWN = { fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxraftlap: 1, fxwsmall: 1, fxwbig: 1, fxwring: 1, fxwsmall2: 1, fxwsmall3: 1, fxwmid1: 1, fxwmid2: 1, fxwmid3: 1, fxwbig2: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
+const FX_DRAWN = { fxdmid1: 1, fxdmid2: 1, fxdbig1: 1, fxdbig2: 1, fxdsmall: 1, fxdsmall2: 1, fxdsmall3: 1, fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxraftlap: 1, fxwsmall: 1, fxwbig: 1, fxwring: 1, fxwsmall2: 1, fxwsmall3: 1, fxwmid1: 1, fxwmid2: 1, fxwmid3: 1, fxwbig2: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
 function fx(nm, x, sc = 1, fps = 15, vx = 0, fl = 1) {   // fl = -1: lật ngang (bụi bay sang trái)
   if (!S[nm]) return;
   parts.push({ k: 'fx', nm, x, y: GROUND + 2, vx: vx * 0.3, vy: 0, l: 0, m: S[nm].count / fps, sc, fl, still: fxDrawn(nm) });   // sheet vẽ sẵn: đứng yên sát đất, không trôi lên
