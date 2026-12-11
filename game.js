@@ -284,7 +284,7 @@ function waveEmit(o, key, I, dt, at) {   // phát mảnh sóng đều theo cư�
 }
 // mặt nước còn xao động sau cú rơi xuống / nhảy lên / dậm: sheet chính giữ nguyên, quanh đó sóng phụ lan ra xa dần và yếu dần
 const WDIST = [];
-function waterDisturb(x, I0, dur = 1.3) { WDIST.push({ x, I0, t: -0.12, dur }); }   // chậm một nhịp: sóng phụ nổi lên khi sóng của sheet chính bắt đầu loang
+function waterDisturb(x, I0, dur = 1.3) { WDIST.push({ x, I0: I0 * 0.85, t: -0.12, dur }); }   // ×0.85: dịu bớt một chút   // chậm một nhịp: sóng phụ nổi lên khi sóng của sheet chính bắt đầu loang
 function updWaterDist(dt) {
   for (let i = WDIST.length - 1; i >= 0; i--) {
     const d = WDIST[i]; d.t += dt; if (d.t < 0) continue; if (d.t >= d.dur) { WDIST.splice(i, 1); continue; }
@@ -296,10 +296,10 @@ function updWaterDist(dt) {
 // ===== LỰC NƯỚC ĐẨY BÈ + LÁ =====
 // cú tác động mạnh vào nước (rơi, nhảy lên, dậm, chém) đẩy nước ra xa -> bè trôi ra xa chỗ đó (càng gần càng mạnh), nước cản nên chậm dần.
 // Bè buộc dây neo lỏng (giả định): trôi xa tối đa ~RD.max px khỏi chỗ cũ, rồi rất chậm dạt về -> màn chơi không bị kẹt. Người đứng trên bè trôi theo.
-const RD = { R: 620, k: 230, drag: 0.85, home: 0.12, max: 230 };
+const RD = { R: 620, k: 195, drag: 0.85, home: 0.12, max: 230 };
 function waterForce(x, F) {   // F ~ 0..1.4 (rơi nhẹ ~0.4, dậm ~1, chém gồng đủ ~1.4)
   if (!RV) return;
-  pushLeaves(x, GROUND + RV.waterTop + 10, 220 + 260 * F, 70 + 170 * F);
+  pushLeaves(x, GROUND + RV.waterTop + 10, 220 + 230 * F, 65 + 145 * F);
   for (const r of RV.rafts) {
     if (x > r.x && x < r.x + r.w) continue;                    // tác động ngay trên bè: lực dồn xuống (raftKick), không đẩy ngang
     const d = x < r.x ? r.x - x : x - r.x - r.w; if (d > RD.R) continue;
@@ -1811,9 +1811,9 @@ function stompGround(x) { if (raftAt(x)) { sfx('heavy'); sfx('land'); shake = Ma
 // nước bị lưỡi kiếm xẻ -> bắn mạnh về phía trước (hướng chém) + vòng loang tại chỗ + sóng to hai bên + xao động lan xa; đẩy bè, lá rất mạnh
 function strikeWater(x, face, full) {
   const k = full ? 1 : 0.7, y = GROUND + RV.waterTop + 8;
-  sfx('land'); shake = Math.max(shake, full ? 18 : 12); waterForce(x, full ? 1.4 : 0.95);
+  sfx('land'); shake = Math.max(shake, full ? 15 : 10); waterForce(x, full ? 1.4 : 0.95);
   const nm = mainVar('fxwstrike');
-  if (nm) parts.push({ k: 'fx', nm, x, y, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: 1.65 * (0.8 + 0.2 * k), fl: face, still: 1 });
+  if (nm) parts.push({ k: 'fx', nm, x, y, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: 1.45 * (0.8 + 0.2 * k), fl: face, still: 1 });
   else {
     const sp = mainVar('fxstompw'); if (sp) parts.push({ k: 'fx', nm: sp, x, y, vx: 0, vy: 0, l: 0, m: S[sp].count / 26, sc: 1.05 * (0.75 + 0.25 * k), fl: face, still: 1 });   // cột nước chính
     if (S.fxwstroke) for (let i = 0; i < 2 + k * 2; i++) parts.push({ k: 'fx', nm: 'fxwstroke', x: x + face * rand(10, 60), y, vx: 0, vy: 0, l: -i * 0.05, m: S.fxwstroke.count / 22, sc: rand(0.7, 1) * (0.7 + 0.3 * k), fl: -face, still: 1 });   // nước té về phía trước nhát chém (sheet té sang trái -> lật)
