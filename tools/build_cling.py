@@ -10,9 +10,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, "game", "assets")
 HEAD = 52.4                    # chiều cao đầu trong game (px), bằng sheet bơi
 # tên anim, ảnh gốc, cột, hàng, chiều cao đầu gốc (đỉnh tóc -> cằm)
-SRC = [("cgrab", "samurai_cgrab.jpg", 4, 4, 60),
+# cgrab / cpush (vẽ lại theo khung 1 của cling): cỡ đo bằng SIFT so với khung 1 cling (cgrab x0.815, cpush x0.936) -> cùng cỡ cling
+SRC = [("cgrab", "samurai_cgrab.jpg", 4, 4, 67.5),
        ("cling", "samurai_cling.jpg", 6, 4, 55),      # đo lại theo đầu Nam bơi đứng trong game (khung bám vẽ nhỏ hơn ~7%)
-       ("cpush", "samurai_cpush.jpg", 6, 4, 56.5)]
+       ("cpush", "samurai_cpush.jpg", 6, 4, 58.8)]
+INSET = 6         # bỏ viền ô (sheet có kẻ lưới đen)
 SWIM_DY = 26      # điểm neo sheet bơi (mặt nước) thấp hơn mặt gỗ đầu bè bấy nhiêu px
 frames = []
 for name, raw, C, R, hh in SRC:
@@ -20,6 +22,7 @@ for name, raw, C, R, hh in SRC:
     H, W = rgb.shape[:2]; k = HEAD / hh
     for i in range(C * R):
         c, r = i % C, i // C; x0, y0, x1, y1 = round(c * W / C), round(r * H / R), round((c + 1) * W / C), round((r + 1) * H / R)
+        x0, y0, x1, y1 = x0 + INSET, y0 + INSET, x1 - INSET, y1 - INSET
         t = rgb[y0:y1, x0:x1]; R_, G, B = t[..., 0], t[..., 1], t[..., 2]
         spill = G - np.maximum(R_, B)
         al = np.clip((90.0 - spill) / 55.0, 0, 1)
@@ -56,6 +59,10 @@ for j, i in enumerate(G):
     t1 = max(0.0, 1 - j / K); t1 = t1 * t1 * (3 - 2 * t1)
     t2 = min(1.0, max(0.0, (j - K) / (len(G) - 1 - K))); t2 = t2 * t2 * (3 - 2 * t2)
     n, im, fx, fy = frames[i]; frames[i] = (n, im, fx + dxe * t2, fy + dy0 * t1 + dye * t2)
+P = [i for i, f in enumerate(frames) if f[0] == "cpush"]; hp = head(*frames[P[0]][1:])   # 3) cpush: dời cả anim cho đầu khung 1 trùng đầu khung 1 bám nghỉ
+pdx, pdy = hl[0] - hp[0], hl[1] - hp[1]
+for i in P: n, im, fx, fy = frames[i]; frames[i] = (n, im, fx + pdx, fy + pdy)
+print("cpush dời", round(pdx, 1), round(pdy, 1))
 print("grab", GRAB, "dời dọc đầu", round(dy0, 1), "dời cuối", round(dxe, 1), round(dye, 1))
 fx0 = min(f[2] for f in frames); fy0 = min(f[3] for f in frames)
 fx1 = max(f[2] + f[1].width for f in frames); fy1 = max(f[3] + f[1].height for f in frames)
