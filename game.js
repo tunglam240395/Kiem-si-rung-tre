@@ -1359,6 +1359,10 @@ function damagePlayer(dmg, src, proj) {
 }
 
 /* ============================================================ update */
+// bụi tiếp đất: rơi nhanh, hoặc (Nam) đã ở trên không đủ lâu - kể cả khi giữ nút nhảy để lơ lửng rồi đáp nhẹ
+// (trên điện thoại người chơi hay giữ nút Nhảy lâu -> lơ lửng -> trước đây đáp xuống không có bụi). Đáp nhẹ: bụi nhỏ hơn.
+function landDust(e) { return e.state !== 'stomp' && e.vz < 0 && (e.vz < -500 || (e === P && (e.airT || 0) > 0.3)); }
+function landSc(e) { return clamp(-e.vz / 900, 0.6, 1); }
 function phys(e, dt) {
   const ox = e.x;
   e.x += e.vx * dt; e.vz -= G * (e.gs || 1) * dt; e.z += e.vz * dt;
@@ -1367,7 +1371,7 @@ function phys(e, dt) {
     if (!e.wet) { e.wet = true; splash(e.x, 1.2); }
     e.vx *= Math.pow(0.03, dt); e.vz = Math.max(e.vz, -260);
     if (e.z < -170) drown(e);
-  } else if (e.z <= 0) { if (e.vz < -500 && dusty(e.x) && e.state !== 'stomp') { grassKick(e.x, 8, 140); if (e === P) fx('fxland', e.x, 1, 13, e.vx); else fx('fxland', e.x, 0.6 * (e.scale || 1), 13, e.vx); } if ((e.base || 0) > 0 && e.vz < -150) raftKick(e.x, e.vz); e.z = 0; e.vz = 0; }
+  } else if (e.z <= 0) { if (landDust(e) && dusty(e.x)) { grassKick(e.x, 8, 140); if (e === P) fx('fxland', e.x, landSc(e), 13, e.vx); else fx('fxland', e.x, 0.6 * (e.scale || 1), 13, e.vx); } if ((e.base || 0) > 0 && e.vz < -150) raftKick(e.x, e.vz); e.z = 0; e.vz = 0; }
   const lo = lock ? lock.min + 40 : 60, hi = lock ? lock.max - 40 : WORLD_END - 60;
   e.x = clamp(e.x, lo, hi);
 }
@@ -1379,7 +1383,7 @@ function physP(e, ox) {          // Nam: đất (0) / mặt bè (thấp hơn) / 
   if (e.wet && ab > 0) { e.wet = false; e.dip = false; e.jprep = 0; e.jo = 0; }   // đã bật khỏi mặt nước
   if (e.wet || (dr === null && ab <= 0 && e.vz <= 0)) { if (!e.wet) { e.base = 0; e.z = ab; } swimPhys(e, ox); }
   else if (dr !== null && e.vz <= 0 && ab <= -dr + (e.z <= 0 ? 6 : 0)) {      // đang đứng thì bám theo dốc đầu cầu
-    if (e.vz < -500 && dusty(e.x) && e.state !== 'stomp') { grassKick(e.x, 8, 140); fx('fxland', e.x, 1, 13, e.vx); }
+    if (landDust(e) && dusty(e.x)) { grassKick(e.x, 8, 140); fx('fxland', e.x, e === P ? landSc(e) : 1, 13, e.vx); }
     if (dr > 0 && e.vz < -150) raftKick(e.x, e.vz);
     e.base = dr; e.z = 0; e.vz = 0;
   }
@@ -1676,6 +1680,7 @@ function stompWater(x) {
 function updPlayer(dt) {
   const p = P, onG = p.z <= 0;
   p.gs = 1; if (onG && p.state !== 'attack') p.airAtk = false;
+  p.airT = onG ? 0 : (p.airT || 0) + dt;
   if (onG && !p.wet && solidAt(p.x - 50) && solidAt(p.x + 50)) p.safeX = p.x;
   if (p.wet) { if (p.state === 'stomp') p.state = 'idle'; p.stBuf = 0; updSwim(p, dt); return; }
   // bấm xuống lúc nào khi đang ở trên không cũng dậm (kể cả lúc đang chém trên không: nhớ lệnh tới khi chém xong, nếu còn ở trên không)
