@@ -1296,7 +1296,7 @@ const TYPES = {
   ninja: { sheet: 'ninja', hp: 3, speed: 230, reach: 120, dmg: 1, wind: 1 },
   thrower: { sheet: 'ninja', hp: 3, speed: 210, reach: 120, dmg: 1, wind: 1, thrower: true },
   elite: { sheet: 'elite', hp: 7, speed: 290, reach: 130, dmg: 2, wind: 0.7, throws: true, elite: true },
-  wninja: { sheet: 'wninja', hp: 2, speed: 250, reach: 150, dmg: 1, wind: 1, water: true },   // ninja nước: chỉ ở dưới sông
+  wninja: { sheet: 'wninja', hp: 3, speed: 250, reach: 150, dmg: 1, wind: 1, water: true },   // ninja nước: chỉ ở dưới sông
   boss: { sheet: 'elite', hp: 20, speed: 300, reach: 150, dmg: 2, wind: 0.62, throws: true, elite: true, boss: true, scale: 1.22 },
 };
 // 3 kiểu chém (chọn ngẫu nhiên, không lặp đòn vừa ra) x 3 nhịp combo (nhát 3 mạnh, đánh văng)
