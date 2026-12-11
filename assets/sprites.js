@@ -5119,17 +5119,6 @@ window.SPRITES = {
   "count": 30,
   "tinted": true
  },
- "fxwring": {
-  "cell": 404,
-  "cellH": 207,
-  "cols": 5,
-  "anchor": [
-   205.5,
-   106.5
-  ],
-  "count": 20,
-  "tinted": true
- },
  "fxwwake": {
   "cell": 404,
   "cellH": 207,
@@ -5159,39 +5148,6 @@ window.SPRITES = {
   "anchor": [
    169.5,
    118.0
-  ],
-  "count": 20,
-  "tinted": true
- },
- "fxraftpush": {
-  "cell": 315,
-  "cellH": 264,
-  "cols": 5,
-  "anchor": [
-   158.0,
-   175.0
-  ],
-  "count": 20,
-  "tinted": true
- },
- "fxraftstomp": {
-  "cell": 408,
-  "cellH": 175,
-  "cols": 5,
-  "anchor": [
-   204.0,
-   122.0
-  ],
-  "count": 20,
-  "tinted": true
- },
- "fxwturn": {
-  "cell": 404,
-  "cellH": 207,
-  "cols": 5,
-  "anchor": [
-   205.5,
-   135.0
   ],
   "count": 20,
   "tinted": true
