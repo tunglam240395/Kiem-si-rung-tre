@@ -1322,7 +1322,7 @@ function newGame() {
   cine = null; latch = null; bixDone = {}; pullDone = false;
   P = { tab: 'hero', sheet: 'hero', scale: 1, x: 260, z: 0, vx: 0, vz: 0, face: 1, anim: 'idle', frame: 0, ft: 0, hp: 30, maxhp: 30, inv: 0, flash: 0,
     state: 'idle', buf: false, hitSet: new Set(), blockT: 0, combo: 0, comboT: 0, hurtT: 0, swung: false };
-  WDIST.length = 0; enemies = []; shots = []; parts = []; arcs = []; camX = 0; shake = 0; hitstop = 0; slow = 1; slowT = 0; score = 0; waveIdx = 0; wave = null; lock = null;
+  WDIST.length = 0; STAINS = []; enemies = []; shots = []; parts = []; arcs = []; camX = 0; shake = 0; hitstop = 0; slow = 1; slowT = 0; score = 0; waveIdx = 0; wave = null; lock = null;
   initSocs(); initLeaves(); initCrows(); FEATHERS = [];
   banner = null; scene = 'world'; trans = null; clock = 0; redFlash = 0;
 }
@@ -1339,9 +1339,39 @@ function spawnEnemy(type, side) {
 }
 
 /* ============================================================ effects */
+// ===== MÁU: chém trúng người -> máu bắn ra theo hướng nhát chém, vài giọt rơi xuống đất thành vết loang nằm lại rồi nhạt dần =====
+// mật độ thấp: thường 2-4 giọt, đòn nặng 4-6. Sheet (khi có): fxblood/fxblood2... = tia máu bắn ở vết thương (random, không lặp liền),
+// blooddrop = giọt máu đang bay, bloodsplat = vết máu trên đất (mỗi ô một kiểu). Chưa có sheet thì giọt / vết là chấm đỏ sẫm như cũ.
+const BLOOD = { drops: [2, 4], heavy: [4, 6], life: 8, fade: 1.2, max: 30 };
+let STAINS = [];
+function bleed(x, y, dir, heavy) {
+  const nm = mainVar('fxblood'); if (nm) parts.push({ k: 'fx', nm, x, y, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: heavy ? 1 : 0.75, fl: dir, still: 1 });
+  const [a, b] = heavy ? BLOOD.heavy : BLOOD.drops, n = Math.floor(rand(a, b + 1));
+  for (let i = 0; i < n; i++) parts.push({ k: 'blood', x: x + rand(-8, 8), y: y + rand(-8, 8), vx: dir * rand(70, heavy ? 380 : 300), vy: -rand(60, heavy ? 380 : 300), l: 0, m: 4, r: rand(2.5, heavy ? 6 : 5), v: Math.random() });
+}
+function bloodLand(q) {   // giọt chạm đất / mặt nước
+  const x = q.x;
+  if (RV && overWater(x) && dropAt(x) === null) { parts.push({ k: 'ripple', x, y: GROUND + RV.waterTop + 8, l: 0, m: 0.6, r: 8 }); return true; }   // rơi xuống sông: tan vào nước
+  if (raftAt(x)) return true;                                    // rơi trên bè (bè trôi, nhấp nhô): không để vết
+  const gy = GROUND + (dropAt(x) || 0) + q.dz;
+  if (q.y < gy) return false;
+  STAINS.push({ x, y: gy, r: q.r, t: 0, v: q.v, rot: rand(-0.15, 0.15) }); if (STAINS.length > BLOOD.max) STAINS.shift();
+  return true;
+}
+function updStains(dt) { for (const s of STAINS) s.t += dt; STAINS = STAINS.filter((s) => s.t < BLOOD.life); }
+function drawStains() {
+  for (const s of STAINS) {
+    const x = s.x - camX; if (x < -60 || x > W + 60) continue;
+    const a = Math.min(1, (BLOOD.life - s.t) / BLOOD.fade) * Math.min(1, s.t / 0.06);   // loang ra rất nhanh lúc chạm, cuối đời nhạt dần
+    const m = S.bloodsplat, im = IMG.bloodsplat && IMG.bloodsplat.img;
+    ctx.globalAlpha = a;
+    if (m && im) { const i = Math.floor(s.v * m.count), sc = s.r / 5 * (m.sc || 0.25); ctx.drawImage(im, (i % m.cols) * m.cell, Math.floor(i / m.cols) * m.cellH, m.cell, m.cellH, x - m.anchor[0] * sc, s.y - m.anchor[1] * sc, m.cell * sc, m.cellH * sc); }
+    else { ctx.fillStyle = '#6e1420'; ctx.beginPath(); ctx.ellipse(x, s.y, s.r * 1.9, s.r * 0.5, s.rot, 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+}
 function burst(x, y, dir, n, heavy) {
   for (let i = 0; i < n; i++) { const a = (dir > 0 ? 0 : Math.PI) + rand(-0.9, 0.9), s = rand(380, heavy ? 1100 : 800); parts.push({ k: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: 0, m: rand(0.12, 0.25), c: Math.random() < 0.6 ? '#fff6dc' : '#ffcf6a' }); }
-  for (let i = 0; i < (heavy ? 9 : 5); i++) parts.push({ k: 'ink', x, y, vx: dir * rand(60, 360), vy: rand(-380, -60), l: 0, m: rand(0.45, 0.8), r: rand(3, 8) });
   parts.push({ k: 'ring', x, y, l: 0, m: 0.18, r: heavy ? 70 : 46 });
 }
 function dust(x, n = 5) { for (let i = 0; i < n; i++) parts.push({ k: 'dust', x: x + rand(-20, 20), y: GROUND - 4, vx: rand(-80, 80), vy: rand(-50, -10), l: 0, m: rand(0.35, 0.6), r: rand(8, 16) }); }
@@ -1418,7 +1448,7 @@ function starKill(e, dir) {
   e.hp = 0; e.flash = 1; e.state = 'dead'; e.vx = 0; e.deadT = 0;
   setAnim(e, S[e.sheet].anims.deathstar ? 'deathstar' : 'death');
   const hy = GROUND - hz(e) - 150 * e.scale;
-  burst(e.x, hy, dir, 14, true); sfx('hit'); sfx('death'); hitstop = 0.1; shake = Math.max(shake, 10);
+  burst(e.x, hy, dir, 14, true); bleed(e.x, hy, dir, true); sfx('hit'); sfx('death'); hitstop = 0.1; shake = Math.max(shake, 10);
   P.combo++; P.comboT = 1.8;
   const pts = (e.elite ? 300 : 100) * 2;
   score += pts; text(e.x, hy - 60, 'Gậy ông đập lưng ông! +' + pts, '#ffe6a8', 24);
@@ -1449,7 +1479,7 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
   e.hp -= dmg; e.flash = 1;
   if (e.chu && !e.drunk) e.hp = Math.max(e.hp, 1);   // Chú chưa uống rượu thì chưa gục
   const hx = e.x, hy = GROUND - 110 * e.scale;
-  burst(hx, hy, dir, heavy ? 16 : 10, heavy); sfx('hit'); grassKick(e.x, heavy ? 8 : 5, 130);
+  burst(hx, hy, dir, heavy ? 16 : 10, heavy); if (e.sheet !== 'bi' && e.sheet !== 'bigbi') bleed(hx, hy, dir, heavy); sfx('hit'); grassKick(e.x, heavy ? 8 : 5, 130);
   hitstop = heavy ? 0.11 : 0.065; shake = Math.max(shake, heavy ? 13 : 7);
   P.combo++; P.comboT = 1.8;
   if (e.hp <= 0) {
@@ -1486,7 +1516,7 @@ function startPierce(e) {
 function updPierce(p, dt) {
   p.pT += dt; let f = PIERCE_F0, t = p.pT; while (f < PIERCE_D.length && t >= PIERCE_D[f]) { t -= PIERCE_D[f]; f++; }
   if (f !== p.pF) {
-    if (f >= PIERCE_HIT && p.pF < PIERCE_HIT) { sfx('heavy'); sfx('hit'); sfx('death'); hitstop = 0.12; shake = Math.max(shake, 12); burst(p.x + p.face * 210, GROUND - 230, p.face, 16, true); }
+    if (f >= PIERCE_HIT && p.pF < PIERCE_HIT) { sfx('heavy'); sfx('hit'); sfx('death'); hitstop = 0.12; shake = Math.max(shake, 12); burst(p.x + p.face * 210, GROUND - 230, p.face, 16, true); bleed(p.x + p.face * 210, GROUND - 230, p.face, true); }
     if (f >= PIERCE_LAND && p.pF < PIERCE_LAND) { sfx('land'); shake = Math.max(shake, 6); grassKick(p.x + p.face * pierceDX(), 8, 150); }
     p.pF = Math.min(f, PIERCE_D.length - 1);
   }
@@ -1526,7 +1556,7 @@ function damagePlayer(dmg, src, proj) {
   P.hp -= dmg; P.inv = 0.9; P.flash = 1; redFlash = 1; sfx('hurt'); shake = Math.max(shake, 10); hitstop = 0.05;
   const dir = Math.sign(P.x - src.x) || 1;
   P.face = -dir; P.vx = dir * 280; P.combo = 0;
-  burst(P.x, GROUND - hz(P) - 110, dir, 8, false);
+  burst(P.x, GROUND - hz(P) - 110, dir, 8, false); bleed(P.x, GROUND - hz(P) - 110, dir, false);
   if (P.hp <= 0 && P.carryE) releaseCarry();
   if (P.carryE) { P.dropPending = false; P.state = 'carry'; startSeq(P, ['t9']); return true; }   // đang bê bị đánh: khung nối t9 (xác rơi)
   if (P.sheet === 'swim') { if (P.hp <= 0) { P.tab = P.sheet = 'hero'; P.anim = ''; } else { P.face = Math.sign(P.vx) || P.face; P.vx *= 0.6; return true; } }   // đang bơi: chỉ nháy đỏ, bị đẩy nhẹ
@@ -2146,6 +2176,7 @@ function updParts(dt) {
   for (const q of parts) {
     q.l += dt;
     if (q.k === 'ink') { q.vy += 1400 * dt; if (q.y > GROUND - 3) { q.y = GROUND - 3; q.vx = 0; q.vy = 0; } }
+    if (q.k === 'blood') { q.vy += 1400 * dt; if (q.dz == null) q.dz = rand(-10, 10); if (q.vy > 0 && bloodLand(q)) q.l = q.m; }
     if (q.k === 'spark') { q.vx *= 0.9; q.vy *= 0.9; }
     if (q.k === 'fx') { q.vx *= Math.pow(0.15, dt); q.vy = q.still ? 0 : -14; }
     if (q.k === 'fxs') { let f = 0, t = q.l; while (f < FXS_D.length && t >= FXS_D[f]) { t -= FXS_D[f]; f++; } q.f = f; if (f >= FXS_D.length) q.l = q.m; }
@@ -2155,6 +2186,7 @@ function updParts(dt) {
     if (q.vx !== undefined) { q.x += q.vx * dt; q.y += q.vy * dt; }
   }
   parts = parts.filter((q) => q.l < q.m);
+  updStains(dt);
   for (const a of arcs) a.l += dt;
   arcs = arcs.filter((a) => a.l < a.m);
   // xác nằm lại trên đất; quá 12 xác thì xác cũ nhất mờ dần
@@ -2362,6 +2394,12 @@ function drawParts(back) {   // back=true: chỉ đất đá văng của đòn b
     if ((q.k === 'fxd' ? 'back' : q.k === 'drop' || q.k === 'ripple' || (q.k === 'fx' && WFX_RE.test(q.nm)) ? 'water' : '') !== mode) continue;
     const u = q.l / q.m, x = q.x - camX;
     if (q.k === 'spark') { ctx.strokeStyle = q.c; ctx.globalAlpha = 1 - u; ctx.lineWidth = 3 * (1 - u) + 1; ctx.beginPath(); ctx.moveTo(x, q.y); ctx.lineTo(x - q.vx * 0.025, q.y - q.vy * 0.025); ctx.stroke(); }
+    else if (q.k === 'blood') {   // giọt máu đang bay: kéo dài theo hướng bay
+      const m = S.blooddrop, im = IMG.blooddrop && IMG.blooddrop.img, ang = Math.atan2(q.vy, q.vx);
+      ctx.save(); ctx.translate(x, q.y); ctx.rotate(ang); ctx.globalAlpha = 1;
+      if (m && im) { const i = Math.floor(q.v * m.count), sc = q.r / 5 * (m.sc || 0.25); ctx.drawImage(im, (i % m.cols) * m.cell, Math.floor(i / m.cols) * m.cellH, m.cell, m.cellH, -m.anchor[0] * sc, -m.anchor[1] * sc, m.cell * sc, m.cellH * sc); }
+      else { const st = 1 + Math.min(1.2, Math.hypot(q.vx, q.vy) / 500); ctx.fillStyle = '#7d1622'; ctx.beginPath(); ctx.ellipse(0, 0, q.r * st, q.r / Math.sqrt(st), 0, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore(); }
     else if (q.k === 'ink') { ctx.globalAlpha = 1 - u * u; ctx.fillStyle = '#7d1622'; ctx.beginPath(); ctx.ellipse(x, q.y, q.r * (q.vy === 0 ? 1.8 : 1), q.r * (q.vy === 0 ? 0.5 : 1), 0, 0, Math.PI * 2); ctx.fill(); }
     else if (q.k === 'ring') { ctx.globalAlpha = 1 - u; ctx.strokeStyle = '#fff8e6'; ctx.lineWidth = 6 * (1 - u); ctx.beginPath(); ctx.arc(x, q.y, q.r * (0.3 + u), 0, Math.PI * 2); ctx.stroke(); }
     else if (q.k === 'fxs' || q.k === 'fxd') {   // effect bổ mạnh: vệt sáng (cộng sáng, lật theo hướng Nam) / đất đá văng
@@ -2484,6 +2522,7 @@ function render(dt) {
   drawKhom(false);
   drawSocs();
   drawFeathers(true);
+  drawStains();
   for (const e of enemies) if (!e.carried) shadowE(e);
   shadowE(P);
   drawParts(true);
@@ -2510,6 +2549,7 @@ function render(dt) {
 function renderHall() {
   if (IMG.hall) ctx.drawImage(IMG.hall, Math.round(HX - camX), 0); else { ctx.fillStyle = '#3a2416'; ctx.fillRect(0, 0, W, H); }
   drawSeal();
+  drawStains();
   for (const e of enemies) shadowE(e);
   shadowE(P);
   drawParts(true);
