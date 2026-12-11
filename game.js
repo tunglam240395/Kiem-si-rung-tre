@@ -1345,6 +1345,46 @@ function burst(x, y, dir, n, heavy) {
   parts.push({ k: 'ring', x, y, l: 0, m: 0.18, r: heavy ? 70 : 46 });
 }
 function dust(x, n = 5) { for (let i = 0; i < n; i++) parts.push({ k: 'dust', x: x + rand(-20, 20), y: GROUND - 4, vx: rand(-80, 80), vy: rand(-50, -10), l: 0, m: rand(0.35, 0.6), r: rand(8, 16) }); }
+// ===== BỤI THEO CHUYỂN ĐỘNG (cùng tư duy với sóng nước) =====
+// Không làm khói riêng cho từng động tác: đánh giá chuyển động + lực rồi ghép mảnh bụi nhỏ / vừa / to (nhiều biến thể, random) theo cường độ I (0..1).
+//  - chạy bình thường: rất nhẹ (gót chân hất chút bụi phía sau); càng nhanh càng nhiều; đứng yên / đi chậm: không có bụi
+//  - lực mạnh (phanh gấp, đổi hướng, bật đi, lao, bị đánh bật lùi): chân miết đất -> bụi bắn theo hướng ngược với lực, to theo độ lớn lực
+//  - tiếp đất: sheet chính fxland giữ nguyên; rơi mạnh thì thêm mảnh bụi loang ra hai bên theo lực rơi
+// Sheet bụi chính (nhảy, tiếp đất, dậm, bổ kiếm) giữ nguyên. Thêm biến thể: chỉ cần thêm dòng vào tầng. dir: hướng bụi bay trong sheet (1 = sang phải).
+const DV = {
+  tiers: [
+    [],                                                        // nhỏ: chưa có sheet -> chạy thường tạm chưa có bụi (không đẩy lên tầng vừa cho đỡ lố)
+    [{ nm: 'fxgdust', sc: [0.3, 0.5], fps: 18, dir: 1 }],      // vừa (tạm dùng bụi quay đầu của Bi, thu nhỏ)
+    [{ nm: 'fxgdust', sc: [0.55, 0.85], fps: 16, dir: 1 }],    // to
+  ], MIN: 0.08,
+};
+function dustBit(x, I, dir) {
+  if (I < DV.MIN || !dusty(x) || x - camX < -200 || x - camX > W + 200) return;
+  const T = DV.tiers.map((t) => t.filter((v) => S[v.nm])), f = clamp(I * 3 + rand(-0.3, 0.3), 0, 2.999);
+  let k = Math.floor(f); if (!T[k].length) { if (k === 0) return; const alt = [k - 1, k + 1].find((q) => q > 0 && T[q] && T[q].length); if (alt == null) return; k = alt; }   // chuyển động nhẹ không bao giờ bị đẩy lên bụi to
+  const v = pickVar('d' + k, T[k]), t = f - Math.floor(f), sc = (v.sc[0] + (v.sc[1] - v.sc[0]) * t) * rand(0.88, 1.12);
+  parts.push({ k: 'fx', nm: v.nm, x, y: GROUND + 2, vx: 0, vy: 0, l: 0, m: S[v.nm].count / (v.fps || 16) * rand(0.9, 1.15), sc, fl: (dir || (Math.random() < 0.5 ? 1 : -1)) * v.dir, still: 1 });
+}
+function dustEmit(o, key, I, dt, at) {   // phát mảnh bụi đều theo cường độ: càng mạnh càng dày
+  if (I < DV.MIN) { o[key] = 0; return; }
+  o[key] = (o[key] || 0) + dt * (1.5 + 7 * I);
+  while (o[key] >= 1) { o[key] -= rand(0.7, 1.3); const [x, d] = at(); dustBit(x, I, d); }
+}
+function updDust(dt) {
+  if (!dt) return;
+  for (const e of [P, ...enemies]) {
+    const pv = e.dpv ?? e.vx; e.dpv = e.vx;
+    if (e.z > 0.5) { e.dvz = e.vz; e.dAir = true; e.dAcc = 0; continue; }
+    const land = e.dAir; e.dAir = false;
+    if (e.wet || e.carried || !dusty(e.x)) { e.dAcc = 0; continue; }
+    const s = e.scale || 1, sp = Math.abs(e.vx), mv = Math.sign(e.vx) || e.face || 1;
+    if (land && e.state !== 'stomp') { const I = clamp((-(e.dvz || 0) - 700) / 1400, 0, 1) * s; if (I >= DV.MIN) for (const sd of [-1, 1]) for (let i = 0, n = Math.round(1 + 2 * I); i < n; i++) dustBit(e.x + sd * rand(30, 80) * s, I, sd); }   // rơi mạnh: bụi loang ra hai bên
+    e.dAcc = (e.dAcc || 0) + (Math.abs(e.vx - pv) / dt - (e.dAcc || 0)) * Math.min(1, dt * 10);   // độ lớn lực ngang (gia tốc, làm mượt)
+    dustEmit(e, 'dR', clamp((sp - 120) / SPEED, 0, 1.6) * 0.18 * s, dt, () => [e.x - mv * rand(20, 50) * s, -mv]);   // chạy: gót hất bụi ra sau
+    const ad = -Math.sign(e.vx - pv) || mv;
+    dustEmit(e, 'dA', clamp((e.dAcc - 1000) / 4500, 0, 1) * s, dt, () => [e.x + ad * rand(10, 40) * s, ad]);   // lực: bụi bắn ngược hướng lực
+  }
+}
 const JUMP_FX = ['fxjump', 'fxjump2', 'fxjump3']; let lastJumpFx = '';   // khói bật nhảy: chỉ dùng cho nhảy, chọn ngẫu nhiên, không lặp lại kiểu vừa dùng
 function jumpFx() { const a = JUMP_FX.filter(n => S[n] && n !== lastJumpFx); lastJumpFx = a.length ? a[Math.floor(Math.random() * a.length)] : lastJumpFx; return lastJumpFx; }
 const WFX_RE = /^fx(splash|stompw|wfall|wjump|wstroke|wwake|raftlap|wsmall|wbig|wring|wmid|wstrike|wspray)\d*$/;   // té nước / sóng: vẽ ở lớp nước (sau đá phía trước)
@@ -2140,7 +2180,7 @@ function update(dt) {
     const b = enemies.find((o) => o.bi); if (b && b.state !== 'appear') cine = null;
   } else updPlayer(gdt);
   for (const e of enemies) updEnemy(e, gdt);
-  updTrans(dt); updShots(gdt); updParts(gdt); if (scene === 'world') updWaves(gdt); updRafts(gdt); updWaterDist(gdt); updSocs(gdt); updLeaves(gdt); updCrows(gdt); updFeathers(gdt);
+  updTrans(dt); updShots(gdt); updParts(gdt); if (scene === 'world') updWaves(gdt); updRafts(gdt); updWaterDist(gdt); updDust(gdt); updSocs(gdt); updLeaves(gdt); updCrows(gdt); updFeathers(gdt);
   const target = lock ? (lock.min + lock.max) / 2 - W / 2 : P.x - W * 0.42 + P.face * 60;
   if (scene === 'hall') camX = HX; else camX += (clamp(target, 0, WORLD_END - W) - camX) * Math.min(1, dt * (lock ? 3 : 5));
   if (scene === 'hall' && state === 'play' && enemies.some((e) => e.chu && e.state === 'dead' && e.deadT > 1.2)) { state = 'win'; t0 = 0; saveBest(); }
@@ -2556,7 +2596,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get IMG() { return IMG; }, get S() { return S; }, get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; enterHall(); }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get IMG() { return IMG; }, get S() { return S; }, get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; enterHall(); }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get parts() { return parts; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 (async () => {
