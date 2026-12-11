@@ -335,6 +335,8 @@ function swimWater(p, dt, mv, prevF) {
   p.wkT = (p.wkT || 0) - dt;
   if (moving && p.wkT <= 0) { p.wkT = SWW.wakeDt * rand(0.85, 1.15); put('fxwwake', p.x - p.face * rand(40, 60), p.face, rand(0.85, 1.1)); }   // đuôi sóng phía sau
   p.rgT = (p.rgT || 0) - dt;
+  p.ssT = (p.ssT || 0) - dt;
+  if (!moving && !mv && p.ssT <= 0) { p.ssT = rand(0.2, 0.34); put('fxwwake', p.x + (Math.random() < 0.5 ? -1 : 1) * rand(18, 62), Math.random() < 0.5 ? 1 : -1, rand(0.5, 0.7)); }   // bơi đứng vẫn đạp nước: gợn nhỏ lăn tăn hai bên người
   if (!moving && !mv && S.fxwring && p.rgT <= 0) { p.rgT = SWW.ringDt * rand(0.85, 1.15); put('fxwring', p.x + rand(-4, 4), Math.random() < 0.5 ? 1 : -1, rand(0.9, 1.05)); }   // bơi đứng: vòng sóng loang ra
 }
 function splash(x, big = 1) {
