@@ -1345,7 +1345,7 @@ function spawnEnemy(type, side) {
 const BLOOD = { drops: [2, 4], heavy: [4, 6], life: 8, fade: 1.2, max: 30 };
 let STAINS = [];
 function bleed(x, y, dir, heavy) {
-  const nm = mainVar('fxblood'); if (nm) parts.push({ k: 'fx', nm, x, y, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: heavy ? 1 : 0.75, fl: dir, still: 1 });
+  const nm = mainVar('fxblood'); if (nm) parts.push({ k: 'fx', nm, x, y, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: heavy ? 0.62 : 0.48, fl: dir, still: 1 });
   const [a, b] = heavy ? BLOOD.heavy : BLOOD.drops, n = Math.floor(rand(a, b + 1));
   for (let i = 0; i < n; i++) parts.push({ k: 'blood', x: x + rand(-8, 8), y: y + rand(-8, 8), vx: dir * rand(70, heavy ? 380 : 300), vy: -rand(60, heavy ? 380 : 300), l: 0, m: 4, r: rand(2.5, heavy ? 6 : 5), v: Math.random() });
 }
@@ -1423,7 +1423,7 @@ const JUMP_FX = ['fxjump', 'fxjump2', 'fxjump3']; let lastJumpFx = '';   // khó
 function jumpFx() { const a = JUMP_FX.filter(n => S[n] && n !== lastJumpFx); lastJumpFx = a.length ? a[Math.floor(Math.random() * a.length)] : lastJumpFx; return lastJumpFx; }
 const WFX_RE = /^fx(splash|stompw|wfall|wjump|wstroke|wwake|raftlap|wsmall|wbig|wring|wmid|wstrike|wspray)\d*$/;   // té nước / sóng: vẽ ở lớp nước (sau đá phía trước)
 const fxDrawn = (nm) => FX_DRAWN[nm] || (nm !== 'fxsplash' && WFX_RE.test(nm));
-const FX_DRAWN = { fxdmid1: 1, fxdmid2: 1, fxdbig1: 1, fxdbig2: 1, fxdsmall: 1, fxdsmall2: 1, fxdsmall3: 1, fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxraftlap: 1, fxwsmall: 1, fxwbig: 1, fxwring: 1, fxwsmall2: 1, fxwsmall3: 1, fxwmid1: 1, fxwmid2: 1, fxwmid3: 1, fxwbig2: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
+const FX_DRAWN = { fxblood: 1, fxblood2: 1, fxdmid1: 1, fxdmid2: 1, fxdbig1: 1, fxdbig2: 1, fxdsmall: 1, fxdsmall2: 1, fxdsmall3: 1, fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxraftlap: 1, fxwsmall: 1, fxwbig: 1, fxwring: 1, fxwsmall2: 1, fxwsmall3: 1, fxwmid1: 1, fxwmid2: 1, fxwmid3: 1, fxwbig2: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
 function fx(nm, x, sc = 1, fps = 15, vx = 0, fl = 1) {   // fl = -1: lật ngang (bụi bay sang trái)
   if (!S[nm]) return;
   parts.push({ k: 'fx', nm, x, y: GROUND + 2, vx: vx * 0.3, vy: 0, l: 0, m: S[nm].count / fps, sc, fl, still: fxDrawn(nm) });   // sheet vẽ sẵn: đứng yên sát đất, không trôi lên

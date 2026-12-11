@@ -5470,5 +5470,51 @@ window.SPRITES = {
   ],
   "count": 20,
   "tinted": true
+ },
+ "blooddrop": {
+  "cell": 312,
+  "cellH": 139,
+  "cols": 4,
+  "anchor": [
+   156.0,
+   69.5
+  ],
+  "count": 8,
+  "raw": true,
+  "sc": 0.05
+ },
+ "fxblood": {
+  "cell": 294,
+  "cellH": 159,
+  "cols": 5,
+  "anchor": [
+   35.0,
+   60.0
+  ],
+  "count": 20,
+  "raw": true
+ },
+ "fxblood2": {
+  "cell": 339,
+  "cellH": 146,
+  "cols": 5,
+  "anchor": [
+   61.0,
+   101.0
+  ],
+  "count": 20,
+  "raw": true
+ },
+ "bloodsplat": {
+  "cell": 290,
+  "cellH": 81,
+  "cols": 4,
+  "anchor": [
+   145.0,
+   40.5
+  ],
+  "count": 12,
+  "raw": true,
+  "sc": 0.14
  }
 };
