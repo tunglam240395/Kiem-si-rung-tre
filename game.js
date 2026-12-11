@@ -239,8 +239,13 @@ function raftKick(x, vz) {
   raftSplash(r, s, lv);
 }
 // sóng quanh bè dùng sheet nước của Nam: fxwwake = gợn nhỏ, fxwstroke = té nước ở hai đầu bè (bắn ra ngoài, bên bị dẫm té mạnh hơn)
-function raftWave(nm, x, sc, fl, fps) { parts.push({ k: 'fx', nm, x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[nm].count / fps, sc, fl, still: 1 }); }
+function raftWave(nm, x, sc, fl, fps, scy) { parts.push({ k: 'fx', nm, x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[nm].count / fps, sc, scy, fl, still: 1 }); }
+// sheet riêng của bè: khoảng cách 2 cột té nước ở hai đầu bè trong sheet (đo từ ảnh) -> co giãn ngang cho khớp chiều dài bè
+const RAFT_FX = { fxraftpush: 108, fxraftstomp: 132, lapEnd: 145 };
 function raftSplash(r, s, lv = 0) {
+  const cx = r.x + r.w / 2, k = r.w / 2;
+  if (S.fxraftstomp && s >= 0.9) { raftWave('fxraftstomp', cx, k / RAFT_FX.fxraftstomp, lv <= 0 ? 1 : -1, 22); return; }   // dẫm mạnh: nước bùng to ở đầu bè bị dẫm (sheet vẽ dẫm bên trái, dẫm phải thì lật)
+  if (S.fxraftpush) { const sx = k / RAFT_FX.fxraftpush; raftWave('fxraftpush', cx, sx, Math.random() < 0.5 ? 1 : -1, 22, sx * (0.45 + 0.6 * s)); return; }   // nhảy lên / đáp xuống: lực càng mạnh té càng cao
   if (!S.fxwwake) return;
   if (S.fxwstroke && s > 0.2) {
     raftWave('fxwstroke', r.x + 22, (0.25 + 0.35 * s) * (1 - 0.45 * lv), 1, 22);
@@ -258,7 +263,8 @@ function updRafts(dt) {
     r.vy += (-(r.dy - eq) * 55 - r.vy * 3.6) * dt; r.dy += r.vy * dt;
     r.vt += (-(r.tilt - teq) * 40 - r.vt * 5) * dt; r.tilt += r.vt * dt;
     r.wT = (r.wT || rand(0, 0.5)) - dt;   // bè nổi: gợn sóng nhỏ lăn tăn quanh mép (chỉ khi đang trong khung hình)
-    if (r.wT <= 0) { r.wT = rand(0.35, 0.6); if (S.fxwwake && r.x - camX < W + 60 && r.x + r.w - camX > -60) raftWave('fxwwake', r.x + rand(-15, r.w + 15), rand(0.24, 0.32), Math.random() < 0.5 ? 1 : -1, 16); }
+    if (r.wT <= 0 && S.fxraftlap) { r.wT = rand(0.55, 1.0); if (r.x - camX < W + 60 && r.x + r.w - camX > -60) { const sc = rand(0.7, 0.9), L = Math.random() < 0.5; raftWave('fxraftlap', L ? r.x + 6 - RAFT_FX.lapEnd * sc : r.x + r.w - 6 + RAFT_FX.lapEnd * sc, sc, L ? 1 : -1, 16); } }   // gợn vỗ nhẹ vào một đầu bè
+    else if (r.wT <= 0) { r.wT = rand(0.35, 0.6); if (S.fxwwake && r.x - camX < W + 60 && r.x + r.w - camX > -60) raftWave('fxwwake', r.x + rand(-15, r.w + 15), rand(0.24, 0.32), Math.random() < 0.5 ? 1 : -1, 16); }
   }
 }
 // mặt đường không có bụi đất: trên cầu gỗ và trên bè
@@ -282,6 +288,7 @@ function drawRaftWater() {
       ctx.globalAlpha = 0.3 * (1 - y / 70); ctx.drawImage(img, 0, srcY, img.width, 3 * ky, sx + dx, wl + y, r.w, 3);
     }
     ctx.globalAlpha = 1; ctx.lineCap = 'round';
+    if (S.fxraftlap) continue;   // đã có sheet nước riêng của bè: bỏ vòng gợn + viền bọt vẽ bằng code
     // vòng gợn toả ra
     for (let i = 0; i < 3; i++) {
       const t = (clock * 0.45 + i / 3) % 1;
@@ -1257,7 +1264,7 @@ function burst(x, y, dir, n, heavy) {
 function dust(x, n = 5) { for (let i = 0; i < n; i++) parts.push({ k: 'dust', x: x + rand(-20, 20), y: GROUND - 4, vx: rand(-80, 80), vy: rand(-50, -10), l: 0, m: rand(0.35, 0.6), r: rand(8, 16) }); }
 const JUMP_FX = ['fxjump', 'fxjump2', 'fxjump3']; let lastJumpFx = '';   // khói bật nhảy: chỉ dùng cho nhảy, chọn ngẫu nhiên, không lặp lại kiểu vừa dùng
 function jumpFx() { const a = JUMP_FX.filter(n => S[n] && n !== lastJumpFx); lastJumpFx = a.length ? a[Math.floor(Math.random() * a.length)] : lastJumpFx; return lastJumpFx; }
-const FX_DRAWN = { fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxwring: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
+const FX_DRAWN = { fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxwring: 1, fxraftlap: 1, fxraftpush: 1, fxraftstomp: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
 function fx(nm, x, sc = 1, fps = 15, vx = 0, fl = 1) {   // fl = -1: lật ngang (bụi bay sang trái)
   if (!S[nm]) return;
   parts.push({ k: 'fx', nm, x, y: GROUND + 2, vx: vx * 0.3, vy: 0, l: 0, m: S[nm].count / fps, sc, fl, still: FX_DRAWN[nm] });   // sheet vẽ sẵn: đứng yên sát đất, không trôi lên
@@ -2205,7 +2212,7 @@ function drawEntity(e) {
 function drawParts(back) {   // back=true: chỉ đất đá văng của đòn bổ (sau nhân vật); 'water': chỉ té nước (sau đá phía trước); không có: phần còn lại
   const mode = back === true ? 'back' : back || '';
   for (const q of parts) {
-    if ((q.k === 'fxd' ? 'back' : q.k === 'drop' || q.k === 'ripple' || (q.k === 'fx' && (q.nm === 'fxsplash' || q.nm === 'fxstompw' || q.nm === 'fxwfall' || q.nm === 'fxwjump' || q.nm === 'fxwstroke' || q.nm === 'fxwwake' || q.nm === 'fxwring')) ? 'water' : '') !== mode) continue;
+    if ((q.k === 'fxd' ? 'back' : q.k === 'drop' || q.k === 'ripple' || (q.k === 'fx' && (q.nm === 'fxsplash' || q.nm === 'fxstompw' || q.nm === 'fxwfall' || q.nm === 'fxwjump' || q.nm === 'fxwstroke' || q.nm === 'fxwwake' || q.nm === 'fxwring' || q.nm === 'fxraftlap' || q.nm === 'fxraftpush' || q.nm === 'fxraftstomp')) ? 'water' : '') !== mode) continue;
     const u = q.l / q.m, x = q.x - camX;
     if (q.k === 'spark') { ctx.strokeStyle = q.c; ctx.globalAlpha = 1 - u; ctx.lineWidth = 3 * (1 - u) + 1; ctx.beginPath(); ctx.moveTo(x, q.y); ctx.lineTo(x - q.vx * 0.025, q.y - q.vy * 0.025); ctx.stroke(); }
     else if (q.k === 'ink') { ctx.globalAlpha = 1 - u * u; ctx.fillStyle = '#7d1622'; ctx.beginPath(); ctx.ellipse(x, q.y, q.r * (q.vy === 0 ? 1.8 : 1), q.r * (q.vy === 0 ? 0.5 : 1), 0, 0, Math.PI * 2); ctx.fill(); }
@@ -2222,7 +2229,7 @@ function drawParts(back) {   // back=true: chỉ đất đá văng của đòn b
       const drawn = m.count >= 24 || FX_DRAWN[q.nm];   // sheet vẽ sẵn đoạn tan -> chỉ cần mờ nhẹ ở cuối
       const A = drawn ? (u < 0.85 ? 1 : (1 - u) / 0.15) : u < 0.45 ? 1 : Math.pow(1 - (u - 0.45) / 0.55, 1.3);           // mờ dần
       const soft = drawn ? 0 : Math.min(1, Math.max(0, (u - 0.4) / 0.45));              // nhoè dần như khói tan
-      const gr = FX_DRAWN[q.nm] ? 0.04 : 0.18, sx = q.sc * (1 + gr * u), sy = q.sc * (1 + (FX_DRAWN[q.nm] ? 0 : 0.08) * u), dx = (q.fl === -1 ? -x : x) - m.anchor[0] * sx, dy = q.y - m.anchor[1] * sy;
+      const gr = FX_DRAWN[q.nm] ? 0.04 : 0.18, sx = q.sc * (1 + gr * u), sy = (q.scy || q.sc) * (1 + (FX_DRAWN[q.nm] ? 0 : 0.08) * u), dx = (q.fl === -1 ? -x : x) - m.anchor[0] * sx, dy = q.y - m.anchor[1] * sy;
       if (q.fl === -1) { ctx.save(); ctx.scale(-1, 1); }
       const cell = (src, f, a) => { if (a <= 0.01) return; ctx.globalAlpha = a; ctx.drawImage(src, (f % m.cols) * m.cell, Math.floor(f / m.cols) * m.cellH, m.cell, m.cellH, dx, dy, m.cell * sx, m.cellH * sy); };
       const nx = Math.min(m.count - 1, fi + 1);

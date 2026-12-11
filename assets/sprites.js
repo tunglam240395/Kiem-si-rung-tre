@@ -5151,5 +5151,38 @@ window.SPRITES = {
   ],
   "count": 20,
   "tinted": true
+ },
+ "fxraftlap": {
+  "cell": 408,
+  "cellH": 175,
+  "cols": 5,
+  "anchor": [
+   169.5,
+   118.0
+  ],
+  "count": 20,
+  "tinted": true
+ },
+ "fxraftpush": {
+  "cell": 315,
+  "cellH": 264,
+  "cols": 5,
+  "anchor": [
+   158.0,
+   175.0
+  ],
+  "count": 20,
+  "tinted": true
+ },
+ "fxraftstomp": {
+  "cell": 408,
+  "cellH": 175,
+  "cols": 5,
+  "anchor": [
+   204.0,
+   122.0
+  ],
+  "count": 20,
+  "tinted": true
  }
 };
