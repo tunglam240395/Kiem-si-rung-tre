@@ -81,7 +81,7 @@ const ANIM = {
     slash: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
     slash2: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
     block: { d: [.02, .025, .025, .03, .03, .035, .08, .08, .08, .08, .08, .08] }, blockhit: { fps: 26 }, hurt: { d: [.02, .03, .035, .04, .045, .045, .045, .045, .04, .04, .04, .04] },
-    summon: { fps: 16 }, command: { fps: 16 }, drink: { fps: 12 }, angry: { fps: 12 }, dodge: { fps: 20 } },
+    summon: { fps: 16 }, command: { fps: 16 }, drink: { fps: 12 }, angry: { fps: 12 }, dodge: { fps: 20 }, walkb: { fps: 12, loop: 1 }, turn: { fps: 22 } },
   bi: { grow: { fps: 14 }, giant: { fps: 8, loop: 1 }, walk: { fps: 12, loop: 1 }, roar: { fps: 14 }, pounce: { fps: 16 }, gturn: { fps: 16 }, idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 }, bite2: { fps: 20 }, bite3: { fps: 20 }, bite4: { fps: 20 }, turn: { fps: 24 }, turn2: { fps: 24 }, turn3: { fps: 24 }, turn4: { fps: 24 }, hurt: { fps: 18 }, rturn: { fps: 24 }, run2: { fps: 18, loop: 1 }, run3: { fps: 18, loop: 1 }, run4: { fps: 18, loop: 1 }, rest: { fps: 12, loop: 1 }, dodge1: { fps: 20 }, dodge2: { fps: 20 }, dodge3: { fps: 20 }, jbark: { fps: 16 }, knock: { fps: 16 }, tired: { fps: 10, loopFrom: 8 } },
   qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },   // quạ tự đếm khung (updCrows), không dùng adv
   swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
@@ -1068,6 +1068,10 @@ function updBi(e, dt) {
 }
 // Chú: đi tới gần Nam, chém ngang / chém bổ (chọn ngẫu nhiên), nghỉ giữa các đòn. Đang vung kiếm thì không bị ngắt.
 const CHU = { reach: 200, speed: 150, dmg: 2, hit: { slash: [11, 13], slash2: [10, 12] }, cd: [0.9, 1.7], blockP: 0.45, blockT: 0.75, drunkAt: 0.35, sumAt: 0.5 };
+function chuTurn(e, want, after) {   // bắt đầu xoay người sang hướng want (có sheet 'turn'); trả về true nếu đã bắt đầu
+  if (!S.chu.anims.turn) return false;
+  e.state = 'turn'; e.tf = want; e.after = after; e.vx = 0; setAnim(e, 'turn'); return true;
+}
 function updChu(e, dt) {
   e.flash = Math.max(0, e.flash - dt * 5);
   if (e.state === 'dead') { e.deadT += dt; e.vx *= Math.pow(0.05, dt); e.x += e.vx * dt; return; }
@@ -1080,7 +1084,10 @@ function updChu(e, dt) {
   if (!e.drunk && !biUp && (e.summoned || !S.bi) && e.hp <= e.maxhp * CHU.drunkAt && (e.state === 'idle' || e.state === 'walk' || e.state === 'block' || e.state === 'watch')) { e.state = 'drink'; setAnim(e, 'drink'); e.vx = 0; }   // gần hết máu -> uống rượu
   if (e.state === 'goR') {   // đi ra cuối màn hình bên phải, quay lại chờ Nam lùi xong rồi gọi Bi
     const tx = HX + W - 140;
-    if (e.x < tx - 4) { e.face = 1; setAnim(e, 'walk'); e.vx = CHU.speed * 1.3; adv(e, dt); }
+    const back = S.chu.anims.walkb && P.x < e.x;   // Nam ở bên trái: lùi dần ra góc, mặt vẫn nhìn Nam
+    if (back && e.face !== -1 && chuTurn(e, -1, 'goR')) { /* đang quay lưng về Nam: xoay lại trước rồi mới lùi */ }
+    else if (e.x < tx - 4) { if (back) { e.face = -1; setAnim(e, 'walkb'); e.vx = CHU.speed * 1.1; } else { e.face = 1; setAnim(e, 'walk'); e.vx = CHU.speed * 1.3; } adv(e, dt); }
+    else if (e.face !== -1 && chuTurn(e, -1, 'goR')) { /* tới góc mà đang quay lưng: xoay lại */ }
     else { e.vx = 0; e.face = -1; setAnim(e, 'idle'); adv(e, dt); if (!cine || cine.nam === 'done') { e.state = 'summon'; e.sumDone = false; setAnim(e, 'summon'); } }
   }
   else if (e.state === 'summon') {   // đập tay xuống sàn (khung 10) -> ấn chú lan ra giữa sàn đại sảnh, Bi hiện ra giữa màn hình
@@ -1089,6 +1096,7 @@ function updChu(e, dt) {
       if (S.fxseal) SEAL = { x: HX + W / 2, t: 0, face: e.face, bi: false, out: 0 }; else spawnBi(HX + W / 2, e.face); }
     if (e.done) { e.state = 'watch'; setAnim(e, 'idle'); }
   }
+  else if (e.state === 'turn') { e.vx = 0; adv(e, dt); if (e.done) { e.face = e.tf; e.state = e.after || 'idle'; e.after = null; setAnim(e, 'idle'); } }   // xoay người: vẽ theo hướng cũ, xong mới đổi hướng
   else if (e.state === 'dodge') { adv(e, dt); e.vx = e.frame < 8 ? -e.face * 220 : 0; if (e.done) { e.state = 'watch'; setAnim(e, 'idle'); } }
   else if (e.state === 'angry') { e.vx = 0; adv(e, dt); if (e.done) { const b = S.bigbi && enemies.find((o) => o.bi && o.state === 'dead' && o.sheet === 'bi' && !o.fade);
     if (b) { b.state = 'grow'; b.sheet = 'bigbi'; b.vx = 0; setAnim(b, 'grow'); e.state = 'gwatch'; setAnim(e, 'idle'); } else { e.state = 'idle'; setAnim(e, 'idle'); e.cd = 0.3; } } }
@@ -1107,7 +1115,9 @@ function updChu(e, dt) {
     if (!e.hitDone && e.frame >= h[0] && e.frame <= h[1] && dx * e.face > -30 && dist < CHU.reach + 40 && P.state !== 'dead') { e.hitDone = true; damagePlayer(CHU.dmg, e); }
     if (e.done) { e.state = 'idle'; e.cd = CHU.cd[0] + Math.random() * (CHU.cd[1] - CHU.cd[0]); setAnim(e, 'idle'); }
   } else {
-    e.face = dx < 0 ? -1 : 1;
+    const want = dx < 0 ? -1 : 1;
+    if (want !== e.face && dist > 40 && chuTurn(e, want, e.state === 'watch' ? 'watch' : 'idle')) { e.x = clamp(e.x + e.vx * dt, HX + 80, HX + W - 80); return; }   // Nam sang phía bên kia: xoay người
+    e.face = want;
     if (e.state === 'watch' && !biUp) e.state = 'idle';   // Bi đã gục: Chú quay lại đánh
     if (biUp) { e.state = 'watch'; e.vx = 0; setAnim(e, 'idle'); }   // Bi còn trên trận: đứng yên ở góc phải nhìn
     else if (P.state === 'dead') { e.state = 'idle'; setAnim(e, 'idle'); }
