@@ -2152,7 +2152,7 @@ function updWN(e, dt) {
   e.z = wnZ() + Math.sin(clock * 1.7 + e.ph) * (e.state === 'dead' ? 2.5 : 1.5);   // nhấp nhô theo sóng
   if (e.state === 'dead') {   // xác nổi: trôi theo lực sóng, nặng nề (hãm nhanh hơn bè), chạm bè / bến / bờ thì dừng
     if (!e.bw && S.fxbloodwater && e.sheet === 'wninja' && e.frame >= 4) { e.bw = true;   // máu loang ra sông quanh xác, trôi theo xác
-      parts.push({ k: 'fx', nm: 'fxbloodwater', x: e.x, y: GROUND - wnZ() + 18, vx: 0, vy: 0, l: 0, m: 6, sc: 1, fl: Math.random() < 0.5 ? 1 : -1, still: 1, a: 0.6, fol: e }); }
+      parts.push({ k: 'fx', nm: 'fxbloodwater', x: e.x, y: GROUND - wnZ() + 18, vx: 0, vy: 0, l: 0, m: BWT.life, sc: 1, fl: Math.random() < 0.5 ? 1 : -1, still: 1, a: 0.6, fol: e }); }
     adv(e, dt); e.deadT += dt; e.vx *= Math.exp(-CORPSE_W.drag * dt); if (Math.abs(e.vx) < 1) e.vx = 0; wnMove(e, dt);
     if (Math.abs(e.vx) > 14 && e.x - camX > -80 && e.x - camX < W + 80) { const sd = Math.sign(e.vx), I = clamp(Math.abs(e.vx) / 300, 0, 0.5);   // đang trôi: gợn nhẹ phía trước, đuôi gợn phía sau
       waveEmit(e, 'wDF', I, dt, () => [e.x + sd * rand(70, 100), sd]); waveEmit(e, 'wDB', I * 0.6, dt, () => [e.x - sd * rand(60, 100), 0]); }
@@ -2350,6 +2350,31 @@ function updWaves(dt) {
   }
 }
 function saveBest() { if (score > best) { best = score; try { localStorage.setItem('ksrt-best', String(best)); } catch (e) { /* bỏ qua */ } } }
+// máu loang trên sông: tự mờ chậm (BWT.life giây); sóng đi qua vùng máu làm máu mờ nhanh hơn và sóng đó nhuốm màu máu trộn màu nước;
+// mỗi đợt sóng sau qua cùng vệt máu nhuốm ít hơn đợt trước (máu bị rửa dần) -> sóng về dần màu nước
+const BWT = { life: 16, hit: 0.35, fade: 0.35, mix: 0.8, wash: 0.88, hw: 0.4 };
+function bloodWash(dt) {
+  const B = parts.filter((q) => q.nm === 'fxbloodwater'); if (!B.length) return;
+  for (const b of B) { b.age = (b.age || 0) + dt; b.ov = false; }
+  for (const w of parts) {
+    if (w.k !== 'fx' || w.nm === 'fxbloodwater' || !WFX_RE.test(w.nm)) continue;
+    for (const b of B) {
+      if (w.l >= b.age || Math.abs(w.x - b.x) > S.fxbloodwater.cell * b.sc * BWT.hw) continue;   // chỉ sóng đến sau khi máu loang
+      b.ov = true;
+      if (w.bwB !== b) { w.bwB = b; b.wash = (b.wash || 0) + 1;   // đợt sóng mới gặp vệt máu này: nhuốm màu máu (ít dần theo số đợt đã qua), máu tan bớt
+        w.bt = Math.max(w.bt || 0, BWT.mix * Math.max(0, 1 - b.l / b.m) * Math.pow(BWT.wash, b.wash - 1)); b.l += BWT.hit; }
+    }
+  }
+  for (const b of B) if (b.ov) b.l += dt * BWT.fade;               // đang có sóng trên vệt máu: tan nhanh hơn (không cộng dồn theo số sóng)
+}
+let BWC = null;   // canvas nhỏ dùng lại để nhuộm màu máu cho 1 ô sóng (không giữ bản sheet nhuộm sẵn -> không tốn bộ nhớ)
+function bloodTint(src, sx, sy, w, h, dx, dy, dw, dh, a) {
+  if (!BWC) BWC = document.createElement('canvas');
+  const cw = Math.ceil(dw) + 2, ch = Math.ceil(dh) + 2; if (BWC.width < cw || BWC.height < ch) { BWC.width = Math.max(BWC.width, cw); BWC.height = Math.max(BWC.height, ch); }
+  const g = BWC.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, cw, ch);
+  g.drawImage(src, sx, sy, w, h, 0, 0, dw, dh); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgb(138,26,30)'; g.fillRect(0, 0, cw, ch);
+  ctx.globalAlpha = a; ctx.drawImage(BWC, 0, 0, dw, dh, dx, dy, dw, dh);
+}
 function updParts(dt) {
   for (const q of parts) {
     q.l += dt;
@@ -2363,6 +2388,7 @@ function updParts(dt) {
     if (q.k === 'pebble') { q.vy += 1700 * dt; if (q.y > GROUND - 2 && q.vy > 0) { q.y = GROUND - 2; q.vy *= -0.35; q.vx *= 0.5; q.b++; } }
     if (q.vx !== undefined) { q.x += q.vx * dt; q.y += q.vy * dt; }
   }
+  bloodWash(dt);
   parts = parts.filter((q) => q.l < q.m);
   updStains(dt);
   for (const a of arcs) a.l += dt;
@@ -2594,7 +2620,8 @@ function drawParts(back) {   // back=true: chỉ đất đá văng của đòn b
       const soft = drawn ? 0 : Math.min(1, Math.max(0, (u - 0.4) / 0.45));              // nhoè dần như khói tan
       const gr = fxDrawn(q.nm) ? 0.04 : 0.18, sx = q.sc * (1 + gr * u), sy = (q.scy || q.sc) * (1 + (fxDrawn(q.nm) ? 0 : 0.08) * u), dx = (q.fl === -1 ? -x : x) - m.anchor[0] * sx, dy = q.y - m.anchor[1] * sy;
       if (q.fl === -1) { ctx.save(); ctx.scale(-1, 1); }
-      const cell = (src, f, a) => { if (a <= 0.01) return; ctx.globalAlpha = a; ctx.drawImage(src, (f % m.cols) * m.cell, Math.floor(f / m.cols) * m.cellH, m.cell, m.cellH, dx, dy, m.cell * sx, m.cellH * sy); };
+      const bt = q.bt || 0;   // sóng đi qua máu: phủ thêm lớp màu máu (trộn với màu nước của sóng)
+      const cell = (src, f, a) => { if (a <= 0.01) return; ctx.globalAlpha = a; const X = (f % m.cols) * m.cell, Y = Math.floor(f / m.cols) * m.cellH; ctx.drawImage(src, X, Y, m.cell, m.cellH, dx, dy, m.cell * sx, m.cellH * sy); if (bt > 0.02) bloodTint(src, X, Y, m.cell, m.cellH, dx, dy, m.cell * sx, m.cellH * sy, a * bt); };
       const nx = Math.min(m.count - 1, fi + 1);
       const qa = q.a ?? 1;
       cell(im.img, fi, qa * A * (1 - soft) * (1 - fr * 0.5)); cell(im.img, nx, qa * A * (1 - soft) * fr);
@@ -2819,7 +2846,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get IMG() { return IMG; }, get S() { return S; }, get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; enterHall(); }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get parts() { return parts; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, wf: (x, F) => waterForce(x, F), set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get IMG() { return IMG; }, get S() { return S; }, get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; enterHall(); }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get parts() { return parts; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, wf: (x, F) => waterForce(x, F), wb: (x, I, d) => waveBit(x, I, d), set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 (async () => {
