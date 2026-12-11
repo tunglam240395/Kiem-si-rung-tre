@@ -1216,7 +1216,7 @@ function burst(x, y, dir, n, heavy) {
 function dust(x, n = 5) { for (let i = 0; i < n; i++) parts.push({ k: 'dust', x: x + rand(-20, 20), y: GROUND - 4, vx: rand(-80, 80), vy: rand(-50, -10), l: 0, m: rand(0.35, 0.6), r: rand(8, 16) }); }
 const JUMP_FX = ['fxjump', 'fxjump2', 'fxjump3']; let lastJumpFx = '';   // khói bật nhảy: chỉ dùng cho nhảy, chọn ngẫu nhiên, không lặp lại kiểu vừa dùng
 function jumpFx() { const a = JUMP_FX.filter(n => S[n] && n !== lastJumpFx); lastJumpFx = a.length ? a[Math.floor(Math.random() * a.length)] : lastJumpFx; return lastJumpFx; }
-const FX_DRAWN = { fxgwind: 1, fxgdust: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
+const FX_DRAWN = { fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
 function fx(nm, x, sc = 1, fps = 15, vx = 0, fl = 1) {   // fl = -1: lật ngang (bụi bay sang trái)
   if (!S[nm]) return;
   parts.push({ k: 'fx', nm, x, y: GROUND + 2, vx: vx * 0.3, vy: 0, l: 0, m: S[nm].count / fps, sc, fl, still: FX_DRAWN[nm] });   // sheet vẽ sẵn: đứng yên sát đất, không trôi lên
@@ -1367,7 +1367,7 @@ function phys(e, dt) {
     if (!e.wet) { e.wet = true; splash(e.x, 1.2); }
     e.vx *= Math.pow(0.03, dt); e.vz = Math.max(e.vz, -260);
     if (e.z < -170) drown(e);
-  } else if (e.z <= 0) { if (e.vz < -500 && dusty(e.x)) { grassKick(e.x, 8, 140); if (e === P) fx('fxland', e.x, 1, 13, e.vx); else fx('fxland', e.x, 0.6 * (e.scale || 1), 13, e.vx); } if ((e.base || 0) > 0 && e.vz < -150) raftKick(e.x, e.vz); e.z = 0; e.vz = 0; }
+  } else if (e.z <= 0) { if (e.vz < -500 && dusty(e.x) && e.state !== 'stomp') { grassKick(e.x, 8, 140); if (e === P) fx('fxland', e.x, 1, 13, e.vx); else fx('fxland', e.x, 0.6 * (e.scale || 1), 13, e.vx); } if ((e.base || 0) > 0 && e.vz < -150) raftKick(e.x, e.vz); e.z = 0; e.vz = 0; }
   const lo = lock ? lock.min + 40 : 60, hi = lock ? lock.max - 40 : WORLD_END - 60;
   e.x = clamp(e.x, lo, hi);
 }
@@ -1379,7 +1379,7 @@ function physP(e, ox) {          // Nam: đất (0) / mặt bè (thấp hơn) / 
   if (e.wet && ab > 0) { e.wet = false; e.dip = false; e.jprep = 0; e.jo = 0; }   // đã bật khỏi mặt nước
   if (e.wet || (dr === null && ab <= 0 && e.vz <= 0)) { if (!e.wet) { e.base = 0; e.z = ab; } swimPhys(e, ox); }
   else if (dr !== null && e.vz <= 0 && ab <= -dr + (e.z <= 0 ? 6 : 0)) {      // đang đứng thì bám theo dốc đầu cầu
-    if (e.vz < -500 && dusty(e.x)) { grassKick(e.x, 8, 140); fx('fxland', e.x, 1, 13, e.vx); }
+    if (e.vz < -500 && dusty(e.x) && e.state !== 'stomp') { grassKick(e.x, 8, 140); fx('fxland', e.x, 1, 13, e.vx); }
     if (dr > 0 && e.vz < -150) raftKick(e.x, e.vz);
     e.base = dr; e.z = 0; e.vz = 0;
   }
@@ -1392,7 +1392,7 @@ function ghostOf(p, dz) { p.ghost = { sheet: p.sheet, anim: p.anim, frame: p.fra
 function swimPhys(p, ox) {
   const zs = swimZ();
   if (!p.wet) { p.wet = true; p.dip = true; p.splashed = false; p.vz = Math.max(p.vz, -520); }
-  if (p.dip && !p.splashed && p.vz <= 0 && p.z <= -RV.waterTop) { p.splashed = true; splash(p.x, 1.2); }   // té nước đúng lúc chân chạm mặt nước
+  if (p.dip && !p.splashed && p.vz <= 0 && p.z <= -RV.waterTop) { p.splashed = true; if (p.stompW && S.fxstompw) stompWater(p.x); else splash(p.x, 1.2); p.stompW = false; }   // té nước đúng lúc chân chạm mặt nước
   if (p.dip) { if (p.vz <= 0) { p.vz = Math.max(p.vz, -520); if (p.z <= zs - DIP_C) { p.dip = false; p.z += DIP_C; p.vz = 0; if (S.swim) { ghostOf(p, -DIP_C); p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; setAnim(p, (keys.right || keys.left) ? 'swim' : 'idle'); } } } }
   else if (p.vz <= 0) { p.vz = Math.max(p.vz, -340); if (p.z <= zs + 6) { p.z = zs + Math.sin(clock * 2.4) * 5 - (p.jo || 0); p.vz = 0; } }
   if (solidAt(p.x) && p.z < -30) p.x = ox;      // không luồn xuống dưới bè / bến: phải nhảy lên
@@ -1647,11 +1647,37 @@ function updCrouch(p, dt, mv) {
   }
   phys(p, dt); return true;
 }
+// đang trên không bấm xuống: dậm đất (sheet ncrouch 'stomp': 0-3 co người treo lơ lửng, 4-8 lao thẳng xuống, 9+ chạm đất ngồi thụp rồi đứng dậy)
+const ST_HANG = 0.13, ST_V = 1700, ST_FPS = 24, ST_IMP = 9;
+function startStomp(p) { p.state = 'stomp'; p.stP = 0; p.stT = 0; p.stF = 0; p.gO = 0; p.glideT = GLIDE_MAX; }
+function updStomp(p, dt) {
+  p.stT += dt;
+  if (p.stP === 0) {   // khựng lại giữa không, co chân
+    p.stF = Math.min(3, Math.floor(p.stT * ST_FPS)); p.vz = 0; p.gs = 0; p.vx *= Math.pow(0.02, dt);
+    if (p.stT >= ST_HANG) { p.stP = 1; p.stT = 0; p.vz = -ST_V; sfx('swoosh'); }
+    phys(p, dt); return;
+  }
+  if (p.stP === 1) {   // lao thẳng xuống
+    p.stF = Math.min(ST_IMP - 1, 4 + Math.floor(p.stT * ST_FPS)); p.vz = Math.min(p.vz, -ST_V); p.vx = 0;
+    phys(p, dt);
+    if (p.wet) { p.state = 'idle'; p.stompW = true; return; }   // rơi xuống sông: té nước riêng lúc chạm mặt nước (swimPhys)
+    if (p.z <= 0) { p.stP = 2; p.stT = 0; p.stF = ST_IMP; p.wasAir = false; stompGround(p.x); }
+    return;
+  }
+  p.vx = 0; const f = ST_IMP + Math.floor(p.stT * ST_FPS);
+  if (f >= S.ncrouch.anims.stomp.count) { p.state = 'idle'; setAnim(p, 'idle'); } else p.stF = f;
+  phys(p, dt);
+}
+function stompGround(x) { sfx('heavy'); sfx('land'); shake = Math.max(shake, 16); hitstop = Math.max(hitstop, 0.05); grassKick(x, 10, 230); fx('fxstomp', x, 1.6, 20); }
+function stompWater(x) {
+  sfx('land'); sfx('heavy'); shake = Math.max(shake, 10); pushLeaves(x, GROUND + RV.waterTop + 10, 380, 150);
+  parts.push({ k: 'fx', nm: 'fxstompw', x, y: GROUND + RV.waterTop + 12, vx: 0, vy: 0, l: 0, m: S.fxstompw.count / 22, sc: 1.5, still: 1 });
+}
 function updPlayer(dt) {
   const p = P, onG = p.z <= 0;
   p.gs = 1; if (onG && p.state !== 'attack') p.airAtk = false;
   if (onG && !p.wet && solidAt(p.x - 50) && solidAt(p.x + 50)) p.safeX = p.x;
-  if (p.wet) { updSwim(p, dt); return; }
+  if (p.wet) { if (p.state === 'stomp') p.state = 'idle'; updSwim(p, dt); return; }
   if (p.state === 'swim') p.state = 'idle';
   p.inv = Math.max(0, p.inv - dt); p.flash = Math.max(0, p.flash - dt * 5);
   p.comboT -= dt; if (p.comboT <= 0) p.combo = 0;
@@ -1683,6 +1709,8 @@ function updPlayer(dt) {
     phys(p, dt); return;
   }
   if (p.state === 'dash') { updDash(p, dt, onG); return; }
+  if (p.state === 'stomp') { updStomp(p, dt); return; }
+  if (S.ncrouch && pressed.down && !onG && p.z > 60 && p.state === 'idle') { startStomp(p); updStomp(p, dt); return; }
   const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   if (S.ncrouch && p.dashReq && onG && ['idle', 'run', 'land', 'turn', 'rturn', 'crouch', 'crawl', 'crup'].includes(p.state)) { const d = p.dashReq; p.dashReq = 0; startDash(p, d); updDash(p, dt, onG); return; }
   p.dashReq = 0;
@@ -2097,7 +2125,7 @@ function drawEntity(e) {
   if (e.pierced && P.state === 'pierce') return;   // ninja bị xiên: đang nằm trong sheet của Nam
   if (e.pierced && e.state === 'dead' && S.npcorpse) { drawSprite('npcorpse', 'lie', 0, x, y, e.face, 1, 0, alpha, null); return; }   // nằm lại đúng như khung cuối anim (cùng cỡ)
   if (e === P && P.state === 'rturn' && S.prturn) { drawSprite('prturn', 'rturn', P.rtF || 0, x, y, e.face, s, e.flash, alpha, null); return; }   // chạy quay đầu
-  if (e === P && (P.state === 'dash' || P.state === 'crouch' || P.state === 'crawl' || P.state === 'crup') && S.ncrouch) { drawSprite('ncrouch', P.state === 'dash' ? 'dash' : P.state === 'crup' ? P.crA : P.state, P.state === 'dash' ? P.dF : P.crF, x, y, e.face, s, e.flash, alpha, null); return; }   // lao đâm / cúi / bò
+  if (e === P && (P.state === 'dash' || P.state === 'stomp' || P.state === 'crouch' || P.state === 'crawl' || P.state === 'crup') && S.ncrouch) { drawSprite('ncrouch', P.state === 'crup' ? P.crA : P.state, P.state === 'dash' ? P.dF : P.state === 'stomp' ? P.stF : P.crF, x, y, e.face, s, e.flash, alpha, null); return; }   // lao đâm / cúi / bò
   if (e === P && P.state === 'roll' && S.proll) { drawSprite('proll', 'roll', P.rollF || 0, x, y, e.face, s, e.flash, 1, null); return; }   // lăn thoát khỏi góc
   if (e === P && latch) { drawSprite(latch.sh, latch.an, latch.f, x, y, e.face, s, e.flash, alpha, null); return; }   // Bi ngoạm áo: Nam + Bi chung một sheet
   if (e.bi) { drawSprite(e.sheet, e.anim, e.frame, x, y, -e.face, s, e.flash, alpha, null); return; }   // sheet Bi quay trái
@@ -2127,7 +2155,7 @@ function drawEntity(e) {
 function drawParts(back) {   // back=true: chỉ đất đá văng của đòn bổ (sau nhân vật); 'water': chỉ té nước (sau đá phía trước); không có: phần còn lại
   const mode = back === true ? 'back' : back || '';
   for (const q of parts) {
-    if ((q.k === 'fxd' ? 'back' : q.k === 'drop' || q.k === 'ripple' || (q.k === 'fx' && q.nm === 'fxsplash') ? 'water' : '') !== mode) continue;
+    if ((q.k === 'fxd' ? 'back' : q.k === 'drop' || q.k === 'ripple' || (q.k === 'fx' && (q.nm === 'fxsplash' || q.nm === 'fxstompw')) ? 'water' : '') !== mode) continue;
     const u = q.l / q.m, x = q.x - camX;
     if (q.k === 'spark') { ctx.strokeStyle = q.c; ctx.globalAlpha = 1 - u; ctx.lineWidth = 3 * (1 - u) + 1; ctx.beginPath(); ctx.moveTo(x, q.y); ctx.lineTo(x - q.vx * 0.025, q.y - q.vy * 0.025); ctx.stroke(); }
     else if (q.k === 'ink') { ctx.globalAlpha = 1 - u * u; ctx.fillStyle = '#7d1622'; ctx.beginPath(); ctx.ellipse(x, q.y, q.r * (q.vy === 0 ? 1.8 : 1), q.r * (q.vy === 0 ? 0.5 : 1), 0, 0, Math.PI * 2); ctx.fill(); }
