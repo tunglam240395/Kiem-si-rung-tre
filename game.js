@@ -1677,7 +1677,9 @@ function updPlayer(dt) {
   const p = P, onG = p.z <= 0;
   p.gs = 1; if (onG && p.state !== 'attack') p.airAtk = false;
   if (onG && !p.wet && solidAt(p.x - 50) && solidAt(p.x + 50)) p.safeX = p.x;
-  if (p.wet) { if (p.state === 'stomp') p.state = 'idle'; updSwim(p, dt); return; }
+  if (p.wet) { if (p.state === 'stomp') p.state = 'idle'; p.stBuf = 0; updSwim(p, dt); return; }
+  // bấm xuống lúc nào khi đang ở trên không cũng dậm (kể cả lúc đang chém trên không: nhớ lệnh tới khi chém xong, nếu còn ở trên không)
+  p.stBuf = onG ? 0 : pressed.down ? 0.6 : Math.max(0, (p.stBuf || 0) - dt);
   if (p.state === 'swim') p.state = 'idle';
   p.inv = Math.max(0, p.inv - dt); p.flash = Math.max(0, p.flash - dt * 5);
   p.comboT -= dt; if (p.comboT <= 0) p.combo = 0;
@@ -1691,6 +1693,7 @@ function updPlayer(dt) {
   if (p.state === 'rstop' && updStop(p, dt)) return;
   if ((p.state === 'prep' || p.state === 'charge' || p.state === 'strike') && updCharge(p, dt, onG)) return;
   if (pressed.carry && onG) { const q = crowCorpseNear(), c = corpseNear(); if (q && (!c || Math.abs(q.x - p.x) < Math.abs(c.x - p.x)) && pickCrow(q)) { phys(p, dt); return; } if (c && pickCorpse(c)) { phys(p, dt); return; } }
+  if (S.ncrouch && p.stBuf > 0 && !onG && p.state === 'attack') { p.state = 'idle'; p.gO = 0; }   // đang chém trên không mà bấm xuống: bỏ đòn chém, dậm luôn
   if (p.state === 'attack' && p.atk.gl) { updGslash(p, dt, onG); return; }
   if (p.state === 'attack') {
     const A = p.atk; adv(p, dt);
@@ -1710,7 +1713,7 @@ function updPlayer(dt) {
   }
   if (p.state === 'dash') { updDash(p, dt, onG); return; }
   if (p.state === 'stomp') { updStomp(p, dt); return; }
-  if (S.ncrouch && pressed.down && !onG && p.z > 60 && p.state === 'idle') { startStomp(p); updStomp(p, dt); return; }
+  if (S.ncrouch && p.stBuf > 0 && !onG && p.state === 'idle') { p.stBuf = 0; startStomp(p); updStomp(p, dt); return; }
   const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   if (S.ncrouch && p.dashReq && onG && ['idle', 'run', 'land', 'turn', 'rturn', 'crouch', 'crawl', 'crup'].includes(p.state)) { const d = p.dashReq; p.dashReq = 0; startDash(p, d); updDash(p, dt, onG); return; }
   p.dashReq = 0;
