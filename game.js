@@ -1600,6 +1600,52 @@ function updRoll(p, dt) {
   if (t >= 1) { p.state = 'idle'; p.anim = ''; setAnim(p, 'idle'); }
 }
 const RTURN_FPS = 26;
+// bấm đúp nút di chuyển (trong DTAP giây): lao lên đâm kiếm (sheet ncrouch 'dash', đứng tại chỗ trong sheet -> game đẩy người theo DASH_V từng khung)
+// giữ nút xuống: cúi thủ thế ('crouch': khung 0-5 hạ người, 6-17 lặp); đang cúi mà di chuyển: bò ('crawl': vào từ khung 2, lặp 4-19)
+const DTAP = 0.25, DASH_FPS = 30, DASH_V = [0, 0, 0, 120, 380, 800, 1100, 1150, 1050, 880, 680, 480, 300, 170, 80, 30], DASH_HIT = [6, 14];
+const DASH_ATK = { dmg: 2, kb: 620, range: [0, 240], heavy: true };
+const CR_DOWN = 22, CR_LOOP = 11, CRAWL_FPS = 13, CRAWL_V = 0.32, CR_UP = 26;
+let tap = { k: '', t: -1 };
+function startDash(p, dir) {
+  p.state = 'dash'; p.face = dir; p.dT = 0; p.dF = 0; p.swung = false; p.hitSet = new Set(); p.vx = 0;
+}
+function updDash(p, dt, onG) {
+  const n = S.ncrouch.anims.dash.count; p.dT += dt; const f = Math.floor(p.dT * DASH_FPS);
+  if (f >= n) { p.state = 'idle'; setAnim(p, 'idle'); p.vx = 0; phys(p, dt); return; }
+  p.dF = f; p.vx = onG ? p.face * (DASH_V[f] || 0) : p.vx;
+  if (f >= DASH_HIT[0] - 1 && !p.swung) { p.swung = true; sfx('heavy'); grassKick(p.x + p.face * 60, 6, 170); }
+  if (f >= DASH_HIT[0] && f <= DASH_HIT[1]) doPlayerHits(DASH_ATK);
+  phys(p, dt);
+}
+// trả true nếu đã xử lý xong khung này (đang cúi / bò / đứng dậy)
+function updCrouch(p, dt, mv) {
+  const C = S.ncrouch.anims;
+  if (p.state === 'crup') {   // đứng dậy: chạy ngược khung hạ người rồi về thủ thế
+    if (keys.down) { p.state = 'crouch'; p.crT = 0; p.crF = Math.min(p.crF, 5); }
+    else {
+      p.crT += dt; const f = p.crF0 - Math.floor(p.crT * CR_UP); p.vx = 0;
+      if (f < 0 || mv || pressed.attack || pressed.jump || keys.block) { p.state = 'idle'; setAnim(p, mv ? 'run' : 'idle'); return false; }
+      p.crF = f; phys(p, dt); return true;
+    }
+  }
+  if (!keys.down || pressed.attack || pressed.jump || keys.block) {   // thả nút xuống (hoặc làm việc khác): đứng dậy
+    if (pressed.attack || pressed.jump || keys.block) { p.state = 'idle'; return false; }
+    p.crA = p.state === 'crawl' ? 'crawl' : 'crouch'; p.crF0 = p.crA === 'crawl' ? Math.min(p.crF, 3) : Math.min(p.crF, 5);
+    p.state = 'crup'; p.crT = 0; p.crF = p.crF0; p.vx = 0; phys(p, dt); return true;
+  }
+  if (mv) {
+    if (p.state !== 'crawl') { p.state = 'crawl'; p.crT = 2 / CRAWL_FPS; }
+    p.face = mv; p.crA = 'crawl'; p.crT += dt; const k = p.crT * CRAWL_FPS;
+    p.crF = k < 4 ? Math.floor(k) : 4 + Math.floor(k - 4) % (C.crawl.count - 4);
+    p.vx = k < 4 ? 0 : mv * SPEED * CRAWL_V;
+  } else {
+    if (p.state !== 'crouch') { p.state = 'crouch'; p.crT = p.crA === 'crawl' ? 6 / CR_DOWN : 0; }
+    p.crA = 'crouch'; p.crT += dt; const d = 6 / CR_DOWN;
+    p.crF = p.crT < d ? Math.floor(p.crT * CR_DOWN) : 6 + Math.floor((p.crT - d) * CR_LOOP) % (C.crouch.count - 6);
+    p.vx = 0;
+  }
+  phys(p, dt); return true;
+}
 function updPlayer(dt) {
   const p = P, onG = p.z <= 0;
   p.gs = 1; if (onG && p.state !== 'attack') p.airAtk = false;
@@ -1635,7 +1681,14 @@ function updPlayer(dt) {
     } else if (p.done) { p.x += p.face * ((ROOT[p.tab][p.anim] || [0, 0])[1]); p.state = 'idle'; if (onG) p.wasAir = false; setAnim(p, onG ? 'idle' : 'jump'); }
     phys(p, dt); return;
   }
+  if (p.state === 'dash') { updDash(p, dt, onG); return; }
   const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  if (S.ncrouch && p.dashReq && onG && ['idle', 'run', 'land', 'turn', 'rturn', 'crouch', 'crawl', 'crup'].includes(p.state)) { const d = p.dashReq; p.dashReq = 0; startDash(p, d); updDash(p, dt, onG); return; }
+  p.dashReq = 0;
+  if (S.ncrouch && onG && (['crouch', 'crawl', 'crup'].includes(p.state) || (keys.down && ['idle', 'run', 'land', 'turn', 'rturn'].includes(p.state) && !pressed.attack && !pressed.jump && !keys.block))) {
+    if (!['crouch', 'crawl', 'crup'].includes(p.state)) { p.state = 'crouch'; p.crT = 0; p.crF = 0; p.crA = 'crouch'; if (mv) p.face = mv; }
+    if (updCrouch(p, dt, mv)) return;
+  }
   if (keys.block && onG) {
     if (p.state !== 'block') { p.state = 'block'; p.blockT = 0; }
     p.blockT += dt; p.vx = 0; if (mv) p.face = mv; setAnim(p, 'block');
@@ -2043,6 +2096,7 @@ function drawEntity(e) {
   if (e.pierced && P.state === 'pierce') return;   // ninja bị xiên: đang nằm trong sheet của Nam
   if (e.pierced && e.state === 'dead' && S.npcorpse) { drawSprite('npcorpse', 'lie', 0, x, y, e.face, 1, 0, alpha, null); return; }   // nằm lại đúng như khung cuối anim (cùng cỡ)
   if (e === P && P.state === 'rturn' && S.prturn) { drawSprite('prturn', 'rturn', P.rtF || 0, x, y, e.face, s, e.flash, alpha, null); return; }   // chạy quay đầu
+  if (e === P && (P.state === 'dash' || P.state === 'crouch' || P.state === 'crawl' || P.state === 'crup') && S.ncrouch) { drawSprite('ncrouch', P.state === 'dash' ? 'dash' : P.state === 'crup' ? P.crA : P.state, P.state === 'dash' ? P.dF : P.crF, x, y, e.face, s, e.flash, alpha, null); return; }   // lao đâm / cúi / bò
   if (e === P && P.state === 'roll' && S.proll) { drawSprite('proll', 'roll', P.rollF || 0, x, y, e.face, s, e.flash, 1, null); return; }   // lăn thoát khỏi góc
   if (e === P && latch) { drawSprite(latch.sh, latch.an, latch.f, x, y, e.face, s, e.flash, alpha, null); return; }   // Bi ngoạm áo: Nam + Bi chung một sheet
   if (e.bi) { drawSprite(e.sheet, e.anim, e.frame, x, y, -e.face, s, e.flash, alpha, null); return; }   // sheet Bi quay trái
@@ -2290,6 +2344,7 @@ function start() { audioInit(); if (AU.a && AU.a.state === 'suspended') AU.a.res
 const MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', ArrowDown: 'down', KeyS: 'down', KeyW: 'jump', Space: 'jump', KeyJ: 'attack', KeyZ: 'attack',
   KeyK: 'block', KeyX: 'block', KeyE: 'carry', KeyL: 'carry', ShiftLeft: 'block', Enter: 'start', KeyP: 'pause', Escape: 'pause', KeyM: 'mute' };
 function press(k) {
+  if (!keys[k] && state === 'play' && (k === 'left' || k === 'right')) { const t = performance.now() / 1000; if (tap.k === k && t - tap.t < DTAP) { P.dashReq = k === 'right' ? 1 : -1; tap.k = ''; } else tap = { k, t }; }
   if (!keys[k]) pressed[k] = true; keys[k] = true;
   if (state === 'title' && (k === 'left' || k === 'right' || k === 'jump' || k === 'down')) mapSel = (mapSel + (k === 'right' || k === 'down' ? 1 : MAPS.length - 1)) % MAPS.length;
   if (k === 'start' && state !== 'play' && state !== 'pause') start();
