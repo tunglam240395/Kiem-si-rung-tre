@@ -84,7 +84,11 @@ const ANIM = {
     summon: { fps: 16 }, command: { fps: 16 }, drink: { fps: 12 }, angry: { fps: 12 }, dodge1: { fps: 22 }, dodge2: { fps: 20 }, dodge3: { fps: 22 }, walkb: { fps: 12, loop: 1 }, turn: { fps: 22 }, cmdrun: { fps: 14, loopFrom: 10 }, cmdatk: { fps: 20 }, cmddodge: { fps: 24 } },
   bi: { grow: { fps: 14 }, giant: { fps: 8, loop: 1 }, walk: { fps: 12, loop: 1 }, roar: { fps: 14 }, pounce: { fps: 16 }, gturn: { fps: 16 }, idle: { fps: 12, loop: 1 }, appear: { fps: 14 }, run: { fps: 18, loop: 1 }, bite: { fps: 20 }, bite2: { fps: 20 }, bite3: { fps: 20 }, bite4: { fps: 20 }, turn: { fps: 24 }, turn2: { fps: 24 }, turn3: { fps: 24 }, turn4: { fps: 24 }, hurt: { fps: 18 }, rturn: { fps: 24 }, run2: { fps: 18, loop: 1 }, run3: { fps: 18, loop: 1 }, run4: { fps: 18, loop: 1 }, rest: { fps: 12, loop: 1 }, dodge1: { fps: 20 }, dodge2: { fps: 20 }, dodge3: { fps: 20 }, jbark: { fps: 16 }, knock: { fps: 16 }, tired: { fps: 10, loopFrom: 8 } },
   qua: { idle: { fps: 10, loop: 1 }, idle2: { fps: 12, loop: 1 }, fly: { fps: 20, loop: 1 } },   // quạ tự đếm khung (updCrows), không dùng adv
-  swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 } },
+  swim: { swim: { fps: 16, loop: 1 }, idle: { fps: 13, loop: 1 }, turn: { fps: 34 }, turn2: { fps: 34 },
+    slash: { d: [...Array(7).fill(.035), .028, .028, .028, .03, ...Array(13).fill(.038)] } },   // chém khi bơi: 3-6 nắm chuôi, 7-10 rút kiếm chém ngang, 15-20 tra kiếm
+  wninja: { idle: { fps: 13, loop: 1 }, swim: { fps: 18, loop: 1 }, rise: { fps: 20 }, hurt: { fps: 26 },
+    attack: { d: [...Array(8).fill(.055), .03, .03, .03, .035, .04, ...Array(11).fill(.045)] },   // 4-8 thu kiếm lấy đà, 9-12 trồi lên chém ngang
+    death: { d: [...Array(18).fill(.06), ...Array(6).fill(.15)] } },   // 11+ nổi xác úp mặt
   soc: { idle: { fps: 10, loop: 1 }, eat: { fps: 12, loop: 1 }, run: { fps: 24, loop: 1 }, walk: { fps: 14, loop: 1 }, flee: { fps: 22, loop: 1 } },
   carry: { cpick: { fps: 22 }, cidle: { fps: 8, loop: 1 }, cwalk: { fps: 11, loop: 1 }, cdrop: { fps: 21 }, t1: { fps: 16 }, t2: { fps: 16 }, t3: { fps: 18 }, t4: { fps: 24 }, t5: { fps: 16 }, t6: { fps: 18 }, t7: { fps: 18 }, t8: { fps: 15 }, t9: { fps: 17 } },
   hero: { idle: { fps: 15, loop: 1 }, run: { fps: 17, loop: 1 }, jump: { fps: 0 }, land: { d: [.03, .03, .03, .035, .035, .04] }, block: { fps: 0 },
@@ -406,6 +410,7 @@ function wjumpFx(x) {   // nhảy khỏi mặt nước: nước kéo theo ngư�
 //  - bơi đứng: tay chân đạp nhẹ -> gợn nhỏ hai bên, mạnh lên theo nhịp nhún
 //  - quay người: thân xoay -> sóng hai bên mạnh dần rồi yếu dần theo khung quay
 const SWW = { stroke: [8, 24], strokeSc: 0.5 };
+const SWSL = { hit: [7, 10], range: [-10, 195], dmg: 1, kb: 220, arc: [170, -5, 150, 28] };   // Nam chém khi bơi (sheet swim 'slash')
 function swimWater(p, dt, mv, prevF, turning) {
   if (!S.fxwwake || p.dip || p.state === 'dead') return;
   const u = clamp(Math.abs(p.vx) / (SPEED * SWIM_K), 0, 1), f = p.face, side = () => (Math.random() < 0.5 ? -1 : 1);
@@ -997,7 +1002,9 @@ const WAVES = [   // gấp đôi số ninja (2–4 địch mỗi ải), ra lần
   { at: S.bg4.bridge ? S.bg4.bridge[0] - 1300 : 2650, name: 'Lối mòn trong rừng', list: [['thrower', 1, 0], ['thrower', -1, 3.5]] },
   { at: S.bg4.bridge ? (S.bg4.bridge[0] + S.bg4.bridge[1]) / 2 - 300 : 4350, name: 'Cầu gỗ qua thác', list: [['ninja', -1, 0], ['ninja', 1, 2.0], ['thrower', 1, 4.0], ['thrower', -1, 6.5]] },
   { at: S.river ? S.river.pierEnd - 800 : 6950, name: 'Bờ sông phong đỏ', list: [['ninja', 1, 0], ['ninja', -1, 2.5], ['elite', -1, 5.0], ['elite', 1, 8.5]] },
+  ...(S.river && S.wninja ? [{ at: S.river.pierEnd + 420, name: 'Ninja dưới sông', list: [['wninja', 1, 0], ['wninja', -1, 3.0]] }] : []),   // ninja nước: chỉ ở dưới sông
   { at: RAFTC(0, 11600), name: 'Bè gỗ giữa dòng', list: [['ninja', 1, 0], ['ninja', -1, 2.5]] },
+  ...(S.river && S.wninja ? [{ at: S.river.rafts[0].x + S.river.rafts[0].w + 450, name: 'Ninja dưới sông', list: [['wninja', 1, 0], ['wninja', 1, 2.5], ['wninja', -1, 5.0]] }] : []),
 ];
 const WORLD_END = S.river ? S.river.end - 20 : 10560;
 // ---- đại sảnh (map cuối, sau khi lên bờ bên kia sông): 1 màn hình, boss Chú. Đặt ở toạ độ riêng, xa hẳn thế giới rừng/sông
@@ -1289,6 +1296,7 @@ const TYPES = {
   ninja: { sheet: 'ninja', hp: 3, speed: 230, reach: 120, dmg: 1, wind: 1 },
   thrower: { sheet: 'ninja', hp: 3, speed: 210, reach: 120, dmg: 1, wind: 1, thrower: true },
   elite: { sheet: 'elite', hp: 7, speed: 290, reach: 130, dmg: 2, wind: 0.7, throws: true, elite: true },
+  wninja: { sheet: 'wninja', hp: 2, speed: 250, reach: 150, dmg: 1, wind: 1, water: true },   // ninja nước: chỉ ở dưới sông
   boss: { sheet: 'elite', hp: 20, speed: 300, reach: 150, dmg: 2, wind: 0.62, throws: true, elite: true, boss: true, scale: 1.22 },
 };
 // 3 kiểu chém (chọn ngẫu nhiên, không lặp đòn vừa ra) x 3 nhịp combo (nhát 3 mạnh, đánh văng)
@@ -1328,6 +1336,7 @@ function newGame() {
 }
 function spawnEnemy(type, side) {
   const T = TYPES[type];
+  if (T.water) { if (RV) spawnWN(side); return; }
   const x = side > 0 ? camX + W + 80 : camX - 80;
   enemies.push({ tab: 'ninja', sheet: T.sheet, type, T, x, z: 0, vz: 0, vx: 0, face: -side, anim: 'run', frame: 0, ft: 0, hp: T.hp, maxhp: T.hp, flash: 0,
     state: 'idle', cd: rand(0.6, 1.2), tcd: rand(1, 2.5), wind: T.wind, scale: (T.scale || 1) * 1.04, deadT: 0, boss: !!T.boss, elite: !!T.elite });
@@ -1478,7 +1487,7 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
   }
   e.hp -= dmg; e.flash = 1;
   if (e.chu && !e.drunk) e.hp = Math.max(e.hp, 1);   // Chú chưa uống rượu thì chưa gục
-  const hx = e.x, hy = GROUND - 110 * e.scale;
+  const hx = e.x, hy = e.wn ? GROUND - hz(e) - 35 : GROUND - 110 * e.scale;
   burst(hx, hy, dir, heavy ? 16 : 10, heavy); if (e.sheet !== 'bi' && e.sheet !== 'bigbi') bleed(hx, hy, dir, heavy); sfx('hit'); grassKick(e.x, heavy ? 8 : 5, 130);
   hitstop = heavy ? 0.11 : 0.065; shake = Math.max(shake, heavy ? 13 : 7);
   P.combo++; P.comboT = 1.8;
@@ -1487,7 +1496,7 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
     if (e.bi) { e.state = 'dead'; e.vx = dir * kb * 0.4; e.deadT = 0; sfx('hit'); score += 300; text(hx, hy - 40, '+300', '#ffe6a8', 22);
       const c = e.sheet === 'bi' && enemies.find((o) => o.chu && o.state !== 'dead'); if (c && S.chu.anims.angry) { c.state = 'angry'; c.vx = 0; c.face = e.x < c.x ? -1 : 1; setAnim(c, 'angry'); }   // Bi hết máu nằm mệt: Chú tức giận
       return; }
-    const da = deathAnim(e); e.state = 'dead'; e.face = -dir; setAnim(e, da); e.vx = dir * kb * (DIE_FAR[da] || 0.6); e.deadT = 0; sfx('death'); grassKick(e.x, 9, 150);
+    const da = e.wn ? 'death' : deathAnim(e); if (e.wn) e.anim = ''; e.state = 'dead'; e.face = -dir; setAnim(e, da); e.vx = dir * kb * (DIE_FAR[da] || 0.6); e.deadT = 0; sfx('death'); grassKick(e.x, 9, 150);
     const pts = (e.boss ? 2000 : e.elite ? 300 : 100) * (1 + Math.floor(P.combo / 5));
     score += pts; text(hx, hy - 70, '+' + pts, '#ffe6a8', 24);
     if (e.boss || enemies.filter((o) => o.state !== 'dead').length === 0) { slow = 0.25; slowT = 0.6; }
@@ -1497,7 +1506,7 @@ function hitEnemy(e, dmg, dir, kb, heavy) {
   if (armor) { e.vx = dir * kb * 0.25; return; }
   if (e.sheet === 'bigbi') { if (e.anim === 'bite' || e.anim === 'pounce' || e.anim === 'roar') return;   // đang đớp / vồ / gầm: trúng vẫn mất máu nhưng không khựng
     setAnim(e, 'hurt'); e.frame = 0; e.ft = 0; e.done = false; e.face = -dir; e.vx = dir * kb * 0.25; return; }   // Bi khổng lồ: giật mình, lùi nửa bước, không văng
-  e.state = 'hurt'; e.hurtT = heavy ? 0.5 : 0.32; setAnim(e, 'hurt'); e.vx = dir * kb; e.thrown = !e.bi;
+  e.state = 'hurt'; e.hurtT = heavy ? 0.5 : 0.32; if (e.wn) e.anim = ''; setAnim(e, 'hurt'); e.vx = dir * kb; e.thrown = !e.bi;
   if (e.bi) { e.face = -dir; e.frame = 0; e.ft = 0; e.done = false; }   // Bi: mỗi nhát chém chạy lại anim trúng đòn, quay mặt về phía bị chém
   if (e.bi && S.bi.anims.knock && Math.random() < BI.knockP) { e.state = 'knock'; e.kd = dir; setAnim(e, 'knock'); e.frame = 0; e.ft = 0; e.done = false; }   // 10%: bị chém bắn văng ra xa, lăn lông lốc
 }
@@ -1617,6 +1626,20 @@ function updSwim(p, dt) {
   p.state = 'swim';
   if (S.swim && p.sheet !== 'swim' && !p.dip) { p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; }
   const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), SA = S.swim && S.swim.anims;
+  if (!p.swS && pressed.attack && SA && SA.slash && p.sheet === 'swim' && !p.dip && !p.jprep && !(/^turn/.test(p.anim) && !p.done)) {   // chém khi bơi: rút kiếm chém ngang trước ngực
+    if (mv) p.face = mv; p.swS = true; p.anim = ''; setAnim(p, 'slash'); p.hitSet.clear(); p.swung = false;
+  }
+  if (p.swS) {
+    adv(p, dt); p.vx *= Math.pow(0.04, dt);
+    if (p.frame >= SWSL.hit[0] && p.frame <= SWSL.hit[1]) {
+      if (!p.swung) { p.swung = true; sfx('swoosh'); arc(p.x + p.face * 40, GROUND - hz(p) - 8, p.face, SWSL.arc, '110,180,255', 0.34); waveBit(p.x + p.face * 70, 0.45, p.face); waterForce(p.x + p.face * 60, 0.25); }
+      doPlayerHits(SWSL);
+    }
+    if (p.done) { p.swS = false; p.anim = ''; setAnim(p, mv ? 'swim' : 'idle'); }
+    phys(p, dt);
+    if (!p.wet) { p.swS = false; p.state = 'idle'; p.wasAir = true; if (p.sheet === 'swim') { p.tab = p.sheet = 'hero'; p.anim = ''; setAnim(p, 'jump'); } }
+    return;
+  }
   let turning = p.sheet === 'swim' && /^turn/.test(p.anim) && !p.done;
   if (!turning && mv && mv !== p.face && SA && SA.turn && p.sheet === 'swim' && !p.dip) { p.anim = ''; setAnim(p, SA.turn2 && Math.random() < 0.5 ? 'turn2' : 'turn'); turning = true; }   // quay qua mặt trước hoặc qua lưng (ngẫu nhiên)   // quay người dưới nước
   else if (mv && !turning) p.face = mv;
@@ -2064,12 +2087,74 @@ function updStop(p, dt) {          // khung nối chạy -> thủ thế (nằm t
   if (p.done) { setCarrySheet(false); p.state = 'idle'; p.anim = ''; setAnim(p, 'idle'); }
   phys(p, dt); return true;
 }
+// ===== NINJA NƯỚC: chỉ ở dưới sông (không lên bè / bến / bờ) =====
+// trồi lên từ dưới nước -> bơi tới Nam. Nam đang bơi: áp sát chém ngang. Nam đứng trên bè / bến / bờ: chỉ bơi rình sát mép, không đánh
+// (Nam chém xuống từ trên bè / bến được, hoặc xuống nước rút kiếm chém khi bơi). Chết: nổi xác úp mặt trên sông, nhấp nhô theo sóng.
+const WN = { lurk: 125, edge: 60, sep: 90 };
+const wnZ = () => -(S.swim ? S.swim.depth : 92);                 // neo sheet = điểm mặt nước trên người, cùng độ chìm như Nam bơi
+function wnOk(x) { return !!RV && overWater(x) && x > RV.pierEnd + 50 && x < RV.bank.solid - 50 && !RV.rafts.some((r) => x > r.x - WN.edge && x < r.x + r.w + WN.edge); }
+function wnNear(x, from) {   // điểm nước gần x nhất, dò dần về phía from
+  if (wnOk(x)) return x; const d = Math.sign(from - x) || 1;
+  for (let k = 20; k < 900; k += 20) { if (wnOk(x + d * k)) return x + d * k; if (wnOk(x - d * k)) return x - d * k; }
+  return null;
+}
+function spawnWN(side) {
+  const x = wnNear(P.x + side * rand(230, 380), P.x + side * 300); if (x === null) return;
+  enemies.push({ tab: 'wninja', sheet: 'wninja', type: 'wninja', T: TYPES.wninja, x, z: wnZ(), base: 0, vz: 0, vx: 0, face: x < P.x ? 1 : -1, anim: 'rise', frame: 0, ft: 0,
+    hp: TYPES.wninja.hp, maxhp: TYPES.wninja.hp, flash: 0, state: 'rise', cd: rand(0.8, 1.4), tcd: 9, wind: 1, scale: 1, deadT: 0, wn: true, wet: true, ph: rand(0, 6) });
+  waterForce(x, 0.35); waveBit(x, 0.6, 0, 'radial'); waveBit(x, 0.5); waterDisturb(x, 0.45, 1.1); sfx('land');   // nước bị đẩy lên lúc trồi
+}
+function wnMove(e, dt) { const nx = e.x + e.vx * dt; if (wnOk(nx)) e.x = nx; else e.vx = 0; }
+function wnWater(e, dt) {   // sóng theo chuyển động: bơi -> sóng mũi + đuôi; bơi đứng -> gợn nhẹ hai bên; không động -> không sóng
+  if (!S.fxwwake) return;
+  const u = clamp(Math.abs(e.vx) / e.T.speed, 0, 1), mf = Math.sign(e.vx) || e.face;
+  waveEmit(e, 'wBow', u * 0.4, dt, () => [e.x + mf * rand(60, 95), mf]);
+  waveEmit(e, 'wWake', u * 0.3, dt, () => [e.x - mf * rand(60, 110), 0]);
+  if (e.anim === 'idle') waveEmit(e, 'wSide', (0.1 + 0.1 * Math.abs(Math.sin(Math.PI * e.frame / 15))) * (1 - u), dt, () => { const sd = Math.random() < 0.5 ? -1 : 1; return [e.x + sd * rand(20, 60), sd]; });
+}
+function updWN(e, dt) {
+  e.flash = Math.max(0, e.flash - dt * 5); e.wet = true; e.base = 0;
+  e.z = wnZ() + Math.sin(clock * 1.7 + e.ph) * (e.state === 'dead' ? 2.5 : 1.5);   // nhấp nhô theo sóng
+  if (e.state === 'dead') { adv(e, dt); e.deadT += dt; e.vx *= Math.pow(0.15, dt); wnMove(e, dt); return; }   // xác nổi, trôi chậm lại
+  if (e.state === 'rise') { e.vx = 0; adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); } return; }
+  if (e.state === 'hurt') { adv(e, dt); e.hurtT -= dt; e.vx *= Math.pow(0.02, dt); wnMove(e, dt); if (e.done) { e.state = 'idle'; e.cd = Math.max(e.cd, 0.4); setAnim(e, 'idle'); } return; }
+  const T = e.T;
+  if (e.state === 'attack') {
+    adv(e, dt);
+    e.vx = e.frame >= 8 && e.frame <= 11 ? e.face * 210 : 0; wnMove(e, dt);
+    if (e.frame >= 8 && !e.swung) { e.swung = true; sfx('swoosh'); waveBit(e.x + e.face * 40, 0.55, e.face); arc(e.x + e.face * 30, GROUND - hz(e) - 25, e.face, [170, -5, 130, 24], '255,150,140', 0.34); }
+    if (e.frame >= 9 && e.frame <= 12 && !e.hitDone) {
+      const d = (P.x - e.x) * e.face;
+      if (P.wet && d > -20 && d < T.reach + 30 && Math.abs(hz(P) - hz(e)) < 120) { e.hitDone = true; damagePlayer(T.dmg, e, false); }
+    }
+    if (e.done) { e.state = 'idle'; e.cd = rand(1.0, 2.0); setAnim(e, 'idle'); }
+    wnWater(e, dt); return;
+  }
+  e.cd -= dt;
+  const dx = P.x - e.x, ad = Math.abs(dx), inW = P.wet && !P.dip && P.state !== 'dead';
+  let tx = e.x;
+  if (inW) {   // Nam ở dưới nước: áp sát rồi chém
+    if (ad <= T.reach && e.cd <= 0 && attackers() < 1) { e.face = dx > 0 ? 1 : -1; e.state = 'attack'; e.anim = ''; setAnim(e, 'attack'); e.hitDone = false; e.swung = false; e.vx = 0;
+      parts.push({ k: 'warn', x: e.x + e.face * 10, y: GROUND - hz(e) - 130, l: 0, m: 0.35 }); return; }
+    tx = ad > T.reach ? P.x - Math.sign(dx) * (T.reach - 20) : ad < 70 ? P.x - Math.sign(dx || 1) * 110 : e.x;
+  } else if (P.state !== 'dead') {   // Nam trên bè / bến / bờ: bơi rình sát mép nước gần Nam nhất, không đánh
+    const d = -Math.sign(dx || 1); for (let k = WN.lurk; k < 1400; k += 15) if (wnOk(P.x + d * k)) { tx = P.x + d * k; break; }   // cùng phía với ninja, chỗ nước gần Nam nhất
+  }
+  const gap = tx - e.x; let want = Math.abs(gap) > 26 ? Math.sign(gap) : 0;
+  e.vx += ((want * T.speed * (inW ? 1 : 0.65)) - e.vx) * Math.min(1, dt * 5);
+  for (const o of enemies) { if (o === e || !o.wn || o.state === 'dead') continue; const d = e.x - o.x; if (Math.abs(d) < WN.sep) e.vx += (Math.sign(d) || 1) * 160 * dt * 8; }
+  wnMove(e, dt);
+  const swimming = Math.abs(e.vx) > 50;
+  e.face = swimming ? Math.sign(e.vx) : dx > 0 ? 1 : -1;
+  setAnim(e, swimming ? 'swim' : 'idle'); adv(e, dt); wnWater(e, dt);
+}
 function attackers() { let n = 0; for (const e of enemies) if (e.state === 'attack' || e.state === 'leap') n++; return n; }
 function onScreen(e) { return e.x > camX + 30 && e.x < camX + W - 30; }
 function updEnemy(e, dt) {
   if (e.carried) return;
   if (e.chu) { updChu(e, dt); return; }
   if (e.bi) { updBi(e, dt); return; }
+  if (e.wn) { updWN(e, dt); return; }
   if (!e.wet && !e.air && e.z <= 0 && e.state !== 'leap') { const d = dropAt(e.x); if (d !== null) e.base = d; }   // bám mặt cầu / bè
   e.flash = Math.max(0, e.flash - dt * 5);
   if (e.state !== 'leap' && (e.z > 0 || e.air)) { e.air = false; e.vz -= G * dt; e.z = Math.max(0, e.z + e.vz * dt); if (e.z === 0) { if ((e.base || 0) > 0 && e.vz < -150) raftKick(e.x, e.vz); e.vz = 0; } }
