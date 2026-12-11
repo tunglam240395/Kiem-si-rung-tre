@@ -872,6 +872,7 @@ const WORLD_END = S.river ? S.river.end - 20 : 10560;
 // ---- đại sảnh (map cuối, sau khi lên bờ bên kia sông): 1 màn hình, boss Chú. Đặt ở toạ độ riêng, xa hẳn thế giới rừng/sông
 const HX = WORLD_END + 4000, HALL_IN = S.river ? S.river.bank.solid - 60 : WORLD_END - 300, TRANS_T = 0.55;
 function enterHall() {
+  SEAL = null;
   warm((nm) => HALL_ONLY.has(nm) || nm === 'hall');
   scene = 'hall'; cine = null; latch = null; bixDone = {}; pullDone = false; enemies = []; shots = []; parts = []; arcs = []; wave = null; waveIdx = WAVES.length;
   lock = { min: HX, max: HX + W }; camX = HX;
@@ -933,6 +934,24 @@ function updLatch(dt) {
     const b = latch.b; b.latched = false; b.x = clamp(P.x + P.face * S[latch.sh].biEnd, HX + 60, HX + W - 60); b.face = latch.back ? P.face : -P.face; b.state = 'idle'; setAnim(b, 'idle'); b.cd = 0.6; b.vx = 0;
     P.state = 'idle'; setAnim(P, 'idle'); P.inv = 0.5; latch = null;
   }
+}
+// ấn chú triệu hồi (fxseal, nhìn từ trên xuống -> ép dẹt theo phối cảnh sàn): lan ra từ giữa sàn, xong thì Bi hiện giữa ấn
+let SEAL = null;
+const SEAL_FPS = 18, SEAL_BI = 16, SEAL_HOLD = 14, SEAL_FLAT = 0.3, SEAL_W = 520, SEAL_OUT = 0.6;
+function updSeal(dt) {
+  if (!SEAL) return; const m = S.fxseal; SEAL.t += dt;
+  const f = SEAL.t * SEAL_FPS;
+  if (!SEAL.bi && f >= SEAL_BI) { SEAL.bi = true; spawnBi(SEAL.x, SEAL.face); shake = Math.max(shake, 5); }
+  const b = enemies.find((o) => o.bi);
+  if (SEAL.bi && f >= m.count - 1 && (!b || b.state !== 'appear')) SEAL.out += dt;
+  if (SEAL.out >= SEAL_OUT || scene !== 'hall') SEAL = null;
+}
+function drawSeal() {
+  if (!SEAL) return; const m = S.fxseal, im = IMG.fxseal; if (!im) return;
+  const f = Math.min(m.count - 1, Math.floor(SEAL.t * SEAL_FPS)), k = SEAL_W / m.cell;
+  ctx.save(); ctx.globalAlpha = 1 - SEAL.out / SEAL_OUT; ctx.translate(SEAL.x - camX, GROUND); ctx.scale(k, k * SEAL_FLAT);
+  ctx.drawImage(im.img, (f % m.cols) * m.cell, Math.floor(f / m.cols) * m.cellH, m.cell, m.cellH, -m.anchor[0], -m.anchor[1], m.cell, m.cellH);
+  ctx.restore();
 }
 let cine = null;   // cảnh gọi Bi: Nam tự lùi về góc trái, đứng nhìn tới khi Bi hiện ra xong
 function spawnBi(x, face) {
@@ -1064,9 +1083,10 @@ function updChu(e, dt) {
     if (e.x < tx - 4) { e.face = 1; setAnim(e, 'walk'); e.vx = CHU.speed * 1.3; adv(e, dt); }
     else { e.vx = 0; e.face = -1; setAnim(e, 'idle'); adv(e, dt); if (!cine || cine.nam === 'done') { e.state = 'summon'; e.sumDone = false; setAnim(e, 'summon'); } }
   }
-  else if (e.state === 'summon') {   // đập tay xuống sàn (khung 10), Bi hiện ra trong khói ở khung 11
-    adv(e, dt);
-    if (!e.sumDone && e.frame >= 11) { e.sumDone = true; spawnBi(e.x + e.face * 95, e.face); shake = Math.max(shake, 6); grassKick(e.x + e.face * 60, 6, 120); }
+  else if (e.state === 'summon') {   // đập tay xuống sàn (khung 10) -> ấn chú lan ra giữa sàn đại sảnh, Bi hiện ra giữa màn hình
+    if (!(SEAL && !SEAL.bi && e.frame >= SEAL_HOLD)) adv(e, dt);   // giữ tay áp sàn tới khi Bi hiện
+    if (!e.sumDone && e.frame >= 11) { e.sumDone = true; shake = Math.max(shake, 6); grassKick(e.x + e.face * 60, 6, 120);
+      if (S.fxseal) SEAL = { x: HX + W / 2, t: 0, face: e.face, bi: false, out: 0 }; else spawnBi(HX + W / 2, e.face); }
     if (e.done) { e.state = 'watch'; setAnim(e, 'idle'); }
   }
   else if (e.state === 'dodge') { adv(e, dt); e.vx = e.frame < 8 ? -e.face * 220 : 0; if (e.done) { e.state = 'watch'; setAnim(e, 'idle'); } }
@@ -1835,6 +1855,7 @@ function update(dt) {
   redFlash = Math.max(0, redFlash - dt * 2.5); shake *= Math.pow(0.002, dt);
   if (slowT > 0) { slowT -= dt; if (slowT <= 0) slow = 1; }
   if (hitstop > 0) { hitstop -= dt; return; }
+  updSeal(dt);
   const gdt = dt * slow;
   if (latch) updLatch(gdt);
   else if (cine) {   // Nam không điều khiển được: tự đi về góc trái, quay mặt sang phải, đứng nhìn
@@ -2170,6 +2191,7 @@ function render(dt) {
 }
 function renderHall() {
   if (IMG.hall) ctx.drawImage(IMG.hall, Math.round(HX - camX), 0); else { ctx.fillStyle = '#3a2416'; ctx.fillRect(0, 0, W, H); }
+  drawSeal();
   for (const e of enemies) shadowE(e);
   shadowE(P);
   drawParts(true);
