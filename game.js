@@ -1675,7 +1675,7 @@ function updStomp(p, dt) {
 function stompGround(x) { sfx('heavy'); sfx('land'); shake = Math.max(shake, 16); hitstop = Math.max(hitstop, 0.05); grassKick(x, 10, 230); fx('fxstomp', x, 1.6, 20); }
 function stompWater(x) {
   sfx('land'); sfx('heavy'); shake = Math.max(shake, 10); pushLeaves(x, GROUND + RV.waterTop + 10, 380, 150);
-  parts.push({ k: 'fx', nm: 'fxstompw', x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S.fxstompw.count / 22, sc: 1.5, still: 1 });
+  parts.push({ k: 'fx', nm: 'fxstompw', x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S.fxstompw.count / 24, sc: 1.5, still: 1 });
 }
 function updPlayer(dt) {
   const p = P, onG = p.z <= 0;

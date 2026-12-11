@@ -5087,14 +5087,14 @@ window.SPRITES = {
   "tinted": true
  },
  "fxstompw": {
-  "cell": 256,
-  "cellH": 256,
+  "cell": 237,
+  "cellH": 295,
   "cols": 6,
   "anchor": [
-   128,
-   207
+   118.0,
+   202.0
   ],
-  "count": 24,
+  "count": 30,
   "tinted": true
  }
 };
