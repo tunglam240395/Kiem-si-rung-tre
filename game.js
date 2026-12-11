@@ -230,7 +230,24 @@ const hz = (e) => e.z - (e.base || 0);       // độ cao thật so với mặt 
 // bè có chút vật lý: lò xo dọc (người nhảy lên -> bè chìm xuống rồi nhấp nhô tắt dần), nghiêng theo chỗ người đứng
 function bobOf(r) { return r ? Math.sin(clock * 1.6 + r.x * 0.0013) * 4.5 + (r.dy || 0) : 0; }
 function bobAt(x) { const r = raftAt(x); return r ? bobOf(r) + (r.tilt || 0) * (x - r.x - r.w / 2) : 0; }
-function raftKick(x, vz) { const r = raftAt(x); if (r) { r.vy = (r.vy || 0) + Math.min(170, -vz * 0.11); r.vt = (r.vt || 0) + Math.sign(x - r.x - r.w / 2) * Math.min(0.06, -vz * 0.00004); } }
+// lực dồn xuống bè (nhảy lên / đáp xuống / dậm): bè chìm xuống, nghiêng về phía chỗ dẫm (càng xa giữa bè càng nghiêng), nước dưới bè té ra
+function raftKick(x, vz) {
+  const r = raftAt(x); if (!r) return;
+  const lv = clamp((x - r.x - r.w / 2) / (r.w / 2), -1, 1), s = clamp(-vz / ST_V, 0.15, 1);
+  r.vy = (r.vy || 0) + Math.min(240, -vz * 0.14);
+  r.vt = (r.vt || 0) + lv * Math.min(1.7, -vz * 0.001);   // dậm mạnh ở mép: nghiêng ~5°, rồi lắc qua lại tắt dần
+  raftSplash(r, s, lv);
+}
+// sóng quanh bè dùng sheet nước của Nam: fxwwake = gợn nhỏ, fxwstroke = té nước ở hai đầu bè (bắn ra ngoài, bên bị dẫm té mạnh hơn)
+function raftWave(nm, x, sc, fl, fps) { parts.push({ k: 'fx', nm, x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[nm].count / fps, sc, fl, still: 1 }); }
+function raftSplash(r, s, lv = 0) {
+  if (!S.fxwwake) return;
+  if (S.fxwstroke && s > 0.2) {
+    raftWave('fxwstroke', r.x + 22, (0.25 + 0.35 * s) * (1 - 0.45 * lv), 1, 22);
+    raftWave('fxwstroke', r.x + r.w - 22, (0.25 + 0.35 * s) * (1 + 0.45 * lv), -1, 22);
+  }
+  for (let i = 0, n = Math.round(2 + 6 * s); i < n; i++) raftWave('fxwwake', r.x + rand(10, r.w - 10), (0.28 + 0.3 * s) * rand(0.85, 1.1), Math.random() < 0.5 ? 1 : -1, 18);
+}
 function updRafts(dt) {
   if (!RV) return;
   for (const r of RV.rafts) {
@@ -240,6 +257,8 @@ function updRafts(dt) {
     r.dy = r.dy || 0; r.vy = r.vy || 0; r.tilt = r.tilt || 0; r.vt = r.vt || 0;
     r.vy += (-(r.dy - eq) * 55 - r.vy * 3.6) * dt; r.dy += r.vy * dt;
     r.vt += (-(r.tilt - teq) * 40 - r.vt * 5) * dt; r.tilt += r.vt * dt;
+    r.wT = (r.wT || rand(0, 0.5)) - dt;   // bè nổi: gợn sóng nhỏ lăn tăn quanh mép (chỉ khi đang trong khung hình)
+    if (r.wT <= 0) { r.wT = rand(0.35, 0.6); if (S.fxwwake && r.x - camX < W + 60 && r.x + r.w - camX > -60) raftWave('fxwwake', r.x + rand(-15, r.w + 15), rand(0.24, 0.32), Math.random() < 0.5 ? 1 : -1, 16); }
   }
 }
 // mặt đường không có bụi đất: trên cầu gỗ và trên bè
@@ -1694,7 +1713,8 @@ function updStomp(p, dt) {
   if (f >= S.ncrouch.anims.stomp.count) { p.state = 'idle'; setAnim(p, 'idle'); } else p.stF = f;
   phys(p, dt);
 }
-function stompGround(x) { sfx('heavy'); sfx('land'); shake = Math.max(shake, 16); hitstop = Math.max(hitstop, 0.05); grassKick(x, 10, 230); fx('fxstomp', x, 1.6, 20); }
+function stompGround(x) { if (raftAt(x)) { sfx('heavy'); sfx('land'); shake = Math.max(shake, 14); hitstop = Math.max(hitstop, 0.05); return; }   // dậm trên bè: bè chìm, nghiêng, té nước (raftKick lúc chạm) — không có bụi đất
+  sfx('heavy'); sfx('land'); shake = Math.max(shake, 16); hitstop = Math.max(hitstop, 0.05); grassKick(x, 10, 230); fx('fxstomp', x, 1.6, 20); }
 function stompWater(x) {
   sfx('land'); sfx('heavy'); shake = Math.max(shake, 10); pushLeaves(x, GROUND + RV.waterTop + 10, 380, 150);
   parts.push({ k: 'fx', nm: 'fxstompw', x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S.fxstompw.count / 24, sc: 1.5, still: 1 });
