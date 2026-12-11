@@ -11,8 +11,9 @@ A = os.path.join(ROOT, "game", "assets")
 HEAD = 52.4                    # chiều cao đầu trong game (px), bằng sheet bơi
 # tên anim, ảnh gốc, cột, hàng, chiều cao đầu gốc (đỉnh tóc -> cằm)
 SRC = [("cgrab", "samurai_cgrab.jpg", 4, 4, 60),
-       ("cling", "samurai_cling.jpg", 6, 4, 59),
-       ("cpush", "samurai_cpush.jpg", 6, 4, 60)]
+       ("cling", "samurai_cling.jpg", 6, 4, 55),      # đo lại theo đầu Nam bơi đứng trong game (khung bám vẽ nhỏ hơn ~7%)
+       ("cpush", "samurai_cpush.jpg", 6, 4, 56.5)]
+SWIM_DY = 26      # điểm neo sheet bơi (mặt nước) thấp hơn mặt gỗ đầu bè bấy nhiêu px
 frames = []
 for name, raw, C, R, hh in SRC:
     rgb = np.asarray(Image.open(os.path.join(ROOT, "art", "raw", raw)).convert("RGB")).astype(np.float32)
@@ -37,6 +38,25 @@ for name, raw, C, R, hh in SRC:
         bb = im.getbbox(); im = im.crop(bb)
         im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
         frames.append((name, im, (bb[0] - bl) * k, (bb[1] - bt) * k))   # góc trên-trái so với neo
+def head(im, fx, fy):   # vị trí đỉnh đầu so với neo: (x giữa tóc, y đỉnh tóc)
+    a = np.asarray(im)[..., 3]; ys, xs = np.nonzero(a > 128); t = ys.min(); return fx + xs[ys < t + 15].mean(), fy + t
+# --- cho liền với anim khác (không giật):
+# 1) khung 1 cgrab: đầu trùng đầu Nam bơi đứng (khung 1) -> khoảng cách bắt đầu bám 'grab' và dời dọc giảm dần tới khung 9 (vừa đạp nước vừa nhô lên)
+# 2) khung cuối cgrab: đầu trùng khung 1 của anim bám nghỉ -> dời ngang dần từ khung 9
+sw = json.loads(open(os.path.join(A, "sprites.js")).read().split("=", 1)[1].strip().rstrip(";"))["swim"]
+swi = Image.open(os.path.join(A, "swim.webp")); f0 = sw["anims"]["idle"]["frames"][0]; cw0, ch0 = sw["cell"], sw["cellH"]
+c0 = swi.crop(((f0 % sw["cols"]) * cw0, (f0 // sw["cols"]) * ch0, (f0 % sw["cols"]) * cw0 + cw0, (f0 // sw["cols"]) * ch0 + ch0))
+shx, shy = head(c0, -sw["anchor"][0], -sw["anchor"][1]); shy += SWIM_DY      # đầu bơi đứng, toạ độ neo bơi -> neo mép bè (chưa tính khoảng cách ngang)
+G = [i for i, f in enumerate(frames) if f[0] == "cgrab"]; L0 = next(i for i, f in enumerate(frames) if f[0] == "cling")
+h = [head(*frames[i][1:]) for i in G]; hl = head(*frames[L0][1:])
+GRAB = round(h[0][0] - shx)          # neo bơi nằm cách mép bè GRAB px (đầu trùng nhau)
+dy0 = shy - h[0][1]; K = 8                                                       # khung 9 (chỉ số 8): hết dời dọc, bắt đầu dời ngang
+dxe = hl[0] - h[-1][0]; dye = hl[1] - h[-1][1]
+for j, i in enumerate(G):
+    t1 = max(0.0, 1 - j / K); t1 = t1 * t1 * (3 - 2 * t1)
+    t2 = min(1.0, max(0.0, (j - K) / (len(G) - 1 - K))); t2 = t2 * t2 * (3 - 2 * t2)
+    n, im, fx, fy = frames[i]; frames[i] = (n, im, fx + dxe * t2, fy + dy0 * t1 + dye * t2)
+print("grab", GRAB, "dời dọc đầu", round(dy0, 1), "dời cuối", round(dxe, 1), round(dye, 1))
 fx0 = min(f[2] for f in frames); fy0 = min(f[3] for f in frames)
 fx1 = max(f[2] + f[1].width for f in frames); fy1 = max(f[3] + f[1].height for f in frames)
 cw, ch = round(fx1 - fx0) + 4, round(fy1 - fy0) + 4; ax, ay = -fx0 + 2, -fy0 + 2; COLS = 8
@@ -48,6 +68,6 @@ for n, (name, im, fx, fy) in enumerate(frames):
 sheet.save(os.path.join(A, "cling.webp"), lossless=True, method=6)
 p = os.path.join(A, "sprites.js"); db = json.loads(open(p).read().split("=", 1)[1].strip().rstrip(";"))
 db["cling"] = {"cell": cw, "cellH": ch, "cols": COLS, "anchor": [round(ax, 1), round(ay, 1)],
-               "anims": {k: {"frames": v, "count": len(v)} for k, v in anims.items()}}
+               "anims": {k: {"frames": v, "count": len(v)} for k, v in anims.items()}, "grab": GRAB}
 open(p, "w").write("window.SPRITES = " + json.dumps(db, indent=1) + ";\n")
 print("ô", cw, ch, "neo", round(ax, 1), round(ay, 1), {k: len(v) for k, v in anims.items()}, sheet.size)

@@ -5924,12 +5924,12 @@ window.SPRITES = {
   "raw": true
  },
  "cling": {
-  "cell": 364,
-  "cellH": 227,
+  "cell": 338,
+  "cellH": 253,
   "cols": 8,
   "anchor": [
    179.3,
-   88.5
+   86.7
   ],
   "anims": {
    "cgrab": {
@@ -6011,6 +6011,7 @@ window.SPRITES = {
     ],
     "count": 24
    }
-  }
+  },
+  "grab": -54
  }
 };

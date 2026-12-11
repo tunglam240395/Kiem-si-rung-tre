@@ -1016,7 +1016,7 @@ const WAVES = [   // gấp đôi số ninja (2–4 địch mỗi ải), ra lần
   { at: S.bg4.bridge ? (S.bg4.bridge[0] + S.bg4.bridge[1]) / 2 - 300 : 4350, name: 'Cầu gỗ qua thác', list: [['ninja', -1, 0], ['ninja', 1, 2.0], ['thrower', 1, 4.0], ['thrower', -1, 6.5]] },
   { at: S.river ? S.river.pierEnd - 800 : 6950, name: 'Bờ sông phong đỏ', list: [['ninja', 1, 0], ['ninja', -1, 2.5], ['elite', -1, 5.0], ['elite', 1, 8.5]] },
   ...(S.river && S.wninja ? [{ at: S.river.pierEnd + 420, name: 'Ninja dưới sông', list: [['wninja', 1, 0], ['wninja', -1, 3.0]] }] : []),   // ninja nước: chỉ ở dưới sông
-  { at: RAFTC(0, 11600), name: 'Bè gỗ giữa dòng', list: [['ninja', 1, 0], ['ninja', -1, 2.5], ...(S.wninja ? [['wninja', 1, 4.5]] : [])] },   // thêm 1 ninja nước rình quanh bè, có thể nhảy lên bè
+  { at: RAFTC(0, 11600), name: 'Bè gỗ giữa dòng', list: S.wninja ? [['wninja', 1, 0]] : [['ninja', 1, 0], ['ninja', -1, 2.5]] },   // giữa sông chỉ có ninja nước (rình quanh bè, có thể nhảy lên bè)
   ...(S.river && S.wninja ? [{ at: S.river.rafts[0].x + S.river.rafts[0].w + 450, name: 'Ninja dưới sông', list: [['wninja', 1, 0], ['wninja', 1, 2.5], ['wninja', -1, 5.0]] }] : []),
 ];
 const WORLD_END = S.river ? S.river.end - 20 : 10560;
@@ -1632,15 +1632,16 @@ function swimPhys(p, ox) {
 }
 // ---- Nam bám bè / đẩy bè: bơi sát mép bè (mặt hướng vào bè) thì bám 1 phần người lên bè; bấm đi tiếp về phía bè thì đạp chân đẩy bè trôi
 // sheet 'cling' (cgrab: bơi tới bám, cling: bám nghỉ, cpush: đẩy): neo = góc trên mép bè -> vẽ thẳng vào góc mép bè thật (theo nhấp nhô / nghiêng của bè)
-const CLG = { grab: 58, load: 0.5, acc: 240, vmax: 70 };
+const CLG = { load: 0.5, acc: 240, vmax: 70, fade: 0.22, out: 1.6 };
+const clGrab = () => S.cling && S.cling.grab != null ? -S.cling.grab : 54;   // neo bơi cách mép bè bấy nhiêu px lúc bắt đầu bám (đầu khung 1 cgrab trùng đầu bơi đứng)
 const raftEdgeX = (r, sd) => sd > 0 ? r.x + 3 : r.x + r.w - 3;                        // đầu khúc gỗ thật của ảnh bè
 function clingPos(p) { const r = p.cling, ex = raftEdgeX(r, p.clingSd); return [ex, GROUND + (RV.raftDrop || 0) + bobOf(r) + (r.tilt || 0) * (ex - r.x - r.w / 2) - r.ay + 7]; }   // mặt gỗ ở đầu bè
 function raftEdge(p) {   // [bè, sd]: sd = 1 bè ở bên phải Nam
-  const g = S.cling ? CLG.grab : 0;
+  const g = S.cling ? clGrab() : 0;
   for (const r of RV.rafts) {
     if (p.sheet === 'cling' && p.clR === r) return [r, p.clingSd];   // đang bám: giữ nguyên tới khi buông
-    let d = raftEdgeX(r, 1) + (S.cling ? 0 : 52) - p.x; if (d >= -60 && d <= g + 14) return [r, 1];
-    d = p.x - raftEdgeX(r, -1) + (S.cling ? 0 : 52); if (d >= -60 && d <= g + 14) return [r, -1];
+    let d = raftEdgeX(r, 1) + (S.cling ? 0 : 52) - p.x; if (d >= -60 && d <= g + 6) return [r, 1];
+    d = p.x - raftEdgeX(r, -1) + (S.cling ? 0 : 52); if (d >= -60 && d <= g + 6) return [r, -1];
   }
   return null;
 }
@@ -1652,7 +1653,7 @@ function updCling(p, dt, mv) {   // trả về: 0 không bám, 1 bám yên, 2 đ
   if (sd * (r.vxr || 0) < CLG.vmax) r.vxr = (r.vxr || 0) + sd * Math.min(CLG.acc * dt, CLG.vmax - sd * (r.vxr || 0));
   p.vx = 0; return 2;
 }
-function ghostHere(p) { const pos = p.sheet === 'cling' && p.clA ? [p.clA[0], p.clA[1]] : [p.x, GROUND + bobAt(p.x) - hz(p)]; p.ghost = { sheet: p.sheet, anim: p.anim, frame: p.frame, face: p.face, dz: 0, t: GHOST_T, at: pos }; }   // hình cũ mờ dần đúng chỗ cũ
+function ghostHere(p, T = GHOST_T) { const pos = p.sheet === 'cling' && p.clA ? [p.clA[0], p.clA[1]] : [p.x, GROUND + bobAt(p.x) - hz(p)]; p.ghost = { sheet: p.sheet, anim: p.anim, frame: p.rev && S[p.sheet].anims[p.anim] ? S[p.sheet].anims[p.anim].count - 1 - p.frame : p.frame, face: p.face, dz: 0, t: T, T, at: pos }; }   // hình cũ mờ dần đúng chỗ cũ
 function setCling(p, on) {   // đổi sheet bơi <-> bám (hình cũ mờ dần)
   if ((p.sheet === 'cling') === on) return;
   ghostHere(p); p.tab = p.sheet = on ? 'cling' : 'swim'; p.anim = ''; p.rev = false; p.clG = on;
@@ -1699,11 +1700,20 @@ function updSwim(p, dt) {
   else if (SA && SA.idle) {
     const cl = updCling(p, dt, mv);   // bám bè: sheet 'cling' nếu có, chưa có thì tạm dùng khung bơi
     if (S.cling) {
-      setCling(p, !!cl);
-      if (cl) {
-        p.x = raftEdgeX(p.cling, p.clingSd) - p.clingSd * CLG.grab; p.vx = 0;   // giữ chỗ bám (bè trôi thì đi theo bè)
+      if (p.sheet === 'cling' && !cl && !p.clOut && p.clR && mv === -p.clingSd && p.state !== 'dead') {   // buông bè: chạy ngược anim bám -> đầu về đúng chỗ bơi đứng rồi mới đổi sang bơi
+        p.clOut = true; ghostHere(p, CLG.fade); p.anim = ''; setAnim(p, 'cgrab'); p.rev = true; p.clG = false;
+      }
+      if (p.clOut) {
+        if (p.sheet !== 'cling' || !p.clR || p.jprep || p.state === 'dead') p.clOut = false;
+        else { p.cling = p.clR; p.x = raftEdgeX(p.clR, p.clingSd) - p.clingSd * clGrab(); p.vx = 0; adv(p, dt * CLG.out); p.clA = clingPos(p); if (p.done) { p.clOut = false; p.rev = false; setCling(p, false); } }
+      }
+      if (!p.clOut) setCling(p, !!cl);
+      if (p.clOut) { /* đang buông */ }
+      else if (cl) {
+        p.x = raftEdgeX(p.cling, p.clingSd) - p.clingSd * clGrab(); p.vx = 0;   // giữ chỗ bám (bè trôi thì đi theo bè)
         if (p.clG && p.done) p.clG = false;
-        if (!p.clG) setAnim(p, cl === 2 ? 'cpush' : 'cling');
+        const want = cl === 2 ? 'cpush' : 'cling';
+        if (!p.clG && p.anim !== want) { ghostHere(p, CLG.fade); p.anim = ''; setAnim(p, want); }   // đổi dáng bám <-> đẩy: hình cũ mờ dần
         adv(p, dt); p.clA = clingPos(p);
         if (cl === 2) { const sd = p.clingSd; waveEmit(p, 'wKick', 0.35, dt, () => [p.x - sd * rand(10, 60), -sd]); }   // đạp chân đẩy bè: sóng sau chân (bè trôi tự có sóng mũi / đuôi)
       } else { const pf = p.frame; setAnim(p, mv ? 'swim' : 'idle'); adv(p, dt); swimWater(p, dt, mv, pf, false); }
@@ -2607,7 +2617,7 @@ function drawEntity(e) {
     if (m < 1) drawSprite(e.sheet, e.anim, e.frame, x, y, e.face, s, e.flash, alpha * (1 - m), null);
     drawSprite('glide', 'glide', f, x, y, e.face, s, e.flash, alpha * m, null); return;
   }
-  const g = e.ghost, k = g ? g.t / GHOST_T : 0;
+  const g = e.ghost, k = g ? g.t / (g.T || GHOST_T) : 0;
   if (g && S[g.sheet].anims[g.anim]) drawSprite(g.sheet, g.anim, g.frame, g.at ? g.at[0] - camX : x, g.at ? g.at[1] : y - g.dz, g.face, s, 0, alpha * k, null);
   drawSprite(e.sheet, e.anim, e.rev ? S[e.sheet].anims[e.anim].count - 1 - e.frame : e.frame, x, y, e.face, s, e.flash, alpha, e === P ? heroTf(e) : null);   // hình mới luôn rõ; hình cũ (ghost) mờ dần phía sau
   if (e.boss && e.state !== 'dead') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 + 0.08 * Math.sin(clock * 6); const g = ctx.createRadialGradient(x, y - 110, 10, x, y - 110, 150); g.addColorStop(0, 'rgba(255,80,60,1)'); g.addColorStop(1, 'rgba(255,40,40,0)'); ctx.fillStyle = g; ctx.fillRect(x - 150, y - 260, 300, 300); ctx.restore(); }
