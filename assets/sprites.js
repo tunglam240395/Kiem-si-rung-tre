@@ -5092,7 +5092,51 @@ window.SPRITES = {
   "cols": 6,
   "anchor": [
    118.0,
-   202.0
+   207.16666666666666
+  ],
+  "count": 30,
+  "tinted": true
+ },
+ "fxwswim": {
+  "cell": 331,
+  "cellH": 190,
+  "cols": 6,
+  "anchor": [
+   166.5,
+   108.16666666666667
+  ],
+  "count": 30,
+  "tinted": true
+ },
+ "fxwidle": {
+  "cell": 331,
+  "cellH": 180,
+  "cols": 6,
+  "anchor": [
+   168.5,
+   100.66666666666666
+  ],
+  "count": 30,
+  "tinted": true
+ },
+ "fxwfall": {
+  "cell": 288,
+  "cellH": 244,
+  "cols": 6,
+  "anchor": [
+   148.5,
+   151.66666666666669
+  ],
+  "count": 30,
+  "tinted": true
+ },
+ "fxwjump": {
+  "cell": 288,
+  "cellH": 220,
+  "cols": 6,
+  "anchor": [
+   146.25,
+   138.66666666666669
   ],
   "count": 30,
   "tinted": true
