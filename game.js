@@ -1601,9 +1601,10 @@ function updRoll(p, dt) {
 }
 const RTURN_FPS = 26;
 // bấm đúp nút di chuyển (trong DTAP giây): lao lên đâm kiếm (sheet ncrouch 'dash', đứng tại chỗ trong sheet -> game đẩy người theo DASH_V từng khung)
-// giữ nút xuống: cúi thủ thế ('crouch': khung 0-5 hạ người, 6-17 lặp); đang cúi mà di chuyển: bò ('crawl': vào từ khung 2, lặp 4-19)
+// giữ nút xuống: cúi thủ thế ('crouch': khung 0-5 hạ người, 6-17 lặp); đang cúi mà di chuyển: bò ('crawl': vào từ khung 2, lặp 10-19)
 const DTAP = 0.25, DASH_FPS = 30, DASH_V = [0, 0, 0, 120, 380, 800, 1100, 1150, 1050, 880, 680, 480, 300, 170, 80, 30], DASH_HIT = [6, 14];
 const DASH_ATK = { dmg: 2, kb: 620, range: [0, 240], heavy: true };
+const CRAWL_L = 10;   // sheet bò: khung 0-9 hạ người vào thế bò, 10-19 là vòng bò khép kín (khung 19 nối về 10 khít như 2 khung liền nhau)
 const CR_DOWN = 22, CR_LOOP = 11, CRAWL_FPS = 13, CRAWL_V = 0.32, CR_UP = 26;
 let tap = { k: '', t: -1 };
 function startDash(p, dir) {
@@ -1630,13 +1631,13 @@ function updCrouch(p, dt, mv) {
   }
   if (!keys.down || pressed.attack || pressed.jump || keys.block) {   // thả nút xuống (hoặc làm việc khác): đứng dậy
     if (pressed.attack || pressed.jump || keys.block) { p.state = 'idle'; return false; }
-    p.crA = p.state === 'crawl' ? 'crawl' : 'crouch'; p.crF0 = p.crA === 'crawl' ? Math.min(p.crF, 3) : Math.min(p.crF, 5);
+    p.crA = p.state === 'crawl' ? 'crawl' : 'crouch'; p.crF0 = p.crA === 'crawl' ? Math.min(p.crF, CRAWL_L - 1) : Math.min(p.crF, 5);
     p.state = 'crup'; p.crT = 0; p.crF = p.crF0; p.vx = 0; phys(p, dt); return true;
   }
   if (mv) {
     if (p.state !== 'crawl') { p.state = 'crawl'; p.crT = 2 / CRAWL_FPS; }
     p.face = mv; p.crA = 'crawl'; p.crT += dt; const k = p.crT * CRAWL_FPS;
-    p.crF = k < 4 ? Math.floor(k) : 4 + Math.floor(k - 4) % (C.crawl.count - 4);
+    p.crF = k < CRAWL_L ? Math.floor(k) : CRAWL_L + Math.floor(k - CRAWL_L) % (C.crawl.count - CRAWL_L);
     p.vx = k < 4 ? 0 : mv * SPEED * CRAWL_V;
   } else {
     if (p.state !== 'crouch') { p.state = 'crouch'; p.crT = p.crA === 'crawl' ? 6 / CR_DOWN : 0; }
