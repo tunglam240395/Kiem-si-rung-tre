@@ -2189,7 +2189,7 @@ function wnRaft(e, dt) {
     adv(e, dt); const f = e.frame;
     const u = clamp((f - WNR.fly[0]) / (WNR.fly[1] - WNR.fly[0]), 0, 1), w = clamp((f - WNR.rise[0]) / (WNR.rise[1] - WNR.rise[0]), 0, 1);
     const x1 = e.jr.x + e.jo;   // điểm đáp theo bè (bè có thể đang trôi)
-    e.x = e.jx0 + (x1 - e.jx0) * (u * u * (3 - 2 * u)); e.z = WNR.zIn + (-(RV.raftDrop || 0) - WNR.zIn) * (w * w * (3 - 2 * w));   // bật lên khỏi nước (thân sheet tự vẽ đường bay), dời dần lên mép bè
+    e.x = e.jx0 + (x1 - e.jx0) * (u * u * (3 - 2 * u)); if (!e.landed) e.z = WNR.zIn + (-(RV.raftDrop || 0) - WNR.zIn) * (w * w * (3 - 2 * w));   // (đã đáp: đứng trên mặt bè, base = độ thấp của bè, z = 0)   // bật lên khỏi nước (thân sheet tự vẽ đường bay), dời dần lên mép bè
     if (f >= WNR.rise[0] && !e.jumped) { e.jumped = true; sfx('jump'); waterForce(e.jx0, 0.5); const nm = mainVar('fxwjump'); if (nm) parts.push({ k: 'fx', nm, x: e.jx0, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: 0.9 * mainK(nm), still: 1, fl: e.face }); else splash(e.jx0, 0.7); waterDisturb(e.jx0, 0.5); }
     if (f >= 18 && !e.landed) { e.landed = true; e.wet = false; e.base = RV.raftDrop || 0; e.z = 0; raftKick(e.x, -600); sfx('land'); }
     if (e.done) { e.jumped = e.landed = false; e.state = 'idle'; e.anim = ''; setAnim(e, 'idle'); e.cd = rand(0.5, 1.0); }
