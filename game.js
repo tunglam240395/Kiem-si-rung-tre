@@ -1382,6 +1382,10 @@ function updDust(dt) {
     e.dAcc = (e.dAcc || 0) + (Math.abs(e.vx - pv) / dt - (e.dAcc || 0)) * Math.min(1, dt * 10);   // độ lớn lực ngang (gia tốc, làm mượt)
     dustEmit(e, 'dR', clamp((sp - 120) / SPEED, 0, 1.6) * 0.18 * s, dt, () => [e.x - mv * rand(20, 50) * s, -mv]);   // chạy: gót hất bụi ra sau
     const ad = -Math.sign(e.vx - pv) || mv;
+    if (e.state === 'dash') {   // lao đâm (bấm đúp): hai chân miết đất suốt cú lao -> bụi ngay dưới chân, hất ra sau, dày/to theo tốc độ lao
+      if (!e.dKick && sp > 300) { e.dKick = true; for (let i = 0; i < 2; i++) dustBit(e.x - e.face * rand(30, 70), 0.5, -e.face); }   // cú đạp bật đi
+      dustEmit(e, 'dD', clamp(sp / 1150, 0, 1) * 0.6, dt, () => [e.x + e.face * rand(-70, 40), -e.face]);
+    } else e.dKick = false;
     dustEmit(e, 'dA', clamp((e.dAcc - 1000) / 7000, 0, 1) * s, dt, () => [e.x + ad * rand(40, 85) * s, ad]);   // lực: bụi bắn ngược hướng lực (sinh cách chân một đoạn, không đè lên người)
   }
 }
