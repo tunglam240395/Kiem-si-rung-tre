@@ -2722,7 +2722,8 @@ function shuriken(x, y, rot, own) {
   ctx.restore();
 }
 const FOOT = {};   // [trái, phải] vùng chạm đất mỗi khung (px sprite, so với điểm neo)
-function buildFoot(nm) {
+function buildFoot(nm) {   // (tools/build_foot.py tính sẵn vào S.foot: dùng luôn, khỏi đọc pixel lúc tải)
+  if (S.foot && S.foot[nm]) { FOOT[nm] = S.foot[nm]; return; }
   const m = S[nm], im = IMG[nm], ch = m.cellH || m.cell, band = 26, out = {};
   const [c, g] = mk(m.cell, band);
   const idxs = new Set(); for (const a of Object.values(m.anims)) for (const f of a.frames) idxs.add(f);
@@ -2737,6 +2738,7 @@ function buildFoot(nm) {
 }
 const GSH = {};   // bóng đại sảnh cho Bi: mỗi khung [trái, phải] của phần thân thấp (35% dưới của hình) + độ cao rời đất (đáy hình so với neo)
 function buildGsh(nm) {
+  if (S.gsh && S.gsh[nm]) { GSH[nm] = S.gsh[nm]; return; }
   const m = S[nm], im = IMG[nm], cw = m.cell, ch = m.cellH || m.cell, out = {}, [c, g] = mk(cw, ch);
   const idxs = new Set(); for (const a of Object.values(m.anims)) for (const f of a.frames) idxs.add(f);
   for (const i of idxs) {
@@ -3071,9 +3073,13 @@ function renderTop(dt) {
 let last = 0;
 function frame(ts) {
   const dt = Math.min(1 / 30, (ts - last) / 1000 || 0) * (window.DBG ? DBG.ts : 1); last = ts;
-  if (state === 'play') update(dt);
+  if (HALL_PEND && LATE.hall) { HALL_PEND = false; enterHall(); }
+  const lw = state === 'play' && lateWait();
+  if (WARMQ.length && (state !== 'play' || lw || !enemies.some((e) => e.state !== 'dead'))) { const nm = WARMQ.shift(); warm((k) => k === nm); }   // đẩy sheet lên GPU từng cái một, chỉ lúc rảnh (màn hình đầu / chờ tải / không có địch) -> không khựng giữa trận
+  if (lw) clock += dt;   // chờ tải: đứng cảnh
+  else if (state === 'play') update(dt);
   else { clock += dt; if (state === 'title') { camX = (camX + dt * 40) % 4000; } if (state === 'over' || state === 'win') { update(dt * 0.4); } }
-  render(dt);
+  render(dt); if (lw) loadingNote();
   for (const k in pressed) pressed[k] = false;
   requestAnimationFrame(frame);
 }
@@ -3087,7 +3093,7 @@ const MAPS = [
 let mapSel = 0;
 const MAPBTN = (i) => ({ x: W / 2 - 170, y: 300 + i * 58, w: 340, h: 48 });
 function goMap(m) {
-  if (m.hall) { enterHall(); return; }
+  if (m.hall) { if (LATE.hall) enterHall(); else HALL_PEND = true; return; }
   P.x = m.x; camX = clamp(m.x - W * 0.42, 0, WORLD_END - W);
   waveIdx = WAVES.findIndex((w) => w.at > m.x + 200); if (waveIdx < 0) waveIdx = WAVES.length;
 }
@@ -3118,28 +3124,64 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get cnj() { return CNJ; }, get croc() { return CROC; }, get IMG() { return IMG; }, get S() { return S; }, get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; enterHall(); }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get parts() { return parts; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, wf: (x, F) => waterForce(x, F), wb: (x, I, d) => waveBit(x, I, d), set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get foot() { return { foot: FOOT, gsh: GSH }; }, get cnj() { return CNJ; }, get croc() { return CROC; }, get IMG() { return IMG; }, get S() { return S; }, get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; if (LATE.hall) enterHall(); else HALL_PEND = true; }, get late() { return LATE; }, get ready() { return BOOTED; }, get idle() { return LATE.hall && !WARMQ.length; }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get parts() { return parts; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, wf: (x, F) => waterForce(x, F), wb: (x, I, d) => waveBit(x, I, d), set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
+// Tải theo đợt: đợt đầu chỉ những gì rừng + cầu cần (vào game sớm, ~1/2 dung lượng). Sông (Nam bơi / bám bè, ninja nước, cá sấu, 3 ninja kéo bè)
+// và đại sảnh tải ngầm ngay sau khi vào game, giải mã ngoài luồng chính (img.decode) rồi đẩy lên GPU từng sheet một mỗi khung hình.
+// Nếu người chơi tới gần sông / vào sảnh mà chưa tải xong: dừng cảnh, hiện "Đang tải…" (chọn màn Sông / Đại sảnh ngay từ đầu).
+const RIVER_LATE = new Set(['swim', 'cling', 'wninja', 'wninja2']);
+const lateOf = (nm) => (HALL_ONLY.has(nm) ? 'hall' : RIVER_LATE.has(nm) || /^(kr[a-z]+|cn[A-C][a-z]+)$/.test(nm) ? 'river' : null);
+const LATE = { river: false, hall: false }, WARMQ = []; let HALL_PEND = false, BOOTED = false;
+async function loadSheet(nm) {
+  if (nm.startsWith('tuft')) { IMG[nm] = { img: await loadImg(`assets/${nm}.png`) }; return; }
+  const m = S[nm], img = m.anims && m.pages ? null : await loadImg(`assets/${nm}.webp`);
+  IMG[nm] = m.anims ? (m.pages ? { pg: await Promise.all([...Array(m.pages).keys()].map((k) => loadImg(`assets/${nm}.p${k}.webp`))), ph: m.ph } : { img }) : S[nm].raw ? { img } : S[nm].tinted ? { img, soft: S[nm].count >= 24 || fxDrawn(nm) ? null : await loadImg(`assets/${nm}_soft.webp`) }   // khói ám màu sẵn: dùng thẳng ảnh (không canvas -> iPhone không mất hình); sheet tự vẽ đoạn tan không cần bản nhoè
+    : { img: tintFx(img), soft: tintFx(await loadImg(`assets/${nm}_soft.webp`)) };
+}
+const decodeImgs = (L) => Promise.all(L.filter((i) => i && i.decode).map((i) => i.decode().catch(() => {})));
+async function loadLate(names) {
+  const retry = async (f) => { for (let k = 0; ; k++) { try { return await f(); } catch (e) { if (k >= 4) throw e; await new Promise((r) => setTimeout(r, 1500 * (k + 1))); } } };
+  for (const g of ['river', 'hall']) {
+    const L = names.filter((nm) => lateOf(nm) === g);
+    await Promise.all(L.map((nm) => retry(() => loadSheet(nm))));
+    if (g === 'hall') { if (S.hall) IMG.hall = await retry(() => loadImg('assets/' + S.hall.img)); for (const nm of ['bi', 'bigbi', 'chu']) if (S[nm]) buildFoot(nm); for (const nm of ['bi', 'bigbi']) if (S[nm]) buildGsh(nm); }
+    await decodeImgs(L.flatMap((nm) => (IMG[nm].pg ? IMG[nm].pg : [IMG[nm].img, IMG[nm].soft])));   // giải mã ngoài luồng chính
+    if (g === 'river') WARMQ.push(...L);   // (sảnh: đẩy lên GPU lúc vào sảnh như cũ)
+    LATE[g] = true;
+  }
+}
+function lateWait() {   // đang cần ảnh chưa tải xong? (bấm chơi sớm: chờ đẩy nốt sheet đợt đầu lên GPU, có chữ "Đang tải…")
+  if (WARMQ.some((nm) => !lateOf(nm))) return true;
+  if (!LATE.hall && (HALL_PEND || trans)) return true;
+  return (!LATE.river || WARMQ.some((nm) => lateOf(nm) === 'river')) && scene === 'world' && !!RV && camX + W > RV.pierEnd - 2500;
+}
+function loadingNote() {
+  ctx.save(); ctx.fillStyle = 'rgba(20,35,30,0.75)'; ctx.fillRect(W / 2 - 130, H / 2 - 30, 260, 60);
+  ctx.fillStyle = '#efe6d2'; ctx.font = `600 22px ${FONT_U}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Đang tải…', W / 2, H / 2); ctx.restore();
+}
 (async () => {
   ctx.fillStyle = '#20352f'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#efe6d2'; ctx.font = `600 22px ${FONT_U}`; ctx.textAlign = 'center'; ctx.fillText('Đang tải…', W / 2, H / 2);
   try { await Promise.race([Promise.all([document.fonts.load(`900 40px "Noto Serif"`), document.fonts.load(`600 16px "Be Vietnam Pro"`)]), new Promise((r) => setTimeout(r, 2500))]); } catch (e) { /* phông dự phòng */ }
-  const names = Object.keys(S).filter((k) => S[k].cell);
+  const names = Object.keys(S).filter((k) => S[k].cell), first = names.filter((nm) => !lateOf(nm));
   let n = 0;
-  await Promise.all(names.map(async (nm) => { if (nm.startsWith('tuft')) { IMG[nm] = { img: await loadImg(`assets/${nm}.png`) }; n++; return; }
-    const m = S[nm], img = m.anims && m.pages ? null : await loadImg(`assets/${nm}.webp`);
-    IMG[nm] = m.anims ? (m.pages ? { pg: await Promise.all([...Array(m.pages).keys()].map((k) => loadImg(`assets/${nm}.p${k}.webp`))), ph: m.ph } : { img }) : S[nm].raw ? { img } : S[nm].tinted ? { img, soft: S[nm].count >= 24 || fxDrawn(nm) ? null : await loadImg(`assets/${nm}_soft.webp`) }   // khói ám màu sẵn: dùng thẳng ảnh (không canvas -> iPhone không mất hình); sheet tự vẽ đoạn tan không cần bản nhoè
-      : { img: tintFx(img), soft: tintFx(await loadImg(`assets/${nm}_soft.webp`)) }; n++;
-    ctx.fillStyle = '#20352f'; ctx.fillRect(0, H / 2 - 40, W, 80); ctx.fillStyle = '#efe6d2'; ctx.fillText(`Đang tải nhân vật ${n}/${names.length}…`, W / 2, H / 2); }));
-  try { IMG.portrait = await loadImg('assets/portrait.png'); } catch (e) { IMG.portrait = null; }
-  if (S.hall) IMG.hall = await loadImg('assets/' + S.hall.img);
-  BG.tiles = await Promise.all(S.bg4.tiles.map(([f]) => loadImg('assets/' + f)));
-  if (S.bg4.front) BG.front = await loadImg('assets/' + S.bg4.front[0]);
-  if (S.leaves) IMG.leaves = await loadImg('assets/' + S.leaves.img);
-  if (S.longqua) IMG.longqua = await loadImg('assets/' + S.longqua.img);
-  if (S.bg4.water) BG.water = await Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f)));
-  if (S.river) { for (const nm of S.river.rafts.map((r) => r.nm)) IMG[nm] = await loadImg('assets/' + nm + '.webp'); if (S.river.front) IMG.rivfront = await loadImg('assets/rivfront.webp'); if (S.cnrope) IMG.cnrope = await loadImg('assets/cnrope.webp'); } for (const nm of ['hero', 'ninja', 'elite', 'cqua', 'bi', 'bigbi', 'chu']) if (S[nm]) buildFoot(nm); for (const nm of ['bi', 'bigbi']) if (S[nm]) buildGsh(nm); warm((nm) => !HALL_ONLY.has(nm));   // đẩy sẵn mọi trang lên GPU lúc tải -> không khựng khi khung đó vẽ lần đầu
+  await Promise.all(first.map(async (nm) => { await loadSheet(nm); n++;
+    ctx.fillStyle = '#20352f'; ctx.fillRect(0, H / 2 - 40, W, 80); ctx.fillStyle = '#efe6d2'; ctx.fillText(`Đang tải nhân vật ${n}/${first.length}…`, W / 2, H / 2); }));
+  await Promise.all([   // ảnh nền, bè... tải song song (trước đây lần lượt từng cái)
+    loadImg('assets/portrait.png').then((i) => { IMG.portrait = i; }, () => { IMG.portrait = null; }),
+    Promise.all(S.bg4.tiles.map(([f]) => loadImg('assets/' + f))).then((a) => { BG.tiles = a; }),
+    S.bg4.front && loadImg('assets/' + S.bg4.front[0]).then((i) => { BG.front = i; }),
+    S.leaves && loadImg('assets/' + S.leaves.img).then((i) => { IMG.leaves = i; }),
+    S.longqua && loadImg('assets/' + S.longqua.img).then((i) => { IMG.longqua = i; }),
+    S.bg4.water && Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f))).then((a) => { BG.water = a; }),
+    ...(S.river ? [...S.river.rafts.map((r) => r.nm), ...(S.river.front ? ['rivfront'] : []), ...(S.cnrope ? ['cnrope'] : [])].map((nm) => loadImg('assets/' + nm + '.webp').then((i) => { IMG[nm] = i; })) : []),
+  ]);
+  for (const nm of ['hero', 'ninja', 'elite', 'cqua']) if (S[nm]) buildFoot(nm);
+  ctx.fillStyle = '#20352f'; ctx.fillRect(0, H / 2 - 40, W, 80); ctx.fillStyle = '#efe6d2'; ctx.fillText('Đang chuẩn bị hình…', W / 2, H / 2);
+  await decodeImgs(first.flatMap((nm) => (IMG[nm].pg ? IMG[nm].pg : [IMG[nm].img, IMG[nm].soft])));   // giải mã song song ngoài luồng chính trước
+  WARMQ.push(...['hero', 'ninja', 'elite', 'thrower'].filter((nm) => IMG[nm]), ...Object.keys(IMG).filter((nm) => !lateOf(nm)));   // đẩy dần lên GPU trong lúc ở màn hình đầu (từng sheet mỗi khung) -> vào trận không khựng
   initGrass(); initKhom(); initPetals(); newGame(); camX = 0;
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); BOOTED = true;
+  loadLate(names);
 })().catch((err) => { ctx.fillStyle = '#300'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillText('Lỗi tải tài nguyên: ' + err, W / 2, H / 2); });
 }
