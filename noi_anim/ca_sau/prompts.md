@@ -392,3 +392,19 @@ Animation (plays once): the crocodile is slashed on the head by a sword while it
 - Frames 15-18: it recovers into the swimming pose, eye open and furious, legs folded back flat against the sides; frame 18 = EXACTLY frame 1 of the swimming sheet.
 Draw the WHOLE crocodile (the game hides the part under water itself: the water line is at the top of its back). Keep it IN PLACE: the middle of the back at about the same height in every frame, the snout around the same place, nothing cropped (leave room above for the rearing head and the whipping tail). Same size (same scale) in every frame as in the attached sheets.
 ```
+
+## K9b. Xoay người dưới nước làm lại, từ quay TRÁI sang quay PHẢI (k9b_xoay, 3x8 = 24 khung, không lặp)
+(K9 trước vẽ theo kiểu chân chống / bơi cũ, không khớp dáng bơi đứng mới k8b. Game xoay lúc cá sấu gần như đứng yên: bắt đầu và kết thúc ở dáng bơi đứng.)
+Đính kèm theo thứ tự: k0_chuan.jpg → mau_ca_sau.jpg → k8b_boidung.jpg → k4b_boi.jpg. Tên lưu: k9b_xoay.
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the raft, the ninjas, water or scenery. The THIRD attached image is its TREADING-WATER sprite sheet (floating in place, body sloped, tail hanging down, legs spread out) and the FOURTH its SWIMMING sprite sheet: it is ALWAYS in deep water, floating, exactly like in these sheets. Keep exactly the same size and look.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 3 columns x 8 rows = 24 frames, equal-size cells (cells 2 times wider than tall), read left-to-right, top-to-bottom. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no bubbles, no shadow, no ground line, no text, no numbers, no UI.
+Animation (plays once): floating in deep water, the crocodile TURNS AROUND IN PLACE, from facing LEFT to facing RIGHT, like a real crocodile turning at the surface: it bends its long body into a U and swings its head around, the tail sweeping the other way.
+- It is FLOATING the whole time, NEVER standing: the legs are NEVER under the body, NEVER pointing straight down, NEVER supporting anything; they float spread out and paddle to help the turn.
+- Frame 1: EXACTLY the pose of frame 1 of the treading-water sheet, facing LEFT.
+- Frames 2-8: the head and shoulders start to swing round TOWARD THE VIEWER, the front legs paddle (one pushes back, one reaches out), the body begins to bend, the tail sweeps the opposite way.
+- Frames 9-16: the middle of the turn: the body is curled in a U, the head comes round toward us (we see the top of the head and snout in three-quarter view), the tail swings round behind it; the crocodile looks SHORTER because it is bent toward us, but it keeps the SAME SIZE (same scale) as in the other frames.
+- Frames 17-23: the head now points to the RIGHT, the body straightens out behind it, the tail follows round to the left, the legs settle spread out.
+- Frame 24: EXACTLY the pose of frame 1 of the treading-water sheet, but MIRRORED, facing RIGHT.
+The motion is smooth and continuous, slow at the start and the end. Draw the WHOLE crocodile (the game hides the part under water itself: the water line is at the top of its head and back). Keep it IN PLACE: the middle of the body stays at the same spot in every frame, nothing cropped (leave room for the hanging tail). Same size (same scale) in every frame as in the attached sheets.
+```
