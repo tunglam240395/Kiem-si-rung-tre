@@ -279,19 +279,21 @@ function pickVar(key, list) {
   const v = b.q.shift(); b.last = v; return v;
 }
 // kind: 'push' = nước bị đẩy ngang (bơi, quay người, đầu bè) -> sóng chạy theo dir; 'radial' = nước bị nhấn lên/xuống tại chỗ (nhún, chìm/nổi, rơi) -> vòng sóng loang đều
-function waveBit(x, I, dir, kind = 'push') {
+function waveBit(x, I, dir, kind = 'push') {   // 'bow': sóng mũi khi bơi tới (như 'push', bọt để lại là bọt dồn T)
   if (!RV || I < WV.MIN) return;
   const y = GROUND + RV.waterTop + 8;
   if (kind === 'radial') {
     const L = WV.radial.filter((v) => S[v.nm]); if (!L.length) return;
     const v = pickVar('radial', L), sc = (v.sc[0] + (v.sc[1] - v.sc[0]) * clamp(I, 0, 1)) * rand(0.88, 1.12);
-    parts.push({ k: 'fx', nm: v.nm, x, y, vx: 0, vy: 0, l: 0, m: S[v.nm].count / (v.fps || 17) * rand(0.9, 1.15), sc, fl: Math.random() < 0.5 ? 1 : -1, still: 1 }); return;
+    parts.push({ k: 'fx', nm: v.nm, x, y, vx: 0, vy: 0, l: 0, m: S[v.nm].count / (v.fps || 17) * rand(0.9, 1.15), sc, fl: Math.random() < 0.5 ? 1 : -1, still: 1 }); foamBit(x, I * 0.8, foamOf(I * 0.8)); return;
   }
   const T = WV.tiers.map((t) => t.filter((v) => S[v.nm])), f = clamp(I * 3 + rand(-0.4, 0.4), 0, 2.999);
   let k = Math.floor(f); if (!T[k].length) { const alt = [k - 1, k + 1, k - 2, k + 2].find((q) => T[q] && T[q].length); if (alt == null) return; k = alt; }
   const v = pickVar('t' + k, T[k]), t = clamp(f - Math.floor(f), 0, 1);
   const sc = (v.sc[0] + (v.sc[1] - v.sc[0]) * t) * rand(0.88, 1.12), fl = dir || (Math.random() < 0.5 ? 1 : -1);
   parts.push({ k: 'fx', nm: v.nm, x: x + fl * (v.back || 0) * sc, y, vx: 0, vy: 0, l: 0, m: S[v.nm].count / (v.fps || 18) * rand(0.9, 1.15), sc, fl, still: 1 });
+  if (kind === 'bow' && dir && I >= FOAM.tMin) foamBit(x - dir * rand(10, 30), (I - FOAM.tMin) / (0.6 - FOAM.tMin), 'T', dir);   // sóng mũi vỡ: bọt dồn ngay trước mũi
+  else foamBit(x + fl * rand(0, 20), I, foamOf(I), fl);
   const SP = WV.spray.filter((v) => S[v.nm]);
   if (SP.length && I > 0.8 && Math.random() < 0.35) { const q = (I - 0.8) / 0.2, w = pickVar('spray', SP); parts.push({ k: 'fx', nm: w.nm, x, y, vx: 0, vy: 0, l: 0, m: S[w.nm].count / w.fps, sc: (w.sc[0] + (w.sc[1] - w.sc[0]) * q) * rand(0.85, 1.15), fl: fl * w.dir, still: 1 }); }   // rất mạnh: thêm nước té lên theo hướng sóng
 }
@@ -300,37 +302,26 @@ function waveEmit(o, key, I, dt, at) {   // phát mảnh sóng đều theo cư�
   o[key] = (o[key] || 0) + dt * (2 + 9 * I);
   while (o[key] >= 1) { o[key] -= rand(0.7, 1.3); const [x, d, kd] = at(); waveBit(x, I, d, kd); }
 }
-// ===== BỌT quanh thân dưới nước (sheet fxfoam*, build_foam.py) =====
-// bọt BAO KÍN đoạn thân chạm mặt nước: chia đoạn thân thành các ô cách nhau FOAM.gap, mỗi ô luôn có mảnh bọt (mảnh mới sinh ra trước khi mảnh cũ tan hẳn -> không hở).
-// Mảnh chọn random, nằm lại tại chỗ khi thân đi qua. Mọi thứ theo mức chuyển động u (0..1):
-//  - tốc độ sủi: đứng yên rất chậm, lững lờ (FOAM.fps[0]) -> bơi nhanh mới sủi nhanh (FOAM.fps[1])
-//  - cỡ: nhẹ thì nhỏ (FOAM.sc[0]) -> mạnh mới to (FOAM.sc[1]); đứng yên chủ yếu bọt lấm tấm, càng mạnh càng nhiều dải / cụm bọt dày
-//  - bọt dồn phía trước (đi theo thân) chỉ khi bơi tới, dày + to theo tốc độ
-// Thêm biến thể: chỉ cần thêm dòng vào band / speck / push (sheet chưa có thì tự bỏ qua).
-const FOAM = { band: [{ nm: 'fxfoam1', sc: 1 }, { nm: 'fxfoam2', sc: 1 }], speck: [{ nm: 'fxfoam3', sc: 1 }], push: [{ nm: 'fxfoampush', sc: 1 }],
-  gap: 34, sc: [0.26, 0.6], fps: [2.5, 9], over: [0.5, 0.75], pushRate: [1, 3.5], pushSc: [0.3, 0.65], dy: 4,
-  dead: { gap: 2.6, sc: 0.75, fps: 0.6, a: 0.7 } };   // xác nằm im: chỉ lác đác vài đốm bọt nhỏ, rất chậm, mờ   // over: mảnh mới ra khi mảnh cũ đã sống được bấy nhiêu phần đời
-function foamAround(o, x, half, u, dir, dt, k = 1, dead = false) {   // o: giữ trạng thái; x ± half: đoạn thân chạm mặt nước; dir: hướng bơi (0: không có bọt dồn); k: cỡ
-  if (!RV || x + half < camX - 200 || x - half > camX + W + 200) return;
-  const y = GROUND + RV.waterTop + FOAM.dy, D = dead ? FOAM.dead : null, fps = (FOAM.fps[0] + (FOAM.fps[1] - FOAM.fps[0]) * u) * (D ? D.fps : 1), gap = FOAM.gap * k * (D ? D.gap : 1), n = Math.max(2, Math.round(2 * half / gap) + 1);
-  if (!o.fs || o.fs.length !== n) o.fs = Array.from({ length: n }, () => rand(0, 0.6));   // mỗi ô: còn bao lâu tới mảnh tiếp theo (lệch nhịp ngay từ đầu)
-  const band = FOAM.band.filter((v) => S[v.nm]), speck = FOAM.speck.filter((v) => S[v.nm]);
-  for (let i = 0; i < n; i++) {
-    o.fs[i] -= dt; if (o.fs[i] > 0) continue;
-    const isB = band.length > 0 && (!speck.length || (!D && Math.random() < 0.2 + 0.7 * u)), L = isB ? band : speck; if (!L.length) return;
-    const v = pickVar(isB ? 'foamB' : 'foamS', L), m = S[v.nm], life = m.count / fps * rand(0.85, 1.2);
-    parts.push({ k: 'fx', nm: v.nm, x: x - half + (2 * half) * (n > 1 ? i / (n - 1) : 0.5) + rand(-0.35, 0.35) * gap, y: y + rand(-3, 3), vx: 0, vy: 0, l: 0, m: life,
-      sc: v.sc * k * (FOAM.sc[0] + (FOAM.sc[1] - FOAM.sc[0]) * u) * rand(0.85, 1.15) * (D ? D.sc : 1), fl: Math.random() < 0.5 ? 1 : -1, still: 1, a: D ? D.a : 1 });
-    o.fs[i] = life * rand(FOAM.over[0], FOAM.over[1]);
-  }
-  const PL = FOAM.push.filter((v) => S[v.nm]);
-  if (!dir || u < 0.15 || !PL.length) { o.fpT = 0; return; }
-  o.fpT = (o.fpT || 0) + dt * (FOAM.pushRate[0] + (FOAM.pushRate[1] - FOAM.pushRate[0]) * u);
-  while (o.fpT >= 1) {
-    o.fpT -= rand(0.7, 1.3); const v = pickVar('foamP', PL), m = S[v.nm], fo = x - o.x + dir * (half - rand(0, 12));
-    parts.push({ k: 'fx', nm: v.nm, x: o.x + fo, y: y + rand(-2, 2), vx: 0, vy: 0, l: 0, m: m.count / fps * rand(0.9, 1.1),
-      sc: v.sc * k * (FOAM.pushSc[0] + (FOAM.pushSc[1] - FOAM.pushSc[0]) * u) * rand(0.9, 1.1), fl: dir, still: 1, fol: o, fo });   // bọt dồn trước ngực / mõm: đi theo thân
-  }
+// ===== BỌT (sheet fxfoam<nhóm><số>, build_foam.py): SÓNG VỠ ĐỂ LẠI BỌT, BỌT TAN DẦN =====
+// Bọt không tự sinh: mỗi mảnh sóng (waveBit) để lại một mảnh bọt tại chỗ, hiện ra ngay sau khi sóng vỡ rồi tan dần, nằm lại khi thân đi qua.
+// Sóng nhỏ -> bọt nhóm S, vừa -> V (dải dài), mạnh -> M (mảng dày); sóng mũi khi bơi tới -> T (bọt dồn trước mũi, sheet: thân bên trái).
+// Thân chỉ chuyển động khẽ (nhấp nhô, xác nổi, đứng đạp nước): không thấy sóng nhưng vẫn lác đác bọt nhẹ nhóm N (foamLight).
+// Mỗi nhóm nhiều biến thể vẽ khác nhau -> rút ngẫu nhiên. Thêm biến thể: thêm tên vào nhóm (sheet chưa có thì tự bỏ qua).
+const FOAM = { N: ['fxfoamN1', 'fxfoamN2', 'fxfoamN3', 'fxfoamN4'], S: ['fxfoamS1', 'fxfoamS2'], V: ['fxfoamV1', 'fxfoamV2', 'fxfoamV3'], M: ['fxfoamM1', 'fxfoamM2', 'fxfoamM3'], T: ['fxfoamT1', 'fxfoamT2'],
+  sc: { N: [0.26, 0.38], S: [0.28, 0.4], V: [0.38, 0.55], M: [0.42, 0.62], T: [0.32, 0.55] },   // cỡ theo cường độ sóng (nhẹ nhỏ, mạnh to)
+  cut: [0.3, 0.6], tMin: 0.2, fps: 11, delay: [0.06, 0.18], dy: 6, light: 0.7 };   // cut: ngưỡng cường độ S|V|M; fps: tan chậm (~2.5 s); delay: hiện ra sau khi sóng vỡ; light: mảnh N / giây / 100px thân
+function foamBit(x, I, g, fl) {
+  if (!RV) return; const L = FOAM[g].filter((nm) => S[nm]); if (!L.length) return;
+  const nm = pickVar('foam' + g, L), [a, b] = FOAM.sc[g], c = FOAM.cut;
+  const t = clamp(g === 'S' ? I / c[0] : g === 'V' ? (I - c[0]) / (c[1] - c[0]) : g === 'M' ? (I - c[1]) / (1 - c[1]) : I, 0, 1);
+  parts.push({ k: 'fx', nm, x, y: GROUND + RV.waterTop + FOAM.dy, vx: 0, vy: 0, l: -rand(FOAM.delay[0], FOAM.delay[1]), m: S[nm].count / FOAM.fps * rand(0.9, 1.15),
+    sc: (a + (b - a) * t) * rand(0.9, 1.1), fl: fl || (Math.random() < 0.5 ? 1 : -1), still: 1 });
+}
+const foamOf = (I) => (I < FOAM.cut[0] ? 'S' : I < FOAM.cut[1] ? 'V' : 'M');
+function foamLight(o, x, half, dt, a = 1) {   // thân chuyển động khẽ: lác đác bọt nhẹ dọc đoạn thân chạm nước (a: 0..1 mức chuyển động khẽ)
+  if (!RV || a <= 0 || x + half < camX - 200 || x - half > camX + W + 200) { o.fN = 0; return; }
+  o.fN = (o.fN || rand(0, 1)) + dt * FOAM.light * (2 * half / 100) * a;
+  while (o.fN >= 1) { o.fN -= rand(0.7, 1.3); foamBit(x + rand(-half, half), rand(0.2, 0.8) * a, 'N'); }
 }
 // mặt nước còn xao động sau cú rơi xuống / nhảy lên / dậm: sheet chính giữ nguyên, quanh đó sóng phụ lan ra xa dần và yếu dần
 const WDIST = [];
@@ -472,16 +463,16 @@ function swimWater(p, dt, mv, prevF, turning) {
   if (p.anim === 'swim' && S.fxwstroke && u > 0.15 && p.frame !== prevF) for (const k of SWW.stroke) if (prevF < k && p.frame >= k || (prevF > p.frame && k <= p.frame))
     parts.push({ k: 'fx', nm: 'fxwstroke', x: p.x + f * 52, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S.fxwstroke.count / 22, sc: SWW.strokeSc * (0.4 + 0.6 * u) * rand(0.92, 1.08), fl: f, still: 1 });   // té nước theo nhịp quạt tay, nhẹ khi bơi chậm
   const mf = Math.sign(p.vx) || f;
-  waveEmit(p, 'wBow', u * 0.45, dt, () => [p.x + mf * rand(50, 80), mf]);                       // sóng mũi trước ngực
+  waveEmit(p, 'wBow', u * 0.45, dt, () => [p.x + mf * rand(50, 80), mf, 'bow']);                       // sóng mũi trước ngực
   waveEmit(p, 'wWake', u * 0.33, dt, () => [p.x - mf * rand(50, 100), 0]);                        // đuôi sóng phía sau
   let It = 0;
   if (turning) { const n = S.swim.anims[p.anim].count; It = 0.55 * Math.sin(Math.PI * clamp(p.frame / (n - 1), 0, 1)); }   // quay người
   else if (p.anim === 'idle') It = (0.1 + 0.12 * Math.abs(Math.sin(Math.PI * p.frame / 15))) * (1 - u);                    // bơi đứng: đạp nhẹ, theo nhịp nhún (2 nhịp / 30 khung)
   waveEmit(p, 'wSide', It, dt, () => { const sd = side(); return [p.x + sd * rand(18, 58), sd]; });
   if (p.anim === 'idle' && !turning) waveEmit(p, 'wBob', It * 2.2, dt * 0.18, () => [p.x + rand(-5, 5), 0, 'radial']);   // nhún lên xuống tại chỗ: vòng sóng loang
-  foamAround(p, p.x, FOAMB.nam, u, mf, dt, FOAMB.namK);   // bọt quanh ngực
+  foamLight(p, p.x, FOAMB.nam, dt, 1 - u);   // đứng đạp nước / bơi chậm: lác đác bọt nhẹ quanh ngực
 }
-const FOAMB = { nam: 58, namK: 0.9, wn: 55, wnK: 0.9, cn: 52, cnK: 0.9, corpse: 70, croc: 1.04, crocTurn: 0.6, crocK: 1.15 };   // nửa bề ngang thân chạm nước (px) + cỡ bọt từng nhân vật
+const FOAMB = { nam: 45, wn: 45, cn: 40, corpse: 60, croc: 0.85 };   // nửa bề ngang thân chạm nước (px) cho bọt nhẹ; croc: × KR.half
 function splash(x, big = 1) {
   waterForce(x, 0.4 * big);   // té nước hất lá, đẩy bè
   sfx('land'); const fnm = mainVar('fxwfall');
@@ -1499,7 +1490,7 @@ function updDust(dt) {
 }
 const JUMP_FX = ['fxjump', 'fxjump2', 'fxjump3']; let lastJumpFx = '';   // khói bật nhảy: chỉ dùng cho nhảy, chọn ngẫu nhiên, không lặp lại kiểu vừa dùng
 function jumpFx() { const a = JUMP_FX.filter(n => S[n] && n !== lastJumpFx); lastJumpFx = a.length ? a[Math.floor(Math.random() * a.length)] : lastJumpFx; return lastJumpFx; }
-const WFX_RE = /^fx(splash|stompw|wfall|wjump|wstroke|wwake|raftlap|wsmall|wbig|wring|wmid|wstrike|wspray|bloodwater|foampush|foam)\d*$/;   // té nước / sóng: vẽ ở lớp nước (sau đá phía trước)
+const WFX_RE = /^fx(splash|stompw|wfall|wjump|wstroke|wwake|raftlap|wsmall|wbig|wring|wmid|wstrike|wspray|bloodwater|foam[A-Z]?)\d*$/;   // té nước / sóng: vẽ ở lớp nước (sau đá phía trước)
 const fxDrawn = (nm) => FX_DRAWN[nm] || (nm !== 'fxsplash' && WFX_RE.test(nm));
 const FX_DRAWN = { fxblood: 1, fxblood2: 1, fxdmid1: 1, fxdmid2: 1, fxdbig1: 1, fxdbig2: 1, fxdsmall: 1, fxdsmall2: 1, fxdsmall3: 1, fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxraftlap: 1, fxwsmall: 1, fxwbig: 1, fxwsmall2: 1, fxwsmall3: 1, fxwmid1: 1, fxwmid2: 1, fxwmid3: 1, fxwbig2: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
 function fx(nm, x, sc = 1, fps = 15, vx = 0, fl = 1) {   // fl = -1: lật ngang (bụi bay sang trái)
@@ -2228,10 +2219,10 @@ function wnMove(e, dt) { const nx = e.x + e.vx * dt; if (wnOk(nx)) e.x = nx; els
 function wnWater(e, dt) {   // sóng theo chuyển động: bơi -> sóng mũi + đuôi; bơi đứng -> gợn nhẹ hai bên; không động -> không sóng
   if (!S.fxwwake) return;
   const u = clamp(Math.abs(e.vx) / e.T.speed, 0, 1), mf = Math.sign(e.vx) || e.face;
-  waveEmit(e, 'wBow', u * 0.4, dt, () => [e.x + mf * rand(60, 95), mf]);
+  waveEmit(e, 'wBow', u * 0.4, dt, () => [e.x + mf * rand(60, 95), mf, 'bow']);
   waveEmit(e, 'wWake', u * 0.3, dt, () => [e.x - mf * rand(60, 110), 0]);
   if (e.anim === 'idle') waveEmit(e, 'wSide', (0.1 + 0.1 * Math.abs(Math.sin(Math.PI * e.frame / 15))) * (1 - u), dt, () => { const sd = Math.random() < 0.5 ? -1 : 1; return [e.x + sd * rand(20, 60), sd]; });
-  foamAround(e, e.x, FOAMB.wn, u, mf, dt, FOAMB.wnK);
+  foamLight(e, e.x, FOAMB.wn, dt, 1 - u);
 }
 function updWN(e, dt) {
   dt0 = dt;
@@ -2241,7 +2232,7 @@ function updWN(e, dt) {
     if (!e.bw && S.fxbloodwater && e.sheet === 'wninja' && e.frame >= 4) { e.bw = true;   // máu loang ra sông quanh xác, trôi theo xác
       parts.push({ k: 'fx', nm: 'fxbloodwater', x: e.x, y: GROUND - wnZ() + 18, vx: 0, vy: 0, l: 0, m: BWT.life, sc: 1, fl: Math.random() < 0.5 ? 1 : -1, still: 1, a: 0.6, fol: e }); }
     adv(e, dt); e.deadT += dt; e.vx *= Math.exp(-CORPSE_W.drag * dt); if (Math.abs(e.vx) < 1) e.vx = 0; wnMove(e, dt);
-    foamAround(e, e.x, FOAMB.corpse, 0, 0, dt, FOAMB.wnK, true);   // xác nổi: viền bọt mỏng
+    foamLight(e, e.x, FOAMB.corpse, dt, 1);   // xác nổi nhấp nhô: lác đác bọt nhẹ
     if (Math.abs(e.vx) > 14 && e.x - camX > -80 && e.x - camX < W + 80) { const sd = Math.sign(e.vx), I = clamp(Math.abs(e.vx) / 300, 0, 0.5);   // đang trôi: gợn nhẹ phía trước, đuôi gợn phía sau
       waveEmit(e, 'wDF', I, dt, () => [e.x + sd * rand(70, 100), sd]); waveEmit(e, 'wDB', I * 0.6, dt, () => [e.x - sd * rand(60, 100), 0]); }
     return; }
@@ -2342,10 +2333,10 @@ function crocHit(e, dmg, dir, heavy) {
 function krWater(e, dt) {   // sóng theo chuyển động: bơi -> sóng mũi trước mõm + đuôi sóng sau đuôi; đứng yên -> không sóng
   if (!S.fxwwake) return;
   const deep = clamp(((e.sub || 0) - 20) / (KR.diveSub - 20), 0, 1), u = clamp(Math.abs(e.vx) / KR.speed, 0, 1) * (1 - 0.65 * deep), mf = Math.sign(e.vx) || e.face;   // lặn sâu: chỉ còn gợn nước theo đường bơi
-  waveEmit(e, 'wBow', u * 0.55, dt, () => [e.x + mf * (KR.half + rand(-10, 25)), mf]);
+  waveEmit(e, 'wBow', u * 0.55, dt, () => [e.x + mf * (KR.half + rand(-10, 25)), mf, 'bow']);
   waveEmit(e, 'wWake', u * 0.4, dt, () => [e.x - mf * (KR.half + rand(-40, 20)), 0]);
   waveEmit(e, 'wSide', u * 0.25, dt, () => [e.x + rand(-KR.half, KR.half) * 0.7, Math.random() < 0.5 ? -1 : 1]);
-  if ((e.sub || 0) < 40) foamAround(e, e.x, KR.half * (e.sheet === 'krturn' ? FOAMB.crocTurn : FOAMB.croc), u, mf, dt, FOAMB.crocK);   // bọt dọc thân (lặn sâu: không)
+  if ((e.sub || 0) < 40) foamLight(e, e.x, KR.half * FOAMB.croc, dt, 1 - u);   // nổi gần như im: lác đác bọt nhẹ dọc thân (lặn sâu: không)
 }
 // sóng theo từng khung động tác khi bơi (gọi sau krStep, p = khung trước đó): lặn sâu -> nhỏ dần, mất hẳn
 function krStrokeFx(e, p) {
@@ -2432,7 +2423,7 @@ function updCroc(e, dt) {
       parts.push({ k: 'fx', nm: 'fxbloodwater', x: e.x, y: GROUND - wnZ() + 18, vx: 0, vy: 0, l: 0, m: BWT.life, sc: 1.9, fl: Math.random() < 0.5 ? 1 : -1, still: 1, a: 0.65, fol: e }); }
     e.deadT += dt; e.vx *= Math.exp(-CORPSE_W.drag * 1.3 * dt); if (Math.abs(e.vx) < 1) e.vx = 0;
     const nx = e.x + e.vx * dt; if (crocOk(nx)) e.x = nx; else e.vx = 0;
-    foamAround(e, e.x, KR.half * FOAMB.croc, 0, 0, dt, FOAMB.crocK, fc > 12);   // còn giãy: bọt thường; nằm im: lác đác
+    foamLight(e, e.x, KR.half * FOAMB.croc, dt, 1);   // xác nổi: lác đác bọt nhẹ (lúc giãy thì sóng giãy để lại bọt)
     return;
   }
   if (e.state === 'hurt') { krStep(e, dt); e.vx *= Math.pow(0.05, dt); const nx = e.x + e.vx * dt; if (crocOk(nx)) e.x = nx; else e.vx = 0;
@@ -2526,7 +2517,7 @@ function updCNinja(dt) {
     if (n.gh) { n.gh.t -= dt; if (n.gh.t <= 0) n.gh = null; }
     if (n.st === 'gone') continue;
     const x = cnX(n, r), cnt = S[n.sh].anims.a.count, p = n.cf;
-    if (n.st === 'tow' || n.st === 'wait' || n.st === 'cut') { n.x = x; foamAround(n, x, FOAMB.cn, n.st === 'tow' ? 0.25 : 0, 0, dt, FOAMB.cnK); }   // bọt quanh ngực (kéo bè: chậm)
+    if (n.st === 'tow' || n.st === 'wait' || n.st === 'cut') { n.x = x; foamLight(n, x, FOAMB.cn, dt, 1); }   // đạp nước giữ người: lác đác bọt nhẹ quanh ngực
     if (n.st === 'tow') { n.cf = (n.cf + dt * CN.fps.keo) % cnt; waveEmit(n, 'wBow', 0.22, dt, () => [x - 45 + rand(-10, 10), -1]); continue; }   // bơi kéo: sóng mũi trước ngực
     if (n.st === 'wait') { n.t += dt; if (n.t >= CN.P[n.id].t0) { n.st = 'cut'; n.cf = 0; } continue; }   // đã quay lại, chờ lượt
     if (n.st === 'cut') { n.cf = Math.min(cnt - 1, n.cf + dt * CN.fps.cut);
@@ -2998,6 +2989,7 @@ function drawParts(back) {   // back=true: chỉ đất đá văng của đòn b
       ctx.drawImage(IMG[nm].img, (f % m.cols) * m.cell, Math.floor(f / m.cols) * m.cellH, m.cell, m.cellH, -m.anchor[0], -m.anchor[1], m.cell, m.cellH); ctx.restore();
     }
     else if (q.k === 'fx') {
+      if (q.l < 0) continue;   // chưa tới lúc hiện (bọt: hiện ra sau khi sóng vỡ)
       const m = S[q.nm], im = IMG[q.nm], t = u * (m.count - 1), fi = Math.min(m.count - 1, Math.floor(t)), fr = t - fi;
       const drawn = m.count >= 24 || fxDrawn(q.nm);   // sheet vẽ sẵn đoạn tan -> chỉ cần mờ nhẹ ở cuối
       const A = drawn ? (u < 0.85 ? 1 : (1 - u) / 0.15) : u < 0.45 ? 1 : Math.pow(1 - (u - 0.45) / 0.55, 1.3);           // mờ dần
