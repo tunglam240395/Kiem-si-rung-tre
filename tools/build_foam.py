@@ -1,7 +1,7 @@
 """Bọt quanh nhân vật dưới nước (fx_foam*.jpg, nền #00FF00, lưới đều 6x4, mỗi sheet là MỘT đợt bọt sinh ra rồi tan; game ghép nhiều mảnh random).
 Giữ nguyên độ phân giải ảnh gốc (không thu nhỏ: cỡ trong game do code quyết), ám màu nước như các sheet sóng (tinted), lưu LOSSLESS.
   - điểm neo: x = giữa ô (bọt dải / lấm tấm) hoặc mép trước của thân (bọt dồn: mép trái của khung đậm nhất); y = mặt nước
-    (dải / lấm tấm: tâm khối bọt; bọt dồn: đáy đệm bọt)
+    (dải / lấm tấm: tâm khối bọt; cụm dày, bọt dồn: đáy)
   - ChatGPT vẽ mỗi hàng lệch dần: dời từng hàng cho khung cuối hàng trước nối liền khung đầu hàng sau (tâm khối bọt), rồi đưa về hàng đầu
   - bỏ khung trống ở cuối
   python build_foam.py <assets> [<assets> ...]   rồi   python pack_sheets.py --fx=1 <assets...> --only=fxfoam1,...
@@ -14,7 +14,7 @@ import pack_sheets as P
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, 'art', 'raw')
-SRC = [('fxfoam1', 'fx_foam1', 'mid'), ('fxfoam2', 'fx_foam2', 'mid'), ('fxfoam3', 'fx_foam3', 'mid'), ('fxfoampush', 'fx_foampush', 'front')]
+SRC = [('fxfoam1', 'fx_foam1', 'mid'), ('fxfoam2', 'fx_foam2', 'base'), ('fxfoam3', 'fx_foam3', 'mid'), ('fxfoampush', 'fx_foampush', 'front')]
 C, R = 6, 4
 OUTS = sys.argv[1:]
 
@@ -41,6 +41,8 @@ def build(raw, mode):
         dy[r] = dy[r - 1] + (a0 - b0 if a0 is not None and b0 is not None else 0)
     pk = int(np.argmax(mass)); al = cells[pk][..., 3] > 128
     if mode == 'mid': ax, ay = cw / 2, cy[pk] + round(dy[pk // C])
+    elif mode == 'base':   # cụm bọt dày ngồi trên mặt nước: neo = đáy cụm (khung đậm nhất)
+        ys = np.nonzero(al.sum(1) >= 6)[0]; ax, ay = cw / 2, float(ys.max() + 1) + round(dy[pk // C])
     else:
         xs = np.nonzero(al.any(0))[0]; ys = np.nonzero(al.sum(1) >= 6)[0]
         ax, ay = float(xs.min()), float(ys.max() + 1) + round(dy[pk // C])
@@ -71,7 +73,7 @@ def build(raw, mode):
     return img, {'cell': CW, 'cellH': CH, 'cols': cols, 'anchor': [AX, AY], 'count': n, 'tinted': True}
 
 
-for nm, raw, mode in SRC:
+for nm, raw, mode in [s for s in SRC if not os.environ.get('FOAM_ONLY') or s[0] in os.environ['FOAM_ONLY'].split(',')]:
     if not os.path.exists(os.path.join(RAW, raw + '.jpg')): print('chưa có', raw); continue
     img, meta = build(raw, mode)
     for A in OUTS:
