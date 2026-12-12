@@ -14,10 +14,10 @@ OUT = sys.argv[1:] or [os.path.join(ROOT, "game", "assets")]
 HEAD = 62.0
 CHEST = 1.5   # mặt nước ngang ngực (dưới cơ ngực) như ảnh mẫu: đỉnh mũ + 1.5 lần chiều cao đầu
 # sheet game, ảnh gốc, cột, hàng, cao đầu gốc (đo tay, chỉnh theo bề ngang mũ trùm cho 3 sheet mỗi ninja bằng nhau), đỉnh mũ cách đỉnh khung 0 (búi tóc C), số khung dùng (None = hết)
-SRC = [("cnAkeo", "na_keo", 6, 4, 75, 0, None), ("cnAcut", "na_catday", 6, 4, 66, 0, None), ("cnAlan", "na_lan", 6, 3, 80, 0, 7),
-       ("cnBkeo", "nb_keo", 6, 4, 72, 0, None), ("cnBcut", "nb_thaomom", 6, 4, 67, 0, None), ("cnBlan", "nb_lan", 6, 3, 67, 0, 7),
+SRC = [("cnAkeo", "na_keo", 6, 4, 75, 0, None), ("cnAcut", "na_catday", 6, 4, 66, 0, None), ("cnAlan", "na_lan", 6, 3, 81, 0, None),
+       ("cnBkeo", "nb_keo", 6, 4, 72, 0, None), ("cnBcut", "nb_thaomom", 6, 4, 67, 0, None), ("cnBlan", "nb_lan", 6, 3, 74, 0, None),
        ("cnCkeo", "nc_keo", 6, 4, 65, 15, None), ("cnCcut", "nc_catday", 6, 4, 58, 15, None), ("cnClan", "nc_lan", 6, 3, 68, 15, None)]
-# A3, B3 vẽ sai (nhảy lên thay vì lặn cắm đầu): tạm chỉ dùng 7 khung đầu (đứng nước -> hít -> cúi), phần lặn do code dìm xuống
+# A3, B3: bản vẽ lại (lặn cắm đầu như C3); bản sai cũ giữ ở art/raw/ca_sau/n?_lan_v1_sai.jpg
 
 def key(rgb):
     R, G, B = rgb[..., 0], rgb[..., 1], rgb[..., 2]
