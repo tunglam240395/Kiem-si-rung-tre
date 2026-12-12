@@ -1,0 +1,179 @@
+# Bè cá sấu giữa sông — toàn bộ prompt
+Đo trên ảnh mẫu (Nam cao 340px ảnh = 217px game, tỉ lệ 0.638):
+cá sấu dài 855px ảnh (2.5 lần chiều cao Nam) -> ~545px game, cao lưng 215px ảnh (0.63 Nam) -> ~137px game;
+bè cá sấu dài 930px ảnh (2.7 lần Nam) -> ~593px game.
+
+Ảnh tham chiếu: mau_be_ca_sau.jpg (cảnh mẫu), mau_be_go.jpg (bè cắt cận cảnh), mau_ca_sau.jpg (cá sấu cắt từ cảnh mẫu),
+ninja_A_dao.jpg, ninja_B_day.jpg, ninja_C_buitoc.jpg.
+Thứ tự gen: R1 và K0 trước (ảnh tĩnh). Ảnh K0 vẽ ra (lưu tên ca_sau_chuan) dùng làm tham chiếu cho K1–K7, để mọi sheet cùng một con cá sấu.
+
+## R1. Bè cá sấu (ảnh tĩnh, nền hồng)
+Đính kèm: mau_be_go.jpg (thứ nhất, cận cảnh bè) + mau_be_ca_sau.jpg (thứ hai)
+```
+The two attached images show the SAME big heavy wooden raft from my 2D game (the first image is a close-up of it, the second shows the whole scene). Draw ONLY this raft as one 2D game sprite, EXACTLY like in the images: same construction, same camera angle, same colors, same thick black outlines and the same cartoon art style. Remove the crocodile, the ninjas, the water and the long tow ropes that go off to the left, and complete every part they were hiding in the same style.
+The raft, exactly as in the images:
+- Seen from the front side and a little from above (the same angle as in the images): the flat top deck is visible as a narrow strip, and the long front side of the raft faces the viewer.
+- The top deck: a flat floor of light tan/orange wood running along the whole length of the raft.
+- Along the front edge: two very long, thick horizontal logs, one above the other, running the full length of the raft. They are olive-green and mossy, with ring joints like giant bamboo, and their round ends stick out a little past both ends of the raft.
+- At the LEFT end: a stack of short thick logs whose round cut ends (with tree rings) face the viewer, in staggered rows: the upper logs light brown, the lower logs dark brown and wet.
+- Underneath the whole raft: a lower layer of dark wet logs with their round ends facing the viewer (in the scene this layer sits in the water).
+- Short square wooden posts sticking up from the top deck: one at the left front corner, one at the right front corner, and a few along the front edge in between (as in the images), used as tie points.
+- Thick tan twisted ropes wrapped many times around the front logs in tight bunches with knots, next to the posts (as in the images); only short loose rope ends, no long ropes.
+The raft is horizontal, about 6 times longer than tall, centered, filling about 92% of the image width, the whole raft fully visible including the lower layer of logs, nothing cropped.
+Plain flat solid #FF00FF magenta background. No water, no splashes, no ripples, no reflection, no shadow, no crocodile, no characters, no text.
+```
+
+## K0. Cá sấu chuẩn không dây (ảnh tĩnh, tham chiếu cho các sheet sau)
+Đính kèm: mau_ca_sau.jpg
+```
+The attached image shows the giant CROCODILE of my 2D game tied up on a raft. Draw this SAME crocodile as ONE single 2D game sprite, but FREE: WITHOUT any ropes and WITHOUT the rope cage muzzle, and complete the body parts the ropes and the ninjas hid (scales, spikes, legs, claws, the full snout with its teeth, the whole tail to its tip) in exactly the same design, colors, scales, spikes, outline style and proportions.
+Side view, the crocodile FACES LEFT (head on the left, tail on the right), lying flat on its belly, legs under its body, jaws closed with the teeth showing like in the image, yellow eye open and angry. The whole crocodile fully visible, horizontal, centered, filling about 90% of the image width (the image is about 3 times wider than tall). Plain flat solid #00FF00 green background, no raft, no water, no shadow, no ground line, no characters, no text.
+```
+
+## K1. Cá sấu bị trói nằm yên (3x6 = 18 khung, lặp)
+Đính kèm: mau_ca_sau.jpg (thứ nhất) + ca_sau_chuan (ảnh K0, thứ hai)
+```
+The FIRST attached image is the giant CROCODILE of my 2D game, tied up on a raft. Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions, including the thick ropes tied around its body and legs and the rope cage muzzle on its snout. The SECOND attached image is the same crocodile without ropes; use it for the body shape hidden under the ropes. Do NOT draw the raft, the ninjas, water or scenery.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 3 columns x 6 rows = 18 frames, equal-size cells (cells 3 times wider than tall), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT (head on the left, tail on the right) in every frame, exactly like in the first attached image. Plain flat solid #00FF00 green background, no shadow, no ground line, no text, no numbers, no UI.
+Animation: a seamless LOOP of the tied crocodile lying flat on its belly, angry but held by the ropes: slow heavy breathing (back rising and falling a little), the yellow eye moving and blinking once, the muzzled jaws pulling against the rope muzzle, the tail tip twitching, the claws scratching a little. Frame 18 must flow back into frame 1.
+Keep it IN PLACE: belly on the same ground line near the bottom of the cell, snout tip at the same place in every frame, the whole crocodile fills about 90% of the cell width, nothing cropped. Same size in every frame.
+```
+
+## K2. Cởi trói: đứt dây chân, tháo rọ mõm, gầm (3x8 = 24 khung)
+Đính kèm: mau_ca_sau.jpg (thứ nhất) + ca_sau_chuan (ảnh K0, thứ hai)
+```
+The FIRST attached image is the giant CROCODILE of my 2D game, tied up on a raft. Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions, including the thick ropes tied around its body and legs and the rope cage muzzle on its snout. The SECOND attached image is the same crocodile without ropes; use it for the body shape hidden under the ropes. Do NOT draw the raft, the ninjas, water or scenery.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 3 columns x 8 rows = 24 frames, equal-size cells (cells 3 times wider than tall), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT (head on the left, tail on the right) in every frame. Plain flat solid #00FF00 green background, no shadow, no ground line, no text, no numbers, no UI.
+Animation (plays once): frames 1-3: lying tied exactly like the first attached image. Frames 4-8: the rope around the FRONT legs snaps and falls away in loose pieces, the front legs push up. Frames 9-12: the rope around the BACK legs and body snaps and falls away. Frames 13-17: the rope muzzle is pulled off its snout toward the left and falls away. Frames 18-24: the free crocodile raises its head, opens its huge jaws wide and ROARS (sharp teeth, tongue, angry yellow eye), body tense, tail lifted, ready to jump (frame 24 = jaws still open, ready).
+The falling rope pieces fall downward and disappear before frame 20. Keep it IN PLACE: belly on the same ground line near the bottom of the cell, the body at the same place in every frame (only the head and legs move), nothing cropped. Same size in every frame, the same size as a crocodile filling about 90% of the cell width.
+```
+
+## K3. Nhảy khỏi bè xuống nước (3x8 = 24 khung)
+Đính kèm: ca_sau_chuan (ảnh K0, thứ nhất) + mau_ca_sau.jpg (thứ hai)
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the raft, the ninjas, water or scenery.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 3 columns x 8 rows = 24 frames, equal-size cells (cells 2 times wider than tall), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT in every frame. Plain flat solid #00FF00 green background, no water, no splashes, no shadow, no ground line, no text, no numbers, no UI.
+Animation (plays once): frames 1-4: crouching low on its belly, jaws half open, coiling its legs and tail to jump. Frames 5-10: it LEAPS forward to the left and upward, body stretched long, legs spread, tail swinging. Frames 11-16: it arcs down head first, jaws closed, legs tucked against the body. Frames 17-24: it dives head first DOWN, the body going down nearly vertical, the tail last, until only the tail tip is at the bottom of the cell.
+Keep the whole crocodile inside the cell in every frame (smaller cells are not allowed to crop it): the leap moves it from the right part of the cell to the left part and from the top down to the bottom. Same size in every frame, the same size as a crocodile filling about 90% of the cell width when lying flat.
+```
+
+## K4. Bơi (3x8 = 24 khung, lặp)
+Đính kèm: ca_sau_chuan (ảnh K0, thứ nhất) + mau_ca_sau.jpg (thứ hai)
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the raft, the ninjas, water or scenery.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 3 columns x 8 rows = 24 frames, equal-size cells (cells 3 times wider than tall), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT in every frame. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no shadow, no text, no numbers, no UI.
+Animation: a seamless LOOP of the crocodile SWIMMING forward to the left like a real crocodile: body almost horizontal and low, legs folded against its sides, the long tail sweeping side to side in a smooth S-wave that pushes it forward, the head steady with eyes looking forward, jaws closed. Exactly 2 full tail sweeps in the 24 frames. Frame 24 must flow back into frame 1.
+Draw the WHOLE crocodile (the game hides the part under water itself; the water line will be at the top of its back, only the eyes, nostrils and the back spikes stay above it). Keep it IN PLACE: the back at the same height in every frame, snout tip at the same place, nothing cropped. Same size in every frame, filling about 90% of the cell width.
+```
+
+## K5. Đớp (3x8 = 24 khung)
+Đính kèm: ca_sau_chuan (ảnh K0, thứ nhất) + mau_ca_sau.jpg (thứ hai)
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the raft, the ninjas, water or scenery.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 3 columns x 8 rows = 24 frames, equal-size cells (cells 2 times wider than tall), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT in every frame, eyes always on its prey to the left. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no shadow, no text, no numbers, no UI.
+Animation (plays once): frames 1-5: swimming low like the swimming pose, then it slows and sinks its head a little, tail coiling (gathering power). Frames 6-11: it LUNGES forward to the left and upward out of the water, the front half of the body rising high, jaws opening WIDE (sharp teeth). Frames 12-14: the jaws SNAP shut hard at the front. Frames 15-19: it shakes its head once with the jaws closed. Frames 20-24: it drops back down to the low swimming pose (frame 24 = the swimming pose).
+Draw the WHOLE crocodile (the game hides the part under water itself; in the low frames the water line is at the top of its back). Keep the tail end at the same place in every frame; only the front half rises and moves to the left. Nothing cropped. Same size in every frame, filling about 85% of the cell width when low.
+```
+
+## K6. Bị chém (3x5 = 15 khung)
+Đính kèm: ca_sau_chuan (ảnh K0, thứ nhất) + mau_ca_sau.jpg (thứ hai)
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the raft, the ninjas, water or scenery.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 3 columns x 5 rows = 15 frames, equal-size cells (cells 3 times wider than tall), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT in every frame. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no blood, no shadow, no text, no numbers, no UI.
+Animation (plays once): frames 1-2: swimming low like the swimming pose. Frames 3-7: it is hit on the head: the head snaps back up and to the right, jaws opening in pain, eye squeezed shut, body twisting, the tail thrashing up. Frames 8-15: it recovers and settles back into the low swimming pose, eye open and angry (frame 15 = the swimming pose).
+Draw the WHOLE crocodile (the game hides the part under water itself). Keep it IN PLACE: the back at about the same height, nothing cropped. Same size in every frame, filling about 90% of the cell width.
+```
+
+## K7. Chết, lật bụng nổi (3x8 = 24 khung)
+Đính kèm: ca_sau_chuan (ảnh K0, thứ nhất) + mau_ca_sau.jpg (thứ hai)
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the raft, the ninjas, water or scenery.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 3 columns x 8 rows = 24 frames, equal-size cells (cells 3 times wider than tall), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT in every frame. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no blood, no shadow, no text, no numbers, no UI.
+Animation (plays once): frames 1-6: fatally hit, it rears its head up with jaws wide open, thrashing, tail whipping. Frames 7-14: it rolls over sideways slowly, legs flailing. Frames 15-20: it ends upside down, its pale belly up, legs limp and pointing up, jaws slack and slightly open, eye closed. Frames 21-24: it floats still, belly up (only tiny drifting differences; frame 24 = floating dead pose).
+Draw the WHOLE crocodile (the game hides the part under water itself; in the last frames the water line is at the middle of its body, only the belly and the limp legs stay above it). Keep it IN PLACE: the body center at the same place, nothing cropped. Same size in every frame, filling about 90% of the cell width.
+```
+
+## Ninja (3 tên riêng, mỗi tên 3 sheet)
+
+Vai: A = cắt dây chân TRƯỚC; B = tháo rọ MÕM; C = cắt dây chân SAU. Cả 3 kéo bè, xong việc thì lặn.
+
+## A1. Ninja A (dao, xăm rồng) kéo bè (na_keo, 6x4 = 24 khung, lặp)
+Đính kèm: ninja_A_dao.jpg + mau_be_ca_sau.jpg
+```
+The first attached image is ONE specific ninja of my 2D game: a black hood with a black headband whose two tails fly behind, black face mask, bare muscular torso with a big grey DRAGON TATTOO on his left shoulder and arm, black arm wraps, red sash belt tied with a knot at his left hip and long red ends, baggy black pants, black leg wraps, black split-toe tabi boots, a short straight knife (tanto). Use it as the EXACT reference for his face, design, colors, outline style, proportions and size; he must stay recognizably THIS ninja (not one of the other ninjas). The second attached image only shows the scene (three ninjas towing the crocodile raft in the river); do NOT copy its scenery.
+Create a 2D game sprite sheet of this ONE ninja: a grid of 6 columns x 4 rows = 24 frames, equal-size cells, read left-to-right, top-to-bottom. Side view, the ninja FACES LEFT in every frame, his head and eyes always turned to the LEFT where he is swimming (never looking back over his shoulder). Plain flat solid #00FF00 green background, NO water drawn, no splashes, no raft, no crocodile, no shadow, no text, no numbers, no UI.
+Animation: a seamless LOOP of the ninja swimming upright in the water while TOWING a heavy raft: a thick tan rope goes from his hands back to the right edge of the cell, he grips it with both hands like in the reference and pulls forward to the left, body leaning forward, strong breaststroke kicks, straining. His knife stays tucked in his belt. Frame 24 must flow back into frame 1.
+Draw the WHOLE body including the legs and feet (the game hides the part under water itself; the water line will be at his chest). Keep him IN PLACE: chest at the same height and position in every frame, nothing cropped. Same size in every frame, exactly the size and proportions of the reference.
+```
+
+## A2. Ninja A (dao, xăm rồng) cắt dây chân TRƯỚC (na_catday, 6x4 = 24 khung, không lặp)
+Đính kèm: ninja_A_dao.jpg + mau_be_ca_sau.jpg
+```
+The first attached image is ONE specific ninja of my 2D game: a black hood with a black headband whose two tails fly behind, black face mask, bare muscular torso with a big grey DRAGON TATTOO on his left shoulder and arm, black arm wraps, red sash belt tied with a knot at his left hip and long red ends, baggy black pants, black leg wraps, black split-toe tabi boots, a short straight knife (tanto). Use it as the EXACT reference for his face, design, colors, outline style, proportions and size; he must stay recognizably THIS ninja (not one of the other ninjas). The second attached image only shows the scene (three ninjas towing the crocodile raft in the river); do NOT copy its scenery. In the game he is in the water next to the crocodile raft and frees the FRONT-leg rope of the crocodile.
+Create a 2D game sprite sheet of this ONE ninja: a grid of 6 columns x 4 rows = 24 frames, equal-size cells, read left-to-right, top-to-bottom. Side view, the ninja FACES RIGHT in every frame, his head and eyes always turned to the RIGHT toward the rope he is cutting (never looking back over his shoulder). Plain flat solid #00FF00 green background, NO water drawn, no splashes, no raft, no crocodile, no rope except the piece in his hands, no shadow, no text, no numbers, no UI.
+Animation (plays once): frames 1-4: treading water upright, holding his tanto knife in his right hand. Frames 5-8: he kicks up higher out of the water and reaches up and forward to the right with his left hand as if grabbing a thick rope. Frames 9-14: with his right hand he SAWS hard at that rope with the knife, three quick strokes. Frames 15-18: the rope snaps, he pulls his hands back, a short loose rope end falling from his left hand. Frames 19-24: he sinks back to treading water upright, knife ready (frame 24 = the same pose as frame 1).
+Draw the WHOLE body including the legs and feet (the game hides the part under water itself; the water line will be at his chest in the first and last frames). Keep him IN PLACE horizontally, nothing cropped. Same size in every frame, exactly the size and proportions of the reference.
+```
+
+## A3. Ninja A (dao, xăm rồng) lặn biến mất (na_lan, 6x3 = 18 khung, không lặp)
+Đính kèm: ninja_A_dao.jpg
+```
+The attached image is ONE specific ninja of my 2D game: a black hood with a black headband whose two tails fly behind, black face mask, bare muscular torso with a big grey DRAGON TATTOO on his left shoulder and arm, black arm wraps, red sash belt tied with a knot at his left hip and long red ends, baggy black pants, black leg wraps, black split-toe tabi boots, a short straight knife (tanto). Use it as the EXACT reference for his face, design, colors, outline style, proportions and size; he must stay recognizably THIS ninja.
+Create a 2D game sprite sheet of this ONE ninja: a grid of 6 columns x 3 rows = 18 frames, equal-size cells (cells taller than wide, about 2:3), read left-to-right, top-to-bottom. Side view, the ninja FACES RIGHT in every frame. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no shadow, no text, no numbers, no UI.
+Animation (plays once): frames 1-3: treading water upright (knife back in his belt, hands free), chest high in the cell. Frames 4-7: he takes a deep breath, then pushes himself up a little and bends forward at the waist. Frames 8-13: he DIVES head first straight down, arms together above his head, body going down nearly vertical. Frames 14-18: only his legs and feet are left, kicking once, going down until the feet reach the bottom of the cell.
+Draw the WHOLE body (the game hides the part under water itself; the water line is at his chest in frames 1-3). Keep him in the same horizontal position, nothing cropped. Same size in every frame, exactly the size and proportions of the reference.
+```
+
+## B1. Ninja B (sẹo ngực) kéo bè (nb_keo, 6x4 = 24 khung, lặp)
+Đính kèm: ninja_B_day.jpg + mau_be_ca_sau.jpg
+```
+The first attached image is ONE specific ninja of my 2D game: a black hood with a black headband whose two tails fly behind, black face mask, bare very muscular torso with a small X-shaped SCAR on his left chest, black arm wraps, red sash belt with long red ends hanging in front, baggy black pants, black leg wraps, straw sandals. Use it as the EXACT reference for his face, design, colors, outline style, proportions and size; he must stay recognizably THIS ninja (not one of the other ninjas). The second attached image only shows the scene (three ninjas towing the crocodile raft in the river); do NOT copy its scenery.
+Create a 2D game sprite sheet of this ONE ninja: a grid of 6 columns x 4 rows = 24 frames, equal-size cells, read left-to-right, top-to-bottom. Side view, the ninja FACES LEFT in every frame, his head and eyes always turned to the LEFT where he is swimming (never looking back over his shoulder). Plain flat solid #00FF00 green background, NO water drawn, no splashes, no raft, no crocodile, no shadow, no text, no numbers, no UI.
+Animation: a seamless LOOP of the ninja swimming upright in the water while TOWING a heavy raft: a thick tan rope goes from his hands back to the right edge of the cell, he grips it with both hands like in the reference and pulls forward to the left, body leaning forward, strong breaststroke kicks, straining. Frame 24 must flow back into frame 1.
+Draw the WHOLE body including the legs and feet (the game hides the part under water itself; the water line will be at his chest). Keep him IN PLACE: chest at the same height and position in every frame, nothing cropped. Same size in every frame, exactly the size and proportions of the reference.
+```
+
+## B2. Ninja B (sẹo ngực) tháo rọ MÕM (nb_thaomom, 6x4 = 24 khung, không lặp)
+Đính kèm: ninja_B_day.jpg + mau_be_ca_sau.jpg
+```
+The first attached image is ONE specific ninja of my 2D game: a black hood with a black headband whose two tails fly behind, black face mask, bare very muscular torso with a small X-shaped SCAR on his left chest, black arm wraps, red sash belt with long red ends hanging in front, baggy black pants, black leg wraps, straw sandals. Use it as the EXACT reference for his face, design, colors, outline style, proportions and size; he must stay recognizably THIS ninja (not one of the other ninjas). The second attached image only shows the scene (three ninjas towing the crocodile raft in the river); do NOT copy its scenery. In the game he is in the water next to the crocodile raft and frees the rope MUZZLE of the crocodile.
+Create a 2D game sprite sheet of this ONE ninja: a grid of 6 columns x 4 rows = 24 frames, equal-size cells, read left-to-right, top-to-bottom. Side view, the ninja FACES RIGHT in every frame, his head and eyes always turned to the RIGHT toward the crocodile's snout (never looking back over his shoulder). Plain flat solid #00FF00 green background, NO water drawn, no splashes, no raft, no crocodile, no shadow, no text, no numbers, no UI.
+Animation (plays once): frames 1-4: treading water upright, both hands free. Frames 5-9: he kicks up out of the water and reaches up and forward to the right with both hands as if grabbing the rope muzzle of a big snout. Frames 10-15: he PULLS hard backward to the left, leaning back, and pulls a tangled ROPE MUZZLE (a cage of thick tan ropes, as in the second image) free into his hands. Frames 16-20: he throws the rope muzzle away behind him to the left, it flies out of the cell. Frames 21-24: he drops back to treading water upright, looking scared (frame 24 = treading water).
+Draw the WHOLE body including the legs and feet (the game hides the part under water itself; the water line will be at his chest in the first and last frames). Keep him IN PLACE horizontally, nothing cropped. Same size in every frame, exactly the size and proportions of the reference.
+```
+
+## B3. Ninja B (sẹo ngực) lặn biến mất (nb_lan, 6x3 = 18 khung, không lặp)
+Đính kèm: ninja_B_day.jpg
+```
+The attached image is ONE specific ninja of my 2D game: a black hood with a black headband whose two tails fly behind, black face mask, bare very muscular torso with a small X-shaped SCAR on his left chest, black arm wraps, red sash belt with long red ends hanging in front, baggy black pants, black leg wraps, straw sandals. Use it as the EXACT reference for his face, design, colors, outline style, proportions and size; he must stay recognizably THIS ninja.
+Create a 2D game sprite sheet of this ONE ninja: a grid of 6 columns x 3 rows = 18 frames, equal-size cells (cells taller than wide, about 2:3), read left-to-right, top-to-bottom. Side view, the ninja FACES RIGHT in every frame. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no shadow, no text, no numbers, no UI.
+Animation (plays once): frames 1-3: treading water upright (hands free), chest high in the cell. Frames 4-7: he takes a deep breath, then pushes himself up a little and bends forward at the waist. Frames 8-13: he DIVES head first straight down, arms together above his head, body going down nearly vertical. Frames 14-18: only his legs and feet are left, kicking once, going down until the feet reach the bottom of the cell.
+Draw the WHOLE body (the game hides the part under water itself; the water line is at his chest in frames 1-3). Keep him in the same horizontal position, nothing cropped. Same size in every frame, exactly the size and proportions of the reference.
+```
+
+## C1. Ninja C (búi tóc) kéo bè (nc_keo, 6x4 = 24 khung, lặp)
+Đính kèm: ninja_C_buitoc.jpg + mau_be_ca_sau.jpg
+```
+The first attached image is ONE specific ninja of my 2D game: a black hood with a round HAIR BUN on top and a black headband whose two tails fly behind, black face mask, bare muscular torso, black arm wraps, red sash belt with long red ends flying behind, baggy black pants, black leg wraps, straw sandals. Use it as the EXACT reference for his face, design, colors, outline style, proportions and size; he must stay recognizably THIS ninja (not one of the other ninjas). The second attached image only shows the scene (three ninjas towing the crocodile raft in the river); do NOT copy its scenery.
+Create a 2D game sprite sheet of this ONE ninja: a grid of 6 columns x 4 rows = 24 frames, equal-size cells, read left-to-right, top-to-bottom. Side view, the ninja FACES LEFT in every frame, his head and eyes always turned to the LEFT where he is swimming (never looking back over his shoulder). Plain flat solid #00FF00 green background, NO water drawn, no splashes, no raft, no crocodile, no shadow, no text, no numbers, no UI.
+Animation: a seamless LOOP of the ninja swimming upright in the water while TOWING a heavy raft: a thick tan rope goes from his hands back to the right edge of the cell, he grips it with both hands like in the reference and pulls forward to the left, body leaning forward, strong breaststroke kicks, straining. Frame 24 must flow back into frame 1.
+Draw the WHOLE body including the legs and feet (the game hides the part under water itself; the water line will be at his chest). Keep him IN PLACE: chest at the same height and position in every frame, nothing cropped. Same size in every frame, exactly the size and proportions of the reference.
+```
+
+## C2. Ninja C (búi tóc) cắt dây chân SAU (nc_catday, 6x4 = 24 khung, không lặp)
+Đính kèm: ninja_C_buitoc.jpg + mau_be_ca_sau.jpg
+```
+The first attached image is ONE specific ninja of my 2D game: a black hood with a round HAIR BUN on top and a black headband whose two tails fly behind, black face mask, bare muscular torso, black arm wraps, red sash belt with long red ends flying behind, baggy black pants, black leg wraps, straw sandals. Use it as the EXACT reference for his face, design, colors, outline style, proportions and size; he must stay recognizably THIS ninja (not one of the other ninjas). The second attached image only shows the scene (three ninjas towing the crocodile raft in the river); do NOT copy its scenery. In the game he is in the water next to the crocodile raft and frees the BACK-leg rope of the crocodile.
+Create a 2D game sprite sheet of this ONE ninja: a grid of 6 columns x 4 rows = 24 frames, equal-size cells, read left-to-right, top-to-bottom. Side view, the ninja FACES RIGHT in every frame, his head and eyes always turned to the RIGHT toward the rope he is cutting (never looking back over his shoulder). Plain flat solid #00FF00 green background, NO water drawn, no splashes, no raft, no crocodile, no rope except the piece in his hands, no shadow, no text, no numbers, no UI.
+Animation (plays once): frames 1-4: treading water upright, he draws a short knife (tanto) from his belt with his right hand. Frames 5-8: he kicks up higher out of the water and reaches up and forward to the right with his left hand as if grabbing a thick rope. Frames 9-14: with his right hand he SAWS hard at that rope with the knife, three quick strokes. Frames 15-18: the rope snaps, he pulls his hands back, a short loose rope end falling from his left hand. Frames 19-24: he sinks back to treading water upright, knife ready (frame 24 = the same pose as frame 1).
+Draw the WHOLE body including the legs and feet (the game hides the part under water itself; the water line will be at his chest in the first and last frames). Keep him IN PLACE horizontally, nothing cropped. Same size in every frame, exactly the size and proportions of the reference.
+```
+
+## C3. Ninja C (búi tóc) lặn biến mất (nc_lan, 6x3 = 18 khung, không lặp)
+Đính kèm: ninja_C_buitoc.jpg
+```
+The attached image is ONE specific ninja of my 2D game: a black hood with a round HAIR BUN on top and a black headband whose two tails fly behind, black face mask, bare muscular torso, black arm wraps, red sash belt with long red ends flying behind, baggy black pants, black leg wraps, straw sandals. Use it as the EXACT reference for his face, design, colors, outline style, proportions and size; he must stay recognizably THIS ninja.
+Create a 2D game sprite sheet of this ONE ninja: a grid of 6 columns x 3 rows = 18 frames, equal-size cells (cells taller than wide, about 2:3), read left-to-right, top-to-bottom. Side view, the ninja FACES RIGHT in every frame. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no shadow, no text, no numbers, no UI.
+Animation (plays once): frames 1-3: treading water upright (knife back in his belt, hands free), chest high in the cell. Frames 4-7: he takes a deep breath, then pushes himself up a little and bends forward at the waist. Frames 8-13: he DIVES head first straight down, arms together above his head, body going down nearly vertical. Frames 14-18: only his legs and feet are left, kicking once, going down until the feet reach the bottom of the cell.
+Draw the WHOLE body (the game hides the part under water itself; the water line is at his chest in frames 1-3). Keep him in the same horizontal position, nothing cropped. Same size in every frame, exactly the size and proportions of the reference.
+```

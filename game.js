@@ -232,7 +232,8 @@ const RV = S.river || null;
 function raftAt(x) { if (!RV) return null; for (const r of RV.rafts) if (x >= r.x + 55 && x <= r.x + r.w - 55) return r; return null; }
 function solidAt(x) { return !RV || x < RV.pierEnd - 12 || x >= RV.bank.solid || !!raftAt(x); }
 // độ hạ mặt bè so với mặt đường (bè nổi sát mặt nước); null = nước
-function dropAt(x) { if (!RV || x < RV.pierEnd - 12 || x >= RV.bank.solid) return bridgeDrop(x); return raftAt(x) ? (RV.raftDrop || 0) : null; }
+function dropAt(x) { if (!RV || x < RV.pierEnd - 12 || x >= RV.bank.solid) return bridgeDrop(x); const r = raftAt(x); return r ? rDrop(r) : null; }
+const rDrop = (r) => (RV.raftDrop || 0) - ((r && r.lift) || 0);   // mặt bè thấp hơn mặt đường bao nhiêu (bè cá sấu cao, nổi hơn: lift)
 // trên cầu: đi giữa mặt ván (thấp hơn mặt đường một chút) để lan can phía trước che chân; dốc nối 60px ở hai đầu cầu
 function bridgeDrop(x) { const B = S.bg4 && S.bg4.bridge, d = (S.bg4 && S.bg4.bridgeDrop) || 0; if (!B || !d) return 0; const t = Math.min(x - B[0], B[1] - x); return t <= 0 ? 0 : d * Math.min(1, t / 60); }
 const hz = (e) => e.z - (e.base || 0);       // độ cao thật so với mặt đường
@@ -316,7 +317,7 @@ function waterForce(x, F) {   // F ~ 0..1.4 (rơi nhẹ ~0.4, dậm ~1, chém g�
     r.vt = (r.vt || 0) + (x < r.x ? 1 : -1) * 0.25 * F * u;     // sóng đập vào cạnh bè: lắc nhẹ
   }
   for (const e of enemies) {                                      // xác nổi: bị sóng đẩy trôi ra như bè nhưng nặng nề hơn (đẩy ít hơn, hãm nhanh hơn)
-    if (!e.wn || e.state !== 'dead') continue;
+    if (!(e.wn || e.croc) || e.state !== 'dead') continue;
     const d = Math.abs(e.x - x); if (d > RD.R) continue;
     const u = 1 - d / RD.R; e.vx += (Math.sign(e.x - x) || (Math.random() < 0.5 ? 1 : -1)) * CORPSE_W.k * F * u * u;
   }
@@ -356,6 +357,7 @@ function updRafts(dt) {
   for (const r of RV.rafts) {
     let load = 0, mom = 0;
     for (const e of [P, ...enemies]) if ((e.base || 0) > 0 && hz(e) > -(e.base) - 1 && e.z <= 1 && raftAt(e.x) === r && !e.wet) { const w = e === P ? 1 : (e.scale || 1); load += w; mom += w * (e.x - r.x - r.w / 2) / (r.w / 2); }
+    if (CROC && CROC.onR && r.croc) { load += 3; }   // cá sấu nằm trên bè: bè chìm thêm
     if (P.wet && P.cling === r) { load += CLG.load; mom += CLG.load * clamp((P.x - r.x - r.w / 2) / (r.w / 2), -1, 1); }   // Nam bám mép bè: đè 1 phần sức nặng lên mép đó
     const eq = load * 3.5, teq = mom * 0.03;              // chìm thêm ~3.5px mỗi người; nghiêng nhẹ về phía người đứng
     r.dy = r.dy || 0; r.vy = r.vy || 0; r.tilt = r.tilt || 0; r.vt = r.vt || 0;
@@ -373,7 +375,7 @@ function updRafts(dt) {
 function dusty(x) { const B = S.bg4 && S.bg4.bridge; if (B && x > B[0] && x < B[1]) return false; return dropAt(x) === 0; }
 function drawRiverFront() {   // bè và bờ (sau lớp mặt đường)
   if (!RV || camX + W < RV.pierEnd) return;
-  for (const r of RV.rafts) { const sx = r.x - camX; if (sx > W || sx + r.w < 0) continue; ctx.save(); ctx.translate(sx + r.w / 2, GROUND + (RV.raftDrop || 0) + bobOf(r)); ctx.rotate(r.tilt || 0); ctx.drawImage(IMG[r.nm], -r.w / 2, -r.ay, r.w, r.h); ctx.restore(); }
+  for (const r of RV.rafts) { const sx = r.x - camX; if (sx > W || sx + r.w < 0) continue; ctx.save(); ctx.translate(sx + r.w / 2, GROUND + rDrop(r) + bobOf(r)); ctx.rotate(r.tilt || 0); ctx.drawImage(IMG[r.nm], -r.w / 2, -r.ay, r.w, r.h); ctx.restore(); }
 }
 // nước quanh bè (như ảnh mẫu): bóng phản chiếu lăn tăn, vòng gợn toả ra, viền bọt trắng sát mép gỗ
 function drawRaftWater() {
@@ -381,7 +383,7 @@ function drawRaftWater() {
   const wl = GROUND + RV.waterTop + 10;
   for (const r of RV.rafts) {
     const sx = r.x - camX; if (sx > W + 80 || sx + r.w < -80) continue;
-    const img = IMG[r.nm], yR = GROUND + (RV.raftDrop || 0) + bobOf(r) - r.ay, cx = sx + r.w / 2;
+    const img = IMG[r.nm], yR = GROUND + rDrop(r) + bobOf(r) - r.ay, cx = sx + r.w / 2;
     // bóng phản chiếu: lật quanh mặt nước, cắt dải 3px lệch theo sóng, nhạt dần
     const ky = img.height / r.h;
     for (let y = 0; y < 70; y += 3) {
@@ -1343,7 +1345,7 @@ function newGame() {
   cine = null; latch = null; bixDone = {}; pullDone = false;
   P = { tab: 'hero', sheet: 'hero', scale: 1, x: 260, z: 0, vx: 0, vz: 0, face: 1, anim: 'idle', frame: 0, ft: 0, hp: 30, maxhp: 30, inv: 0, flash: 0,
     state: 'idle', buf: false, hitSet: new Set(), blockT: 0, combo: 0, comboT: 0, hurtT: 0, swung: false };
-  WDIST.length = 0; STAINS = []; enemies = []; shots = []; parts = []; arcs = []; camX = 0; shake = 0; hitstop = 0; slow = 1; slowT = 0; score = 0; waveIdx = 0; wave = null; lock = null;
+  WDIST.length = 0; STAINS = []; enemies = []; shots = []; parts = []; arcs = []; camX = 0; shake = 0; hitstop = 0; slow = 1; slowT = 0; score = 0; waveIdx = 0; wave = null; lock = null; CROC = null;
   initSocs(); initLeaves(); initCrows(); FEATHERS = [];
   banner = null; scene = 'world'; trans = null; clock = 0; redFlash = 0;
 }
@@ -1356,7 +1358,7 @@ function spawnEnemy(type, side) {
   const e = enemies[enemies.length - 1];
   if (!solidAt(x)) {
     const r = raftAt(lock ? (lock.min + lock.max) / 2 : P.x) || raftAt(P.x);
-    if (r) { e.x = side > 0 ? Math.min(r.x + r.w - 90, camX + W - 60) : Math.max(r.x + 90, camX + 60); e.z = 1; e.base = RV.raftDrop || 0; e.vz = 980; e.air = true; e.vx = -side * 120; splash(e.x, 0.9); }
+    if (r) { e.x = side > 0 ? Math.min(r.x + r.w - 90, camX + W - 60) : Math.max(r.x + 90, camX + 60); e.z = 1; e.base = rDrop(r); e.vz = 980; e.air = true; e.vx = -side * 120; splash(e.x, 0.9); }
   }
 }
 
@@ -1481,6 +1483,7 @@ const DIE_FAR = { die1: 3.4, die2: 3.0 }; let lastDie = '';
 function deathAnim(e) { const A = S[e.sheet].anims, pool = ['death', 'die1', 'die2', 'die3', 'die4', 'die5', 'die6', 'die7'].filter((a) => A[a] && a !== lastDie); lastDie = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'death'; return lastDie; }
 function hitEnemy(e, dmg, dir, kb, heavy) {
   if (e.latched) return false;
+  if (e.croc) return crocHit(e, dmg, dir, heavy);
   if (e.bi && (e.state === 'grow' || (e.state === 'giant' && !S.bigbi.anims.hurt))) return false;   // đang hoá khổng lồ: không đánh được
   if (e.bi && e.sheet === 'bi' && biDodges().length) {   // Bi né rất giỏi: chỉ 20% số nhát trúng
     if (e.state === 'dodge' || e.state === 'knock') return;
@@ -1549,7 +1552,7 @@ function updPierce(p, dt) {
 function doPlayerHits(A) {
   for (const e of enemies) {
     if (e.state === 'dead' || P.hitSet.has(e)) continue;
-    const dx = (e.x - P.x) * P.face;
+    const dx = ((e.croc ? clamp(P.x, e.x - KR.half, e.x + KR.half) : e.x) - P.x) * P.face;   // cá sấu dài: chém trúng chỗ nào trên thân cũng được
     if (dx >= A.range[0] - 35 && dx <= A.range[1] + 25 * e.scale && (A.air ? hz(P) - hz(e) < 330 && hz(P) - hz(e) > -60 : Math.abs(hz(e) - hz(P)) < 160)) { P.hitSet.add(e); if (canPierce(e)) { startPierce(e); return; } hitEnemy(e, A.dmg, P.face, A.kb, A.heavy); }
   }
   hitCrows(A);
@@ -1635,7 +1638,7 @@ function swimPhys(p, ox) {
 const CLG = { load: 0.5, acc: 240, vmax: 70, fade: 0.22, out: 1.6 };
 const clGrab = () => S.cling && S.cling.grab != null ? -S.cling.grab : 54;   // neo bơi cách mép bè bấy nhiêu px lúc bắt đầu bám (đầu khung 1 cgrab trùng đầu bơi đứng)
 const raftEdgeX = (r, sd) => sd > 0 ? r.x + 3 : r.x + r.w - 3;                        // đầu khúc gỗ thật của ảnh bè
-function clingPos(p) { const r = p.cling, ex = raftEdgeX(r, p.clingSd); return [ex, GROUND + (RV.raftDrop || 0) + bobOf(r) + (r.tilt || 0) * (ex - r.x - r.w / 2) - r.ay + 7]; }   // mặt gỗ ở đầu bè
+function clingPos(p) { const r = p.cling, ex = raftEdgeX(r, p.clingSd); return [ex, GROUND + rDrop(r) + bobOf(r) + (r.tilt || 0) * (ex - r.x - r.w / 2) - r.ay + 7]; }   // mặt gỗ ở đầu bè
 function raftEdge(p) {   // [bè, sd]: sd = 1 bè ở bên phải Nam
   const g = S.cling ? clGrab() : 0;
   for (const r of RV.rafts) {
@@ -2219,6 +2222,154 @@ function updWN(e, dt) {
   e.face = swimming ? Math.sign(e.vx) : dx > 0 ? 1 : -1;
   setAnim(e, swimming ? 'swim' : 'idle'); adv(e, dt); wnWater(e, dt);
 }
+// ===== CÁ SẤU (bè cá sấu giữa sông) =====
+// Bè cá sấu (sprites: river.rafts nm 'crocraft', build_croc.py): cá sấu bị trói nằm trên bè. Nam tới gần -> dây chân đứt, rọ mõm rơi, cá sấu gầm (krfree)
+// -> nhảy khỏi bè lao xuống nước (krleap) về phía Nam -> bơi (krswim) tới đớp (krbite); bị chém: giật mình (krhurt); chết: lật bụng nổi xác (krdeath), máu loang, trôi theo sóng.
+// Chỉ ở dưới nước, không chui qua bè (thân dài KR.half mỗi bên). Nam đứng trên bè: cá sấu rình ở mép bè gần Nam, đớp lên mép bè (trúng nếu Nam đứng sát mép).
+// Mọi sheet cá sấu quay mặt sang TRÁI, cùng điểm neo (giữa thân, đáy bụng khi nằm thẳng). (Chưa có sheet ninja cởi trói: dây tự đứt theo anim.)
+const KR = { hp: 10, speed: 165, dmg: 2, reach: [60, 380], cd: [0.9, 1.8], trig: 700, half: 262, edgeHit: 175, fade: 0.22, turn: 0.7, depth: 66, deadDepth: 52,
+  fps: { krtied: 10, krfree: 13, krleap: 20, krswim: 13, krbite: 20, krhurt: 22, krdeath: 12 }, hit: [10, 12], lunge: [5, 11], lungeV: 230 };
+let CROC = null;
+const KRAFT = () => RV && RV.rafts.find((r) => r.croc);
+const krN = (e) => S[e.sheet].anims.a.count;
+function krSet(e, st, sh, fade = KR.fade) {   // đổi trạng thái + sheet, hoà hình cũ mờ dần (không giật)
+  if (sh !== e.sheet || fade) e.gh = { sheet: e.sheet, f: Math.floor(e.cf), face: e.face, y: krY(e), x: e.x, t: fade, T: fade };
+  e.state = st; e.sheet = sh; e.cf = 0; e.done = false; e.hitDone = false;
+}
+function krStep(e, dt, loop) { e.cf += dt * KR.fps[e.sheet]; const n = krN(e); if (e.cf >= n) { if (loop) e.cf %= n; else { e.cf = n - 1; e.done = true; } } }
+const krWL = () => GROUND + RV.waterTop + 10;   // mép trên lớp nước phủ (drawWaterLip)
+function krY(e) {   // y điểm neo khi vẽ
+  const r = KRAFT();
+  if (e.onR && r) return GROUND + rDrop(r) + bobOf(r) + (r.tilt || 0) * (e.x - r.x - r.w / 2) + (e.ly || 0);
+  return krWL() + (e.state === 'dead' ? KR.depth + (KR.deadDepth - KR.depth) * clamp((e.cf - 11) / 6, 0, 1) : KR.depth) + (e.sub || 0) + Math.sin(clock * 1.5 + (e.ph || 0)) * 2;
+}
+function crocOk(x) {   // thân cá sấu nằm gọn trong nước, không đè lên bè nào
+  if (!RV) return false;
+  if (x - KR.half < RV.pierEnd + 30 || x + KR.half > RV.bank.solid - 30) return false;
+  return !RV.rafts.some((r) => x + KR.half > r.x - 10 && x - KR.half < r.x + r.w + 10);
+}
+function crocTick() {   // tạo cá sấu trên bè khi camera tới gần (giữ nguyên trạng thái nếu đã có)
+  const r = KRAFT(); if (!r || !S.krswim || scene !== 'world') return;
+  if (!CROC) { if (Math.abs(r.x - camX) > 3200) return;
+    CROC = { croc: true, tab: 'croc', sheet: 'krtied', type: 'croc', T: { name: 'Cá sấu', speed: KR.speed }, x: r.x + r.w / 2, z: 0, base: rDrop(r), vz: 0, vx: 0, face: -1, cf: 0, anim: 'a', frame: 0, ft: 0,
+      hp: KR.hp, maxhp: KR.hp, flash: 0, state: 'tied', scale: 1, deadT: 0, onR: true, ph: rand(0, 6), cd: 1 }; }
+  if (!enemies.includes(CROC) && !(CROC.fade > 0)) enemies.push(CROC);
+}
+function crocVuln(e) { return e.state === 'swim' || e.state === 'bite' || e.state === 'hurt'; }
+function crocHit(e, dmg, dir, heavy) {
+  if (!crocVuln(e)) return false;
+  e.hp -= dmg; e.flash = 1;
+  const hx = clamp(P.x + P.face * 110, e.x - KR.half + 40, e.x + KR.half - 40), hy = krWL() - 30;
+  burst(hx, hy, dir, heavy ? 16 : 11, heavy); bleed(hx, hy, dir, heavy); sfx('hit'); hitstop = heavy ? 0.11 : 0.07; shake = Math.max(shake, heavy ? 13 : 8);
+  P.combo++; P.comboT = 1.8; waveBit(hx, 0.55, dir);
+  if (e.hp <= 0) {
+    krSet(e, 'dead', 'krdeath', 0.12); e.vx = dir * 60; e.deadT = 0; sfx('death'); sfx('heavy');
+    const pts = 1500 * (1 + Math.floor(P.combo / 5)); score += pts; text(e.x, hy - 90, '+' + pts, '#ffe6a8', 26);
+    if (enemies.filter((o) => o.state !== 'dead').length === 0) { slow = 0.25; slowT = 0.8; }
+    return true;
+  }
+  if (e.state === 'bite' && e.cf >= KR.lunge[0] && e.cf < KR.hit[1] + 2) return true;   // đang lao lên đớp: trúng vẫn mất máu nhưng không khựng
+  krSet(e, 'hurt', 'krhurt', 0.1); e.vx = dir * 70; e.cd = Math.max(e.cd, 0.5);
+  return true;
+}
+function krWater(e, dt) {   // sóng theo chuyển động: bơi -> sóng mũi trước mõm + đuôi sóng sau đuôi; đứng yên -> không sóng
+  if (!S.fxwwake) return;
+  const u = clamp(Math.abs(e.vx) / KR.speed, 0, 1), mf = Math.sign(e.vx) || e.face;
+  waveEmit(e, 'wBow', u * 0.55, dt, () => [e.x + mf * (KR.half + rand(-10, 25)), mf]);
+  waveEmit(e, 'wWake', u * 0.4, dt, () => [e.x - mf * (KR.half + rand(-40, 20)), 0]);
+  waveEmit(e, 'wSide', u * 0.25, dt, () => [e.x + rand(-KR.half, KR.half) * 0.7, Math.random() < 0.5 ? -1 : 1]);
+}
+function updCroc(e, dt) {
+  dt0 = dt; e.flash = Math.max(0, e.flash - dt * 5);
+  if (e.gh) { e.gh.t -= dt; if (e.gh.t <= 0) e.gh = null; }
+  const r = KRAFT(); if (!r) return;
+  if (e.onR) { e.base = rDrop(r); e.z = 0; e.wet = false; } else { e.base = 0; e.z = wnZ(); e.wet = true; }
+  const fc = Math.floor(e.cf);
+  if (e.state === 'tied') {   // trói trên bè: trôi theo bè
+    e.x = r.x + r.w / 2; krStep(e, dt, true);
+    if (P.state !== 'dead' && Math.abs(P.x - e.x) < KR.trig) { e.face = P.x < e.x ? -1 : 1; krSet(e, 'free', 'krfree', 0.35); sfx('gong');
+      const mid = (P.x + e.x) / 2; lock = { min: mid - W / 2, max: mid + W / 2, croc: true }; }   // khoá camera giữa Nam và bè cho thấy trọn cảnh cởi trói + nhảy xuống
+    return;
+  }
+  if (e.state === 'free') {   // đứt dây chân trước / sau, rọ mõm rơi, gầm
+    e.x = r.x + r.w / 2; const p = e.cf; krStep(e, dt);
+    for (const k of [4, 9, 13]) if (p < k && e.cf >= k) sfx('swoosh');
+    if (p < 18 && e.cf >= 18) { sfx('heavy'); shake = Math.max(shake, 9); }
+    if (e.done) { krSet(e, 'leap', 'krleap', 0.12); e.lx0 = e.x; e.lx1 = e.face < 0 ? r.x - KR.half - 40 : r.x + r.w + KR.half + 40; }
+    return;
+  }
+  if (e.state === 'leap') {   // bật khỏi bè (khung 4-9), lao chúi đầu xuống nước (10-16), chìm hẳn (17+)
+    const p = e.cf; krStep(e, dt);
+    const t = clamp((e.cf - 3) / 12, 0, 1), s = t * t * (3 - 2 * t);
+    e.x = e.lx0 + (e.lx1 - e.lx0) * s;
+    if (p < 5 && e.cf >= 5) { r.vy = (r.vy || 0) - 140; r.vxr = (r.vxr || 0) - e.face * 110; r.vt = (r.vt || 0) - e.face * 0.6; raftBurst(r, 0.9, -e.face); sfx('jump'); }   // đạp bè bật lên: bè nảy, trôi ngược, lắc
+    const dk = GROUND + rDrop(r) + bobOf(r), wy = krWL() + KR.depth + 60;
+    const v = clamp((e.cf - 8) / 9, 0, 1); e.ly = (wy - dk) * v * v;   // rơi dần từ mặt bè xuống dưới nước
+    if (!e.splashed && e.cf >= 12) { e.splashed = true; const sx = e.x + e.face * (KR.half - 60);
+      splash(sx, 1.9); waterForce(sx, 1.3); waterDisturb(sx, 0.9, 1.8); waveBit(sx, 1, 0, 'radial'); waveBit(sx - 80, 0.9, -1); waveBit(sx + 80, 0.9, 1); shake = Math.max(shake, 12); }
+    if (e.done) { if (lock && lock.croc) lock = null; e.onR = false; e.ly = 0; e.x = e.lx1; e.sub = 70; krSet(e, 'swim', 'krswim', 0); e.gh = null; e.cd = 0.8; }
+    return;
+  }
+  if (e.sub) e.sub = Math.max(0, e.sub - dt * 90);   // nổi dần lên sau cú lặn
+  if (e.state === 'dead') {   // xác nổi: trôi theo lực sóng, nặng nề
+    if (!e.done) krStep(e, dt);
+    if (fc <= 12 && Math.random() < dt * 6) waveBit(e.x + rand(-KR.half, KR.half) * 0.8, 0.7 * (1 - fc / 13), Math.random() < 0.5 ? -1 : 1);   // giãy chết: nước sủi
+    if (!e.bw && S.fxbloodwater && fc >= 4) { e.bw = true;
+      parts.push({ k: 'fx', nm: 'fxbloodwater', x: e.x, y: GROUND - wnZ() + 18, vx: 0, vy: 0, l: 0, m: BWT.life, sc: 1.9, fl: Math.random() < 0.5 ? 1 : -1, still: 1, a: 0.65, fol: e }); }
+    e.deadT += dt; e.vx *= Math.exp(-CORPSE_W.drag * 1.3 * dt); if (Math.abs(e.vx) < 1) e.vx = 0;
+    const nx = e.x + e.vx * dt; if (crocOk(nx)) e.x = nx; else e.vx = 0;
+    return;
+  }
+  if (e.state === 'hurt') { krStep(e, dt); e.vx *= Math.pow(0.05, dt); const nx = e.x + e.vx * dt; if (crocOk(nx)) e.x = nx; else e.vx = 0;
+    if (fc >= 3 && fc <= 7 && Math.random() < dt * 8) waveBit(e.x + e.face * rand(-KR.half, KR.half) * 0.8, 0.6, Math.random() < 0.5 ? -1 : 1);   // quẫy đau
+    if (e.done) krSet(e, 'swim', 'krswim', 0.12); return; }
+  if (e.state === 'bite') {
+    const p = e.cf; krStep(e, dt);
+    e.vx = e.cf >= KR.lunge[0] && e.cf < KR.lunge[1] ? e.face * KR.lungeV : e.vx * Math.pow(0.02, dt);
+    const nx = e.x + e.vx * dt; if (crocOk(nx)) e.x = nx; else e.vx = 0;
+    const sn = e.x + e.face * KR.half;   // mõm
+    if (p < 6 && e.cf >= 6) { waveBit(sn, 0.75, e.face); sfx('swoosh'); }
+    if (p < KR.hit[0] && e.cf >= KR.hit[0]) { waveBit(sn, 0.85, e.face); shake = Math.max(shake, 5);
+      const rf = raftAt(sn + e.face * 30) || RV.rafts.find((q) => Math.abs((e.face > 0 ? q.x : q.x + q.w) - sn) < 90);
+      if (rf) { rf.vy = (rf.vy || 0) + 70; rf.vt = (rf.vt || 0) + e.face * 0.5; raftBurst(rf, 0.6, e.face); } }   // đớp vào mép bè: bè chao
+    if (!e.hitDone && e.cf >= KR.hit[0] && e.cf <= KR.hit[1] + 0.99 && P.state !== 'dead') {
+      const d = (P.x - e.x) * e.face, onEdge = !P.wet && raftAt(P.x) && Math.abs(P.x - sn) < KR.edgeHit;
+      if ((P.wet && d > KR.reach[0] && d < KR.reach[1] + KR.half - 200) || onEdge) { e.hitDone = true; damagePlayer(KR.dmg, { x: sn, face: -e.face }); } }
+    if (p < 20 && e.cf >= 20) waveBit(e.x + e.face * (KR.half - 80), 0.6, 0, 'radial');
+    if (e.done) { krSet(e, 'swim', 'krswim', 0.12); e.cd = rand(KR.cd[0], KR.cd[1]); }
+    krWater(e, dt); return;
+  }
+  // bơi: tới chỗ đớp được Nam (Nam dưới nước: mõm sát Nam; Nam trên bè: rình mép bè gần Nam)
+  e.cd -= dt; e.tt = (e.tt || 0) - dt;
+  let tx = e.x, want = e.face, canBite = false;
+  if (P.state !== 'dead') {
+    const rf = !P.wet && raftAt(P.x);
+    if (P.wet && !P.dip) {   // chọn phía đớp: bên trái Nam (quay phải) hoặc bên phải (quay trái), phía nào bơi tới được và gần hơn
+      const A = P.x - (KR.half + 90), B = P.x + (KR.half + 90), oA = crocOk(A), oB = crocOk(B);
+      const pB = oA && oB ? Math.abs(B - e.x) < Math.abs(A - e.x) : oB || (!oA && Math.abs(B - e.x) < Math.abs(A - e.x));
+      tx = pB ? B : A; want = pB ? -1 : 1;
+      const d = (P.x - e.x) * e.face; canBite = d > KR.half - 60 && d < KR.half + 150;
+    } else if (rf) {   // rình mép bè phía cá sấu đang ở
+      const left = e.x < rf.x; want = left ? 1 : -1; tx = left ? rf.x - KR.half - 14 : rf.x + rf.w + KR.half + 14;
+      canBite = Math.abs(P.x - (left ? rf.x : rf.x + rf.w)) < KR.edgeHit && Math.abs(tx - e.x) < 40;
+    } else { want = P.x >= e.x ? 1 : -1; tx = clamp(P.x, RV.pierEnd + KR.half + 60, RV.bank.solid - KR.half - 60); }
+  }
+  if (Math.abs(tx - e.x) > 140) want = Math.sign(tx - e.x);   // đang bơi xa: quay đầu theo hướng bơi
+  if (want !== e.face && e.tt <= 0) { e.gh = { sheet: e.sheet, f: Math.floor(e.cf), face: e.face, y: krY(e), x: e.x, t: 0.3, T: 0.3 }; e.face = want; e.tt = KR.turn; }   // quay đầu: hoà hình cũ
+  if (canBite && e.cd <= 0 && want === e.face) { krSet(e, 'bite', 'krbite', 0.12); e.vx *= 0.3; parts.push({ k: 'warn', x: e.x + e.face * KR.half, y: krWL() - 70, l: 0, m: 0.35 }); return; }
+  const gap = tx - e.x, go = Math.abs(gap) > 25 ? Math.sign(gap) : 0;
+  e.vx += (go * KR.speed - e.vx) * Math.min(1, dt * 2.2);
+  const nx = e.x + e.vx * dt; if (crocOk(nx)) e.x = nx; else e.vx = 0;
+  krStep(e, dt * (0.45 + 0.75 * clamp(Math.abs(e.vx) / KR.speed, 0, 1)), true);   // đứng yên: quẫy đuôi chậm lại
+  krWater(e, dt);
+}
+function drawCroc(e) {
+  const r = KRAFT(), tilt = e.onR && r ? r.tilt || 0 : 0;
+  const one = (sh, f, x, y, face, a, fl) => { if (a <= 0.01) return; ctx.save(); ctx.translate(x - camX, y); ctx.rotate(tilt); drawSprite(sh, 'a', f, 0, 0, -face, 1, fl, a, null); ctx.restore(); };
+  if (e.x - camX < -KR.half - 200 || e.x - camX > W + KR.half + 200) return;
+  const g = e.gh; if (g) one(g.sheet, g.f, g.x, g.y, g.face, g.t / g.T, 0);
+  one(e.sheet, Math.floor(e.cf), e.x, krY(e), e.face, 1, e.flash);
+}
 // ----- ninja nước nhảy lên bè chiến đấu (sheet 'wninja2') -----
 // Nam đứng trên bè, ninja đã rình sát mép bè: thỉnh thoảng bật khỏi nước, lộn một vòng, đáp xuống mép bè rồi đánh như ninja thường (chỉ trong mặt bè).
 // Trúng nhát chết trên bè: loạng choạng lùi rồi văng khỏi bè, rơi úp xuống sông -> thành xác nổi như khi chết dưới nước.
@@ -2244,9 +2395,9 @@ function wnRaft(e, dt) {
     adv(e, dt); const f = e.frame;
     const u = clamp((f - WNR.fly[0]) / (WNR.fly[1] - WNR.fly[0]), 0, 1), w = clamp((f - WNR.rise[0]) / (WNR.rise[1] - WNR.rise[0]), 0, 1);
     const x1 = e.jr.x + e.jo;   // điểm đáp theo bè (bè có thể đang trôi)
-    e.x = e.jx0 + (x1 - e.jx0) * (u * u * (3 - 2 * u)); if (!e.landed) e.z = WNR.zIn + (-(RV.raftDrop || 0) - WNR.zIn) * (w * w * (3 - 2 * w));   // (đã đáp: đứng trên mặt bè, base = độ thấp của bè, z = 0)   // bật lên khỏi nước (thân sheet tự vẽ đường bay), dời dần lên mép bè
+    e.x = e.jx0 + (x1 - e.jx0) * (u * u * (3 - 2 * u)); if (!e.landed) e.z = WNR.zIn + (-rDrop(e.jr) - WNR.zIn) * (w * w * (3 - 2 * w));   // (đã đáp: đứng trên mặt bè, base = độ thấp của bè, z = 0)   // bật lên khỏi nước (thân sheet tự vẽ đường bay), dời dần lên mép bè
     if (f >= WNR.rise[0] && !e.jumped) { e.jumped = true; sfx('jump'); waterForce(e.jx0, 0.5); const nm = mainVar('fxwjump'); if (nm) parts.push({ k: 'fx', nm, x: e.jx0, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: 0.9 * mainK(nm), still: 1, fl: e.face }); else splash(e.jx0, 0.7); waterDisturb(e.jx0, 0.5); }
-    if (f >= 18 && !e.landed) { e.landed = true; e.wet = false; e.base = RV.raftDrop || 0; e.z = 0; raftKick(e.x, -600); sfx('land'); }
+    if (f >= 18 && !e.landed) { e.landed = true; e.wet = false; e.base = rDrop(e.jr); e.z = 0; raftKick(e.x, -600); sfx('land'); }
     if (e.done) { e.jumped = e.landed = false; e.state = 'idle'; e.anim = ''; setAnim(e, 'idle'); e.cd = rand(0.5, 1.0); }
     return true;
   }
@@ -2274,6 +2425,7 @@ function attackers() { let n = 0; for (const e of enemies) if (e.state === 'atta
 function onScreen(e) { return e.x > camX + 30 && e.x < camX + W - 30; }
 function updEnemy(e, dt) {
   if (e.carried) return;
+  if (e.croc) { updCroc(e, dt); return; }
   if (e.chu) { updChu(e, dt); return; }
   if (e.bi) { updBi(e, dt); return; }
   if (e.wn) { if (!e.onRaft) { updWN(e, dt); return; } if (wnRaft(e, dt)) return; }   // ninja nước trên bè: nhảy lên / chết văng / về nước tự xử lý, còn lại đánh như ninja thường
@@ -2352,7 +2504,7 @@ function updShots(dt) {
     if (s.own === 'e') {
       if (Math.abs(s.x - P.x) < 30 && s.h > hz(P) + 12 && s.h < hz(P) + 180) { if (damagePlayer(1, { x: s.x - Math.sign(s.vx) * 10 }, true)) s.dead = true; }
     } else {
-      for (const e of enemies) if (e.state !== 'dead' && Math.abs(s.x - e.x) < 34) { if (e.boss || e.bi) hitEnemy(e, 5, Math.sign(s.vx), 300, true); else starKill(e, Math.sign(s.vx)); s.dead = true; break; }
+      for (const e of enemies) if (e.state !== 'dead' && Math.abs(s.x - e.x) < (e.croc ? KR.half : 34) && (!e.croc || crocVuln(e))) { if (e.boss || e.bi || e.croc) hitEnemy(e, 5, Math.sign(s.vx), 300, true); else starKill(e, Math.sign(s.vx)); s.dead = true; break; }
     }
     if (s.x < camX - 300 || s.x > camX + W + 300) s.dead = true;
   }
@@ -2449,7 +2601,7 @@ function update(dt) {
     const b = enemies.find((o) => o.bi); if (b && b.state !== 'appear') cine = null;
   } else updPlayer(gdt);
   for (const e of enemies) updEnemy(e, gdt);
-  updTrans(dt); updShots(gdt); updParts(gdt); if (scene === 'world') updWaves(gdt); updRafts(gdt); updWaterDist(gdt); updDust(gdt); updSocs(gdt); updLeaves(gdt); updCrows(gdt); updFeathers(gdt);
+  updTrans(dt); updShots(gdt); updParts(gdt); if (scene === 'world') { updWaves(gdt); crocTick(); } updRafts(gdt); updWaterDist(gdt); updDust(gdt); updSocs(gdt); updLeaves(gdt); updCrows(gdt); updFeathers(gdt);
   const target = lock ? (lock.min + lock.max) / 2 - W / 2 : P.x - W * 0.42 + P.face * 60;
   if (scene === 'hall') camX = HX; else camX += (clamp(target, 0, WORLD_END - W) - camX) * Math.min(1, dt * (lock ? 3 : 5));
   if (scene === 'hall' && state === 'play' && enemies.some((e) => e.chu && e.state === 'dead' && e.deadT > 1.2)) { state = 'win'; t0 = 0; saveBest(); }
@@ -2513,6 +2665,7 @@ function buildGsh(nm) {
   GSH[nm] = out;
 }
 function shadowE(e) {
+  if (e.croc) return;
   if (e.x - camX < -OFF || e.x - camX > W + OFF || !solidAt(e.x) || e.wet) return;
   if (e.latched || (e.pierced && P.state === 'pierce')) return;
   if (e.bi && ((e.state === 'dead' && !(scene === 'hall' && e.anim === 'tired')) || (e.anim === 'appear' && e.frame < 9))) return;   // Bi trong khói: chưa/không còn chân chạm đất (nằm mệt vẫn có bóng)   // Bi trong khói: chưa/không còn chân chạm đất
@@ -2583,6 +2736,7 @@ function carryHint() {
 }
 const OFF = 900;   // ngoài màn hình quá mức này (px) thì khỏi vẽ: xác ninja nằm rải khắp map
 function drawEntity(e) {
+  if (e.croc) { drawCroc(e); return; }
   if (e.x - camX < -OFF || e.x - camX > W + OFF) return;
   let x = e.x - camX, y = GROUND + bobAt(e.x) - hz(e); const s = e.scale || 1;
   if (e === P && P.sheet === 'cling' && P.clA) { x = P.clA[0] - camX; y = P.clA[1]; }   // bám bè: neo vào góc mép bè
@@ -2876,7 +3030,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get IMG() { return IMG; }, get S() { return S; }, get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; enterHall(); }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get parts() { return parts; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, wf: (x, F) => waterForce(x, F), wb: (x, I, d) => waveBit(x, I, d), set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get croc() { return CROC; }, get IMG() { return IMG; }, get S() { return S; }, get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; enterHall(); }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get parts() { return parts; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, wf: (x, F) => waterForce(x, F), wb: (x, I, d) => waveBit(x, I, d), set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 (async () => {
