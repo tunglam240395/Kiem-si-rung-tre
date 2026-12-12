@@ -2292,7 +2292,8 @@ const KR = { hp: 10, speed: 165, dmg: 2, reach: [60, 380], cd: [0.9, 1.8], trig:
   swimFx: [5, 11, 17, 23], treadFx: { front: [3, 15], hind: [9, 21] },
   // Nam đứng trên bè gỗ thường, cá sấu rình quanh đó cộng dồn smash giây -> lặn xuống ngay dưới giữa bè, rình smashHold giây (bong bóng) rồi ngoi thẳng lên
   // cắn nát bè (krsmash + raftbreak cùng nhịp). Khung bè vỡ smashBreak: bè mất (Nam rơi xuống sông), Nam đang đứng trên bè mất smashDmg máu.
-  smash: 3, smashHold: 0.7, smashBreak: 9, smashDmg: 3, debrisLife: [9, 3] };
+  smash: 3, smashHold: 0.7, smashBreak: 9, smashDmg: 3, smashSink: [19, 0.45, 0.7, 75, 115],   // tụt xuống: từ khung [0] chạy chậm lại x[1]; hết anim: hình cũ chìm tiếp [3] px/s, mờ dần [2] s, cá sấu bơi hiện dần từ độ sâu [4]
+  debrisLife: [9, 3] };
 let CROC = null;
 // 3 kiểu đớp (chọn ngẫu nhiên theo p): rise: khung chồm lên (nước kéo theo đầu), lunge: lao tới, hit: khung ngoạm (trúng thì mất dmg máu),
 const KB = { krbite: { p: 0.5, rise: [6], lunge: [[6, 11]], hit: [[11, 12]], dmg: 2 },
@@ -2388,7 +2389,7 @@ function krSplash(x, up, s, fl) {
 }
 function updCroc(e, dt) {
   dt0 = dt; e.flash = Math.max(0, e.flash - dt * 5);
-  if (e.gh) { e.gh.t -= dt; if (e.gh.t <= 0) e.gh = null; }
+  if (e.gh) { e.gh.t -= dt; if (e.gh.vy) e.gh.y += e.gh.vy * dt; if (e.gh.t <= 0) e.gh = null; }
   const r = KRAFT(); if (!r) return;
   if (e.onR) { e.base = rDrop(r); e.z = 0; e.wet = false; } else { e.base = 0; e.z = wnZ(); e.wet = true; }
   const fc = Math.floor(e.cf);
@@ -2533,7 +2534,7 @@ function krSmash(e, dt) {
     }
     return;
   }
-  const p = e.cf; krStep(e, dt); e.x = cx; const ev = (k) => p < k && e.cf >= k;
+  const p = e.cf, SK = KR.smashSink; krStep(e, e.cf >= SK[0] ? dt * SK[1] : dt); e.x = cx; const ev = (k) => p < k && e.cf >= k;
   if (ev(4)) { waveBit(cx, 0.45, 0, 'radial'); waterDisturb(cx, 0.35, 1); r.vy = (r.vy || 0) - 40; }   // lao lên: nước dưới bè dâng
   if (ev(7)) { waveBit(cx - r.w * 0.4, 0.6, -1); waveBit(cx + r.w * 0.4, 0.6, 1); sfx('swoosh'); }   // bè bị húc phồng lên giữa
   if (ev(KR.smashBreak)) {   // bè vỡ tung: mất bè (ai đứng trên bè rơi xuống sông)
@@ -2548,7 +2549,8 @@ function krSmash(e, dt) {
   if (e.cf >= 13 && e.cf < 19 && Math.random() < dt * 8) waveBit(cx + rand(-80, 80), 0.6, Math.random() < 0.5 ? -1 : 1);   // lắc đầu giãy: nước toé quanh cổ
   if (ev(19)) { krSplash(cx - 70, false, 0.6, -1); waveBit(cx - 70, 0.5, 0, 'radial'); }   // nhả khúc gỗ rơi xuống nước
   if (ev(21)) { waveBit(cx, 0.6, 0, 'radial'); waterDisturb(cx, 0.5, 1.2); }   // tụt xuống
-  if (e.done) { krSet(e, 'swim', 'krswim', 0.2); e.gh = null; e.sub = 90; e.surf = true; e.cd = rand(KR.cd[0], KR.cd[1]) + 0.6; e.sr = null; }
+  if (e.done) { const gy = krY(e), gf = Math.floor(e.cf); krSet(e, 'swim', 'krswim', 0);   // không đổi hình đột ngột: thân dọc chìm tiếp và mờ dần, cá sấu bơi hiện dần từ dưới sâu nổi lên
+    e.gh = { sheet: 'krsmash', f: gf, face: e.face, y: gy, x: e.x, t: SK[2], T: SK[2], vy: SK[3], va: 1 }; e.sub = SK[4]; e.surf = true; e.cd = rand(KR.cd[0], KR.cd[1]) + 0.6; e.sr = null; }
 }
 function updDebris(dt) {
   const n = S.raftbreak ? S.raftbreak.anims.a.count : 1, [L, F] = KR.debrisLife;
@@ -2560,7 +2562,7 @@ function drawCroc(e) {
   const one = (sh, f, x, y, face, a, fl) => { if (a <= 0.01) return; ctx.save(); ctx.translate(x - camX, y); ctx.rotate(tilt); drawSprite(sh, 'a', f, 0, 0, -face, 1, fl, a, null); ctx.restore(); };
   if (e.x - camX < -KR.half - 200 || e.x - camX > W + KR.half + 200) return;
   const g = e.gh, va = clamp(1 - ((e.sub || 0) - 75) / 60, 0, 1);   // lặn sâu dưới bè: mờ dần (nước đục che); sau cú nhảy (sub 70) vẫn rõ như cũ
-  if (g) one(g.sheet, g.f, g.x, g.y, g.face, g.t / g.T * va, 0);
+  if (g) one(g.sheet, g.f, g.x, g.y, g.face, g.t / g.T * (g.va ?? va), 0);
   one(e.sheet, Math.floor(e.cf), e.x, krY(e), krFace(e), va, e.flash);
 }
 // ----- 3 ninja kéo bè cá sấu (sheet cnAkeo/cnAcut/cnAlan ..., build_cninja.py): A dao xăm rồng cắt dây chân TRƯỚC, B sẹo ngực tháo rọ MÕM, C búi tóc cắt dây chân SAU.
