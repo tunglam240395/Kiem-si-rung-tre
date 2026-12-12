@@ -408,3 +408,21 @@ Animation (plays once): floating in deep water, the crocodile TURNS AROUND IN PL
 - Frame 24: EXACTLY the pose of frame 1 of the treading-water sheet, but MIRRORED, facing RIGHT.
 The motion is smooth and continuous, slow at the start and the end. Draw the WHOLE crocodile (the game hides the part under water itself: the water line is at the top of its head and back). Keep it IN PLACE: the middle of the body stays at the same spot in every frame, nothing cropped (leave room for the hanging tail). Same size (same scale) in every frame as in the attached sheets.
 ```
+
+## K14. Húc bè (k14_hucbe, 3x8 = 24 khung, không lặp)
+Lượt Nam lên bè đầu tiên: cá sấu rình ở mép bè rồi húc đầu vào cạnh bè (tối đa 3 lần), bè bị đẩy trôi đi và nghiêng, Nam mất thăng bằng. Khối HỒNG #FF00FF = mép bè, game xoá đi (bè thật do game vẽ và tự đẩy trôi).
+Đính kèm theo thứ tự: k0_chuan.jpg → mau_ca_sau.jpg → k8b_boidung.jpg. Tên lưu: k14_hucbe.
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the ninjas, water or scenery. The THIRD attached image is its TREADING-WATER sprite sheet (floating in place, body sloped, tail hanging down, legs spread out): it is ALWAYS in deep water, floating, exactly like in that sheet. Keep exactly the same size and look.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 3 columns x 8 rows = 24 frames, equal-size cells (cells 2 times wider than tall), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT in every frame. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no bubbles, no shadow, no ground line, no text, no numbers, no UI.
+In the LEFT part of every cell draw the end of a raft as a plain flat solid MAGENTA #FF00FF rectangle: a horizontal block about as thick as the crocodile's head is tall, its top edge at the height of the top of the crocodile's head in frame 1, its RIGHT end at the same place in every cell just in front of the tip of the snout in frame 1, reaching to the left border of the cell. The magenta block is only a placeholder: no wood, no texture, no outline, no shading on it. It NEVER moves (the game moves the real raft itself).
+Animation (plays once): floating in deep water, the crocodile RAMS the end of the raft with its head to shove it away.
+- It is FLOATING the whole time, NEVER standing: the legs are NEVER under the body, NEVER pointing straight down, NEVER supporting anything.
+- Frame 1: EXACTLY the pose of frame 1 of the treading-water sheet.
+- Frames 2-7: it draws back to the RIGHT and sinks a little lower, head lowered, eyes fixed on the raft, the front legs pull back, the tail coils to one side, gathering power.
+- Frames 8-10: it LUNGES forward to the LEFT with a powerful tail sweep, head low, the front legs stroke hard backward.
+- Frame 11: IMPACT: the top of its head and snout slam into the right end of the magenta block from below and the side (the head overlaps the end of the block a little), jaws CLOSED, the neck and shoulders rising.
+- Frames 12-16: it keeps SHOVING: the head pushes up and forward against the end of the block, neck straining, the front legs paddling hard, the tail thrashing.
+- Frames 17-24: it lets go, slides back a little to the right and settles; frame 24 is EXACTLY the pose of frame 1 of the treading-water sheet so it flows straight back into it.
+The crocodile's head is drawn IN FRONT OF the magenta block where they overlap. Draw the WHOLE crocodile (the game hides the part under water itself: the water line is at the top of its head and back). Keep the middle of the body at about the same height in every frame, nothing cropped (leave room for the hanging tail). Same size (same scale) in every frame as in the treading-water sheet.
+```
