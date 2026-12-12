@@ -279,12 +279,12 @@ function pickVar(key, list) {
   const v = b.q.shift(); b.last = v; return v;
 }
 // kind: 'push' = nước bị đẩy ngang (bơi, quay người, đầu bè) -> sóng chạy theo dir; 'radial' = nước bị nhấn lên/xuống tại chỗ (nhún, chìm/nổi, rơi) -> vòng sóng loang đều
-function waveBit(x, I, dir, kind = 'push') {
+function waveBit(x, I, dir, kind = 'push', skip = null) {   // skip: tên sheet không dùng cho lần này (vd cá sấu bơi đứng không dùng fxwring)
   if (!RV || I < WV.MIN) return;
   const y = GROUND + RV.waterTop + 8;
   if (kind === 'radial') {
-    const L = WV.radial.filter((v) => S[v.nm]); if (!L.length) return;
-    const v = pickVar('radial', L), sc = (v.sc[0] + (v.sc[1] - v.sc[0]) * clamp(I, 0, 1)) * rand(0.88, 1.12);
+    const L = WV.radial.filter((v) => S[v.nm] && !(skip && skip.includes(v.nm))); if (!L.length) return;
+    const v = pickVar(skip ? 'radial-' + skip.join() : 'radial', L), sc = (v.sc[0] + (v.sc[1] - v.sc[0]) * clamp(I, 0, 1)) * rand(0.88, 1.12);
     parts.push({ k: 'fx', nm: v.nm, x, y, vx: 0, vy: 0, l: 0, m: S[v.nm].count / (v.fps || 17) * rand(0.9, 1.15), sc, fl: Math.random() < 0.5 ? 1 : -1, still: 1 }); return;
   }
   const T = WV.tiers.map((t) => t.filter((v) => S[v.nm])), f = clamp(I * 3 + rand(-0.4, 0.4), 0, 2.999);
@@ -2253,7 +2253,7 @@ const KR = { hp: 10, speed: 165, dmg: 2, reach: [60, 380], cd: [0.9, 1.8], trig:
   tread: [45, 75], pickT: 0.35,   // |vx| < 45 -> bơi đứng (krtread, chân quạt giữ mình), > 75 -> bơi (krswim, quẫy đuôi); giữa: giữ sheet đang dùng; đổi sheet cách nhau >= pickT s
   back: 85, backMax: 320, turnCost: 280,   // chỗ cần tới ở sau lưng, gần hơn backMax: lùi (chân quạt ngược, tối đa back px/s), xa hơn mới quay đầu (krturn); chọn phía đớp: quay đầu tính như thêm turnCost px
   // khung có động tác đẩy nước (đếm theo sheet): bơi -> đuôi quẫy lên / quét xuống; bơi đứng -> chân trước / chân sau quạt; xoay người -> xem krStrokeFx
-  swimFx: [5, 11, 17, 23], treadFx: { front: [3, 15], hind: [9, 21] } };
+  swimFx: [5, 11, 17, 23], treadFx: { front: [3, 15], hind: [9, 21] }, treadSkip: ['fxwring'] };   // bơi đứng: không dùng vòng loang fxwring (không hợp)
 let CROC = null;
 const KRAFT = () => RV && RV.rafts.find((r) => r.croc);
 const krN = (e) => S[e.sheet].anims.a.count;
@@ -2319,8 +2319,8 @@ function krStrokeFx(e, p) {
     const u = clamp(Math.abs(e.vx) / KR.speed, 0, 1.4); if (u < 0.15) return;
     for (const k of KR.swimFx) if (ev(k)) { waveBit(tl, (0.18 + 0.3 * u) * deep, -f); if (u > 0.6) waveBit(tl + f * 40, 0.2 * u * deep, 0, 'radial'); }
   } else if (e.sheet === 'krtread') {   // chân quạt giữ mình tại chỗ: gợn nhỏ loang quanh chân
-    for (const k of KR.treadFx.front) if (ev(k)) waveBit(e.x + f * 85 + rand(-15, 15), 0.26 * deep, 0, 'radial');
-    for (const k of KR.treadFx.hind) if (ev(k)) { waveBit(e.x - f * 95 + rand(-15, 15), 0.24 * deep, 0, 'radial'); waveBit(tl, 0.14 * deep, -f); }
+    for (const k of KR.treadFx.front) if (ev(k)) waveBit(e.x + f * 85 + rand(-15, 15), 0.26 * deep, 0, 'radial', KR.treadSkip);
+    for (const k of KR.treadFx.hind) if (ev(k)) { waveBit(e.x - f * 95 + rand(-15, 15), 0.24 * deep, 0, 'radial', KR.treadSkip); waveBit(tl, 0.14 * deep, -f); }
   } else if (e.sheet === 'krturn') {   // xoay người (tf: hướng lúc đầu, to: hướng mới): đầu rụt về, đuôi cuộn vào, xoay chính diện, đầu vươn ra phía mới, đuôi quét ra sau
     const tf = e.tface, to = e.turnTo || -tf;
     if (ev(4)) waveBit(e.x + tf * (KR.half - 80), 0.4 * deep, -tf);
