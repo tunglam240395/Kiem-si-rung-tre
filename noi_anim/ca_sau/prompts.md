@@ -445,3 +445,22 @@ Animation (plays once): a POWERFUL AMBUSH BITE: swimming in deep water, the croc
 - Frames 21-24: it settles back into swimming, the legs folding back flat against the sides; frame 24 is EXACTLY frame 1 of the swimming sheet so it flows straight into it.
 Draw the WHOLE crocodile (the game hides the part under water itself: the water line is at the top of its back in frame 1). Keep it IN PLACE: the hips and back half of the body stay at about the same spot and height in every frame, only the head, neck and chest rise up and lunge forward. Nothing cropped (leave room ABOVE for the rising head and open jaws). Same size (same scale) in every frame as in the swimming sheet.
 ```
+
+### K11b. Cắn vỡ bè làm lại: ngoi thẳng đứng cắn bè, rồi ĐỔ người nằm ngang nổi trên mặt nước (k11b_canbe, 6x5 = 30 khung, không lặp)
+(K11 cũ: cắn xong tụt thẳng xuống đáy rồi mới bơi lên -> lúc đổi anim bị giật. Bản mới kết thúc ở đúng dáng bơi đứng k8b, nối thẳng. Khung 1-18 giữ nhịp như K11 để khớp anim bè vỡ R2.)
+Đính kèm theo thứ tự: k0_chuan.jpg → mau_ca_sau.jpg → mau_be_thuong.png → k8b_boidung.jpg. Tên lưu: k11b_canbe.
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the ninjas, water or scenery. The THIRD attached image is the wooden log raft of my game, ONLY for the look of the broken piece of log in the crocodile's jaws; do NOT draw the raft itself. The FOURTH attached image is the crocodile's TREADING-WATER sprite sheet (floating at the surface, facing left, body sloped, tail hanging down, legs spread out): the animation ENDS exactly on its frame 1, same size.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 6 columns x 5 rows = 30 frames, equal-size SQUARE cells, read left-to-right, top-to-bottom. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no bubbles, no shadow, no text, no numbers, no UI.
+Animation (plays once): the crocodile shoots up from deep water STRAIGHT UP, VERTICAL, and bites a raft above it from below with enormous force, then lets go and TOPPLES FORWARD onto the water, ending floating at the surface. It must NOT sink back down at the end.
+- Frames 1-4: deep below, VERTICAL (snout pointing straight UP, tail hanging down, belly toward the left), it rises fast, jaws closed, the tail driving it upward with strong sweeps.
+- Frames 5-8: still rising, faster, the jaws open WIDER AND WIDER pointing straight up, every tooth showing.
+- Frames 9-10: the head bursts up near the top of the cell, the jaws gaping ENORMOUSLY wide, the front legs flung out to the sides, claws spread.
+- Frames 11-12: the jaws SLAM shut with crushing force at the top of the cell (where the raft is), the head jerks.
+- Frames 13-18: with the jaws clamped on a broken chunk of wooden log, it THRASHES its head violently left and right, the whole body twisting, the front legs clawing, the tail whipping below.
+- Frames 19-21: it tosses the broken log away to the right out of its jaws (the log leaves the cell by frame 21), the jaws open then close.
+- Frames 22-27: it TOPPLES FORWARD to the LEFT like a falling tree: the head and chest fall down to the left, the body tilting from vertical to diagonal to almost horizontal, the front legs reaching out forward, the tail swinging up behind; a heavy belly-flop onto the water (the water line), it bounces a little.
+- Frames 28-30: it settles floating at the surface FACING LEFT, legs spread out paddling; frame 30 is EXACTLY frame 1 of the treading-water sheet (same pose, same size).
+Water line (the game hides the part under water itself, so draw the WHOLE crocodile): it is at about 45% of the cell height from the top. In frames 1-4 the whole crocodile is below it; at the top of the bite (frames 10-18) the head, neck and front legs are above it; from frame 26 the top of the head and back lie just AT the water line, as in the treading-water sheet. Never sink below the water line again after frame 26.
+Keep it centered left-right in frames 1-21 (the topple then moves the head to the left side of the cell). Same size (same scale) in every frame, nothing cropped: the crocodile's length is about 85% of the cell height in the vertical frames.
+```

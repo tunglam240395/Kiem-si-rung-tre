@@ -1,5 +1,6 @@
 """Cá sấu ngoi lên cắn nát bè gỗ: 2 sheet chạy cùng nhịp (cùng 24 khung).
-  krsmash  (k11_canbe, 6x4): cá sấu thẳng đứng, neo = mặt nước (40% chiều cao ô, theo prompt) giữa ô.
+  krsmash  (k11b_canbe, 6x5 = 30 khung; k11_canbe cũ 6x4 tụt xuống đáy rồi mới bơi -> giật): cá sấu thẳng đứng, neo = mặt nước (45% chiều cao ô, theo prompt) giữa ô.
+           Cắn xong ĐỔ người nằm ngang nổi: từ khung TOP0 dời / phóng dần sang phép đặt khớp khung cuối với khung 0 krtread (như build_croc_tr) -> nối thẳng sang bơi đứng.
   raftbreak (r2_benat, 6x4): bè gỗ thường vỡ, neo = điểm vẽ bè trong game (giữa bè, mặt sàn: raft.ay), khung 0 khớp đúng bè trong game.
 Cỡ cá sấu: trung bình nhân giữa khớp dài (khung 9 duỗi thẳng = CROC_L) và khớp dày thân (= dày thân krswim) như build_croc.py.
   python build_smash.py [assets_dir ...]"""
@@ -11,7 +12,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _src = open(os.path.join(HERE, "build_croc.py")).read()
 exec(_src[_src.index("ROOT ="):_src.index("GRID = {")].replace("OUT = sys.argv[1:]", "_OUT = sys.argv[1:]"))   # dùng chung key / frames_grid / torso của build_croc
 OUT = sys.argv[1:] or [os.path.join(ROOT, "game", "assets")]
-WATER = 0.40       # mặt nước trong ô K11 (theo prompt)
+WATER = 0.45       # mặt nước trong ô K11b (theo prompt)
+RAWK, KC, KR_ = "k11b_canbe", 6, 5
+TOP0 = 20          # khung bắt đầu đổ người (trước đó: đặt theo ô như cũ)
 SWIM_T = 112.0     # dày thân krswim trong game (build_croc: TORSO krswim khung 0)
 REF = 9            # khung duỗi thẳng nhất (đo dài)
 FADE_B = 40        # khung chạm đáy ô (đuôi bị cắt thẳng, dưới nước): mờ dần phần đáy bấy nhiêu px gốc
@@ -34,18 +37,26 @@ def sheet(ims, pad=2):   # ims: (PIL ảnh, x, y góc trên-trái so với neo)
     return sh, {"cell": cw, "cellH": ch, "cols": C, "anchor": [round(ax, 1), round(ay, 1)], "anims": {"a": {"frames": list(range(len(ims))), "count": len(ims)}}}
 
 # ---- K11
-fr = frames_grid(*(lambda rgb: (rgb, *key(rgb)))(np.asarray(Image.open(os.path.join(RAW, "k11_canbe.jpg")).convert("RGB")).astype(np.float32)), 6, 4)
-cs, _ = grid_lines(np.asarray(Image.open(os.path.join(RAW, "k11_canbe.jpg")).convert("RGB")).astype(np.float32), 6, 4)
+fr = frames_grid(*(lambda rgb: (rgb, *key(rgb)))(np.asarray(Image.open(os.path.join(RAW, RAWK + ".jpg")).convert("RGB")).astype(np.float32)), KC, KR_)
+cs, _ = grid_lines(np.asarray(Image.open(os.path.join(RAW, RAWK + ".jpg")).convert("RGB")).astype(np.float32), KC, KR_)
 CW = float(np.median([b - a for a, b in cs]))
-kl = CROC_L / fr[REF]["im"].shape[0]; kt = SWIM_T / float(np.median([wid(f["im"][..., 3] > 128) for f in fr])); k = float(np.sqrt(kl * kt))
+kl = CROC_L / fr[REF]["im"].shape[0]; kt = SWIM_T / float(np.median([wid(f["im"][..., 3] > 128) for f in fr[:TOP0]])); k = float(np.sqrt(kl * kt))
 print("krsmash: khớp dài x%.3f, khớp dày x%.3f -> x%.3f" % (kl, kt, k))
+_db = json.loads(open(os.path.join(OUT[0], "sprites.js")).read().split("=", 1)[1].strip().rstrip(";")); _m = _db["krtread"]
+_x, _y, _w, _h, _ox, _oy = _m["fr"][str(_m["anims"]["a"]["frames"][0])]
+lB, tB, wB = _ox - _m["anchor"][0], _oy - _m["anchor"][1] + DEPTH, _w   # khung 0 krtread so với mặt nước (game vẽ krtread neo dưới mặt nước DEPTH px)
+fb = fr[-1]; sB = wB / fb["im"].shape[1]; n = len(fr)
+print("krsmash: khung cuối khớp krtread x%.3f (phép đặt theo ô x%.3f)" % (sB, k))
 ims = []
-for f in fr:
+for i, f in enumerate(fr):
     a = f["im"].copy()
     if f["cb"] - a.shape[0] < 3:
         g = np.clip(np.arange(a.shape[0])[::-1] / FADE_B, 0, 1); a[..., 3] = (a[..., 3] * g[:, None]).astype(np.uint8)
-    im = Image.fromarray(a).resize((round(a.shape[1] * k), round(a.shape[0] * k)), Image.LANCZOS)
-    ims.append((im, (f["x"] - CW / 2) * k, (f["y"] - WATER * f["rh"]) * k))
+    u = float(np.clip((i - TOP0) / (n - 1 - TOP0), 0, 1)); u = u * u * (3 - 2 * u); s = k + (sB - k) * u
+    xa, ya = (f["x"] - CW / 2) * k, (f["y"] - WATER * f["rh"]) * k
+    xb, yb = (f["x"] - fb["x"]) * sB + lB, (f["y"] - fb["y"]) * sB + tB
+    im = Image.fromarray(a).resize((round(a.shape[1] * s), round(a.shape[0] * s)), Image.LANCZOS)
+    ims.append((im, xa + (xb - xa) * u, ya + (yb - ya) * u))
 sheets = {"krsmash": sheet(ims)}
 sheets["krsmash"][1]["k"] = round(k, 4)
 # ---- R2: không có đường kẻ ô -> chia đều; giữ cả mảnh vụn nhỏ (dăm gỗ)
@@ -74,6 +85,11 @@ for i, f in enumerate(fr2): f["y"] -= dB * float(np.clip((i - SETTLE[0]) / (SETT
 print("raftbreak: nâng mảnh nổi khung cuối %.1f px gốc" % dB)
 ims = [(Image.fromarray(f["im"]).resize((max(1, round(f["im"].shape[1] * kr)), max(1, round(f["im"].shape[0] * kr))), Image.LANCZOS), (f["x"] - ax) * kr, (f["y"] - ay) * kr) for f in fr2]
 sheets["raftbreak"] = sheet(ims)
+_sh, _meta = sheets["raftbreak"]; _c, _r = divmod(len(ims) - 1, _meta["cols"])[::-1]
+_a = np.asarray(_sh.crop((_c * _meta["cell"], _r * _meta["cellH"], (_c + 1) * _meta["cell"], (_r + 1) * _meta["cellH"])))[..., 3]
+_n, _lab, _st, _ = cv2.connectedComponentsWithStats(cv2.dilate((_a > 20).astype(np.uint8), np.ones((3, 3), np.uint8)), 8)
+_meta["bits"] = [[int(q[0]), int(q[1]), int(q[2]), int(q[3])] for q in _st[1:] if q[4] >= 12]   # [x, y, w, h] trong ô khung cuối: từng mảnh gỗ / dăm
+print("raftbreak: tách", len(_meta["bits"]), "mảnh")
 for nm, (sh, meta) in sheets.items(): print(nm, "ô", meta["cell"], meta["cellH"], "sheet", sh.size, "neo", meta["anchor"])
 for A in OUT:
     p = os.path.join(A, "sprites.js"); t = open(p).read(); h, b = t.split("=", 1); db = json.loads(b.strip().rstrip(";"))
