@@ -148,12 +148,13 @@ GRID = {"krswim", "krtread", "krturn", "krbite", "krbite2", "krbite3", "krdive"}
 NOFIX = {"krbite2", "krdive", "krbite3"}   # ô đều nhau (hoặc ô cao thấp theo dáng vẽ, krbite3): không kéo giãn từng hàng
 # ô bị ép dẹt cả sheet (k5c ô 8:1, k5d ô 5:1 thay vì 3:1, 2:1): kéo giãn dọc cả sheet cho khung 0 (dáng bơi thẳng) đúng tỉ lệ dài / dày thân như krswim
 ASPECT = {"krbite2", "krbite3"}
-ALIGN = {"krbite3": ([0], [7, 8, 9])}   # hàng (sau cú lăn, bơi lại) vẽ lệch cao trong ô: đưa lưng giữa thân về mức hàng chuẩn
+ALIGN = {}   # {sheet: (hàng chuẩn, hàng cần dời)}: hàng vẽ lệch cao trong ô -> đưa lưng giữa thân về mức hàng chuẩn
+KEEP = {"krbite3": 16}   # chỉ dùng N khung đầu: k5d vồ mạnh xong (khung 15 đã bơi thẳng lại); bỏ đoạn lăn tử thần (khung 16-29, người dùng chê xấu)
 BACK = {"krswim": 143, "krbite": 143, "krbite2": 143, "krbite3": 143, "krdive": 143}   # đỉnh lưng khung chuẩn cao hơn neo bấy nhiêu px (krswim cũ k4_boi: 143, krbite: 146)   # sheet vẽ lại (ChatGPT): ô không đều -> theo đường kẻ thật
 sheets = {}; TORSO = {}
 for nm, raw, C, R, ref in SRC:
     if ONLY and nm not in ONLY and nm not in ("krswim", "krtied", "krfree"): continue
-    fr = frames_of(raw, C, R, nm in GRID); f0 = fr[ref]
+    fr = frames_of(raw, C, R, nm in GRID)[:KEEP.get(nm)]; f0 = fr[ref]
     if nm == "krswim": ASW = f0["im"].shape[1] / torso(f0["im"][..., 3] > 128)
     if nm in GRID and nm not in NOFIX: row_fix(fr, nm)
     if nm in ASPECT:

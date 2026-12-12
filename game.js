@@ -2295,10 +2295,9 @@ const KR = { hp: 10, speed: 165, dmg: 2, reach: [60, 380], cd: [0.9, 1.8], trig:
   smash: 3, smashHold: 0.7, smashBreak: 9, smashDmg: 3, debrisLife: [9, 3] };
 let CROC = null;
 // 3 kiểu đớp (chọn ngẫu nhiên theo p): rise: khung chồm lên (nước kéo theo đầu), lunge: lao tới, hit: khung ngoạm (trúng thì mất dmg máu),
-// roll: khung lăn tử thần (krbite3: lật ngửa đập nước).
 const KB = { krbite: { p: 0.5, rise: [6], lunge: [[6, 11]], hit: [[11, 12]], dmg: 2 },
   krbite2: { p: 0.35, rise: [7, 16], lunge: [[7, 10], [16, 19]], hit: [[10, 11], [19, 20]], dmg: 1 },   // đớp nhanh 2 phát, mỗi phát nhẹ
-  krbite3: { p: 0.15, rise: [5], lunge: [[5, 11]], hit: [[11, 12]], dmg: 4, roll: [16, 23], lungeK: 1.3 } };   // vồ cực mạnh + lăn tử thần: hiếm, đau
+  krbite3: { p: 0.15, rise: [5], lunge: [[5, 11]], hit: [[11, 12]], dmg: 4, lungeK: 1.3 } };   // vồ cực mạnh (bỏ đoạn lăn tử thần): hiếm, đau
 function krBitePick() { const ks = Object.keys(KB).filter((k) => S[k]); let r = Math.random() * ks.reduce((s, k) => s + KB[k].p, 0);
   for (const k of ks) { r -= KB[k].p; if (r <= 0) return k; } return ks[0] || 'krbite'; }
 const krIn = (c, sp, pad = 0) => sp.some(([a, b]) => c >= a && c < b + pad);
@@ -2470,14 +2469,7 @@ function updCroc(e, dt) {
       const d = (P.x - e.x) * e.face, onEdge = !P.wet && raftAt(P.x) && Math.abs(P.x - sn) < KR.edgeHit;
       if ((P.wet && d > KR.reach[0] && d < KR.reach[1] + KR.half - 200) || onEdge) { e.hitDone = true; damagePlayer(B.dmg, { x: sn, face: -e.face }); } }
     for (const [, h] of B.hit) if (ev(h + 1)) waveBit(e.x, 0.45, 0, 'radial');   // thân hạ xuống lại
-    if (B.roll) {   // lăn tử thần: lật nghiêng -> ngửa bụng -> lật về, cả thân đập nước
-      const [r0, r1] = B.roll;
-      if (ev(r0 + 1)) { krSplash(e.x, false, 0.9, e.face); waveBit(e.x - KR.half * 0.5, 0.8, -1); waveBit(e.x + KR.half * 0.5, 0.8, 1); waterDisturb(e.x, 0.7, 1.5); }
-      if (ev(r0 + 3)) { krSplash(e.x - e.face * 80, true, 0.8, -e.face); krSplash(e.x + e.face * 80, true, 0.8, e.face); waveBit(e.x, 0.9, 0, 'radial'); waterForce(e.x, 0.6); shake = Math.max(shake, 8); }
-      if (ev(r0 + 5)) { krSplash(e.x, false, 1, -e.face); waveBit(e.x - KR.half * 0.6, 0.75, -1); waveBit(e.x + KR.half * 0.6, 0.75, 1); }
-      if (ev(r1)) { waveBit(e.x, 0.6, 0, 'radial'); waterDisturb(e.x, 0.5, 1.2); }
-    }
-    if (e.done) { krSet(e, 'swim', krPick(e), 0.12); e.cd = rand(KR.cd[0], KR.cd[1]) * (B.roll ? 1.5 : 1); e.hi = -1; }
+    if (e.done) { krSet(e, 'swim', krPick(e), 0.12); e.cd = rand(KR.cd[0], KR.cd[1]); e.hi = -1; }
     krWater(e, dt); return;
   }
   // bơi: tới chỗ đớp được Nam (Nam dưới nước: mõm sát Nam; Nam trên bè: rình mép bè gần Nam)
