@@ -2308,7 +2308,7 @@ const krN = (e) => S[e.sheet].anims.a.count;
 function krSet(e, st, sh, fade = KR.fade) {   // đổi trạng thái + sheet, hoà hình cũ mờ dần (không giật)
   if (sh !== e.sheet || fade) e.gh = { sheet: e.sheet, f: Math.floor(e.cf), face: krFace(e), y: krY(e), x: e.x, t: fade, T: fade };
   if (e.sheet === 'krturn' && sh !== 'krturn' && e.turnTo) { e.face = e.cf >= krN(e) / 2 ? e.turnTo : e.tface; e.turnTo = 0; }   // bị cắt ngang lúc đang xoay: quay theo phía đã xoay quá nửa
-  e.state = st; e.sheet = sh; e.cf = 0; e.done = false; e.hitDone = false;
+  e.state = st; e.sheet = sh; e.cf = 0; e.done = false; e.hitDone = false; if (sh !== 'krstop') e.turnQ = 0;   // xoay người chờ sau anim dừng: bị cắt ngang thì bỏ
 }
 const krFace = (e) => (e.sheet === 'krturn' ? e.tface : e.face);   // sheet xoay người vẽ từ trái -> phải: hướng lúc bắt đầu xoay (ngược lại thì lật)
 function krPick(e) {   // sheet khi bơi: bơi đứng lúc gần như đứng yên trên mặt nước, còn lại bơi (lặn sâu luôn bơi)
@@ -2371,14 +2371,14 @@ function krStrokeFx(e, p) {
   } else if (e.sheet === 'krtread') {   // chân quạt giữ mình tại chỗ: gợn nhỏ loang quanh chân
     for (const k of KR.treadFx.front) if (ev(k)) waveBit(e.x + f * 85 + rand(-15, 15), 0.26 * deep, 0, 'radial');
     for (const k of KR.treadFx.hind) if (ev(k)) { waveBit(e.x - f * 95 + rand(-15, 15), 0.24 * deep, 0, 'radial'); waveBit(tl, 0.14 * deep, -f); }
-  } else if (e.sheet === 'krturn') {   // xoay người (tf: hướng lúc đầu, to: hướng mới): đầu rụt về, đuôi cuộn vào, xoay chính diện, đầu vươn ra phía mới, đuôi quét ra sau
+  } else if (e.sheet === 'krturn') {   // xoay người (k9b, tf: hướng lúc đầu, to: hướng mới): chân trước quạt, đầu vòng về phía người xem, thân cong chữ U, đầu vươn ra phía mới, đuôi quét theo
     const tf = e.tface, to = e.turnTo || -tf;
-    if (ev(4)) waveBit(e.x + tf * (KR.half - 80), 0.4 * deep, -tf);
-    if (ev(5)) waveBit(e.x - tf * (KR.half - 60), 0.35 * deep, tf);
-    if (ev(7)) { waveBit(e.x, 0.42 * deep, 0, 'radial'); waveBit(e.x - tf * 60, 0.3 * deep, 0, 'radial'); }
-    if (ev(10)) waveBit(e.x + to * (KR.half - 90), 0.45 * deep, to);
-    if (ev(12)) waveBit(e.x - to * (KR.half - 60), 0.45 * deep, -to);
-    if (ev(15)) waveBit(e.x - to * (KR.half - 40), 0.3 * deep, 0, 'radial');
+    if (ev(3)) waveBit(e.x + tf * (KR.half - 90), 0.35 * deep, -tf);   // chân trước quạt, đầu bắt đầu vòng
+    if (ev(5)) waveBit(e.x - tf * (KR.half - 60), 0.3 * deep, tf);   // đuôi quét ngược lại
+    if (ev(10)) { waveBit(e.x, 0.4 * deep, 0, 'radial'); waveBit(e.x + tf * 70, 0.28 * deep, 0, 'radial'); }   // thân cong chữ U giữa lượt xoay
+    if (ev(14)) waveBit(e.x + to * (KR.half - 110), 0.4 * deep, to);   // đầu vòng ra phía mới
+    if (ev(18)) waveBit(e.x - to * (KR.half - 60), 0.38 * deep, -to);   // đuôi quét theo ra sau
+    if (ev(21)) waveBit(e.x, 0.25 * deep, 0, 'radial');   // duỗi thẳng, lắng lại
   }
 }
 // nước theo từng động tác cá sấu (thư viện sóng ghép + sheet té nước của Nam, cỡ theo lực): ngóc đầu khỏi nước -> nước kéo lên (fxwjump);
@@ -2494,11 +2494,14 @@ function updCroc(e, dt) {
   if (P.wet || !raftAt(P.x)) e.lurk = Math.max(0, (e.lurk || 0) - dt * 0.5);
   if (smashR) { e.lurk = 0; e.sr = smashR; e.smP = 'down'; e.smT = 0; krSet(e, 'smash', S.krdive ? 'krdive' : 'krswim', 0.15); waveBit(e.x, 0.5, 0, 'radial'); return; }   // lặn xuống, bơi tới dưới giữa bè
   if (e.dive) { want = e.dive; canBite = false; }   // đang lặn chui qua bè: giữ hướng tới khi ra khỏi bè
-  if (want !== e.face && e.tt <= 0 && !e.turnTo && S.krturn) { krSet(e, 'swim', 'krturn', 0.15); e.tface = e.face; e.turnTo = want; e.tt = KR.turn; }   // quay đầu: anim xoay người (sóng theo khung, krStrokeFx)
-  else if (want !== e.face && e.tt <= 0 && !e.turnTo) { e.gh = { sheet: e.sheet, f: Math.floor(e.cf), face: e.face, y: krY(e), x: e.x, t: 0.3, T: 0.3 }; e.face = want; e.tt = KR.turn;   // quay đầu: hoà hình cũ; đầu, đuôi quét ngang đẩy nước 2 phía
+  const busy = e.sheet === 'krgo' || e.sheet === 'krstop' || e.turnQ;   // đang chuyển tiếp bơi <-> bơi đứng: xoay sau
+  if (want !== e.face && e.tt <= 0 && !e.turnTo && !busy && S.krturn) {   // quay đầu: anim xoay người (bắt đầu, kết thúc ở dáng bơi đứng; sóng theo khung, krStrokeFx)
+    if (e.sheet === 'krswim' && S.krstop) { krSet(e, 'swim', 'krstop', 0); e.gh = null; e.turnQ = want; }   // đang bơi: phanh lại (krstop) rồi mới xoay
+    else { const fr = e.sheet; krSet(e, 'swim', 'krturn', fr === 'krtread' ? 0 : 0.15); if (fr === 'krtread') e.gh = null; e.tface = e.face; e.turnTo = want; e.tt = KR.turn; } }   // quay đầu: anim xoay người (sóng theo khung, krStrokeFx)
+  else if (want !== e.face && e.tt <= 0 && !e.turnTo && !busy) { e.gh = { sheet: e.sheet, f: Math.floor(e.cf), face: e.face, y: krY(e), x: e.x, t: 0.3, T: 0.3 }; e.face = want; e.tt = KR.turn;   // quay đầu: hoà hình cũ; đầu, đuôi quét ngang đẩy nước 2 phía
     waveBit(e.x + e.face * KR.half * 0.6, 0.5, e.face); waveBit(e.x - e.face * KR.half * 0.6, 0.5, -e.face); waveBit(e.x, 0.35, 0, 'radial'); }
   if (canBite && e.cd <= 0 && want === e.face && !e.turnTo) { krSet(e, 'bite', krBitePick(), 0.12); e.hi = -1; e.vx *= 0.3; parts.push({ k: 'warn', x: e.x + e.face * KR.half, y: krWL() - 70, l: 0, m: 0.35 }); return; }
-  const gap = tx - e.x, go = e.turnTo && !e.dive ? 0 : e.dive || (Math.abs(gap) > 25 ? Math.sign(gap) : 0);   // đang xoay người: chậm lại, xoay gần như tại chỗ
+  const gap = tx - e.x, go = (e.turnTo || e.turnQ) && !e.dive ? 0 : e.dive || (Math.abs(gap) > 25 ? Math.sign(gap) : 0);   // đang xoay người: chậm lại, xoay gần như tại chỗ
   const far = P.state !== 'dead' && Math.abs(P.x - e.x) > KR.far, sp = e.dive ? (e.sub > 110 ? KR.chase : 40) : go && go !== e.face ? KR.back : far ? KR.chase : KR.speed;   // Nam ở xa: đuổi nhanh hơn Nam bơi; lùi: chậm
   e.vx += (go * sp - e.vx) * Math.min(1, dt * (far || e.dive ? 3 : 2.2));
   const nx = e.x + e.vx * dt;
@@ -2517,8 +2520,9 @@ function updCroc(e, dt) {
     if (go && ev(13)) { waveBit(tl, 0.55, -e.face); waveBit(tl + e.face * 60, 0.4, 0, 'radial'); }   // quẫy đuôi phát đầu
     if (!go && ev(7)) { waveBit(sn - e.face * 80, 0.5, e.face); waveBit(sn - e.face * 80, 0.35, 0, 'radial'); }   // chân trước dang ra phanh nước
     if (!go && ev(12)) waveBit(tl, 0.35, 0, 'radial');   // hông chìm, đuôi chúc xuống
-    if (e.done) { krSet(e, 'swim', go ? 'krswim' : 'krtread', 0); e.gh = null; e.pickT = KR.pickT; } }
-  else if (e.turnTo) { krStep(e, dt); krStrokeFx(e, p0); if (e.done) { krSet(e, 'swim', krPick(e), 0.15); e.tt = 0.9; e.pickT = KR.pickT; } }
+    if (e.done) { const q = !go && !e.dive ? e.turnQ : 0; krSet(e, 'swim', q ? 'krturn' : go ? 'krswim' : 'krtread', 0); e.gh = null; e.pickT = KR.pickT;
+      if (q) { e.tface = e.face; e.turnTo = q; e.tt = KR.turn; } } }
+  else if (e.turnTo) { krStep(e, dt); krStrokeFx(e, p0); if (e.done) { const ps = krPick(e); krSet(e, 'swim', ps === 'krswim' && S.krgo ? 'krgo' : 'krtread', 0); e.gh = null; e.tt = 0.9; e.pickT = KR.pickT; } }   // khung cuối xoay = dáng bơi đứng: đi tiếp nhanh thì lấy đà (krgo)
   else {
     e.pickT = (e.pickT || 0) - dt; const ps = krPick(e);
     if (ps !== e.sheet && e.pickT <= 0) {   // bơi <-> bơi đứng: qua anim chuyển tiếp (krgo / krstop, khung đầu cuối khớp 2 sheet), không có thì hoà hình

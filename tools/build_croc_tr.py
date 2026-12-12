@@ -12,15 +12,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _src = open(os.path.join(HERE, "build_croc.py")).read()
 exec(_src[_src.index("ROOT ="):_src.index("GRID = {")].replace("OUT = sys.argv[1:]", "_OUT = sys.argv[1:]"))
 OUT = sys.argv[1:] or [os.path.join(ROOT, "game", "assets")]
-TR = [("krgo", "k12_dungsangboi", 3, 6, "krtread", "krswim"), ("krstop", "k13_boisangdung", 3, 6, "krswim", "krtread")]
+# (tên, ảnh gốc, cột, hàng, sheet khớp khung đầu, sheet khớp khung cuối, khung cuối lật ngược: xoay người quay TRÁI -> PHẢI, khung cuối = krtread lật gương quanh neo)
+TR = [("krgo", "k12_dungsangboi", 3, 6, "krtread", "krswim", False), ("krstop", "k13_boisangdung", 3, 6, "krswim", "krtread", False),
+      ("krturn", "k9b_xoay", 3, 8, "krtread", "krtread", True)]
 db = json.loads(open(os.path.join(OUT[0], "sprites.js")).read().split("=", 1)[1].strip().rstrip(";"))
 def place(nm):   # khung 0 của sheet trong game: (trái, trên, rộng) so với neo
     m = db[nm]; x, y, w, h, ox, oy = m["fr"][str(m["anims"]["a"]["frames"][0])] if isinstance(m["fr"], dict) else m["fr"][m["anims"]["a"]["frames"][0]]
     return ox - m["anchor"][0], oy - m["anchor"][1], w
 sheets = {}
-for nm, raw, C, R, a_nm, b_nm in TR:
+for nm, raw, C, R, a_nm, b_nm, mir in TR:
     fr = frames_of(raw, C, R, True); n = len(fr)
     (lA, tA, wA), (lB, tB, wB) = place(a_nm), place(b_nm)
+    if mir: lB = -(lB + wB)
     fa, fb = fr[0], fr[-1]
     sA, sB = wA / fa["im"].shape[1], wB / fb["im"].shape[1]
     MA = lambda x, y: ((x - fa["x"]) * sA + lA, (y - fa["y"]) * sA + tA)
