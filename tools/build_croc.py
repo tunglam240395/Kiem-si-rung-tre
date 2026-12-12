@@ -22,7 +22,25 @@ TOP = {"krtread", "krturn"}   # neo theo ĐỈNH LƯNG khung chuẩn, đặt cao
 # sheet xoay người: ô ảnh gốc 7:1 (không phải 3:1) -> hình bị ép dẹt theo chiều dọc; khung cuối (đã quay phải) vẽ dài hơn khung đầu.
 # Kéo giãn lại cho đúng tỉ lệ dài/cao của ảnh chuẩn k0_chuan (3.88), dài bằng CROC_L ở cả khung đầu lẫn khung cuối; khung giữa: nội suy theo thứ tự khung.
 TURN_AR = {"krturn": 3.88}
-FADE = {"krleap": 34}   # khung lặn chạm đáy ô (bị cắt thẳng): mờ dần phần đáy bấy nhiêu px gốc (dưới nước nên chỉ thấy mờ)
+FADE = {"krleap": 34}
+# CỠ THÂN ĐỒNG ĐỀU: ChatGPT vẽ mỗi sheet một tạng khác (cùng dài nhưng béo / gầy khác nhau) -> chỉ khớp chiều dài thì lúc chuyển sheet cá sấu phình / xẹp.
+# Đo độ dày thân (đỉnh lưng -> bụng, bỏ chân: phân vị 25 các cột 30-62% thân) rồi phóng thêm g = sqrt(dày chuẩn / dày sheet)
+# (trung bình nhân giữa khớp dài và khớp dày). Chuẩn: krswim. krfree khớp khung cuối krtied (cùng tư thế), krleap khớp khung cuối krfree.
+# Trong nước phóng quanh mặt nước (DEPTH px trên neo) để mắt / lưng vẫn ngang mặt nước; trên bè phóng quanh neo (bụng chạm sàn).
+# PER: phóng riêng từng khung: krleap (khung bay người vẽ thon dần -> nhỏ đi; sau khung LEAP_AIR giữ nguyên cỡ), krturn (khung quay vẽ gầy hơn).
+DEPTH = 66
+SIZE_REF = {"krfree": ("krtied", -1), "krleap": ("krfree", -1)}   # mặc định: krswim khung 0
+PER = {"krleap", "krturn"}; LEAP_AIR = 12
+
+def torso(al):   # độ dày thân (px ảnh) của khung, alpha bool
+    xs = np.nonzero(al.any(0))[0]; x0, L = xs.min(), xs.max() - xs.min(); hs = []
+    for x in range(x0 + int(L * .3), x0 + int(L * .62)):
+        c = al[:, x]; ys = np.nonzero(c)[0]
+        if not len(ys): continue
+        t = b = ys[0]
+        while b + 1 < len(c) and c[b + 1]: b += 1
+        hs.append(b - t)
+    return float(np.percentile(hs, 25))   # khung lặn chạm đáy ô (bị cắt thẳng): mờ dần phần đáy bấy nhiêu px gốc (dưới nước nên chỉ thấy mờ)
 
 def key(rgb):
     R, G, B = rgb[..., 0], rgb[..., 1], rgb[..., 2]
@@ -127,15 +145,15 @@ def row_fix(fr, nm):
 
 GRID = {"krswim", "krtread", "krturn"}
 BACK = {"krswim": 143}   # đỉnh lưng khung chuẩn cao hơn neo bấy nhiêu px (krswim cũ k4_boi: 143, krbite: 146)   # sheet vẽ lại (ChatGPT): ô không đều -> theo đường kẻ thật
-sheets = {}
+sheets = {}; TORSO = {}
 for nm, raw, C, R, ref in SRC:
-    if ONLY and nm not in ONLY and nm != "krswim": continue
+    if ONLY and nm not in ONLY and nm not in ("krswim", "krtied", "krfree"): continue
     fr = frames_of(raw, C, R, nm in GRID); f0 = fr[ref]
     if nm in GRID: row_fix(fr, nm)
     k = CROC_L / f0["im"].shape[1]
     ax, ay = f0["x"] + f0["im"].shape[1] / 2, f0["y"] + f0["im"].shape[0]    # neo trong toạ độ ô (gốc)
     if nm in BACK: ay = f0["y"] + BACK[nm] / k   # vẽ lại không chân chống: neo theo đỉnh lưng cho lưng / mắt ngang mặt nước như bản cũ
-    ims = []
+    geo = []   # (ảnh gốc, phóng x, phóng y, x, y góc trên-trái so với neo)
     if nm in TOP:
         fE = fr[-1] if nm in TURN_AR else f0; HS = sheets["krswim"][1]["h"]; n1 = max(1, len(fr) - 1)
         for i, f in enumerate(fr):
@@ -145,16 +163,35 @@ for nm, raw, C, R, ref in SRC:
             kx = L(CROC_L / w0, CROC_L / wE)
             ky = kx * (CROC_L / TURN_AR[nm] / h0 / (CROC_L / w0) if nm in TURN_AR else 1)   # ô 7:1 -> kéo giãn dọc cho khung đầu đúng tỉ lệ ảnh chuẩn
             sy = f.get("sy", 1); axr, top = L(f0["x"] + w0 / 2, fE["x"] + wE / 2), L(f0["y"] * f0.get("sy", 1), fE["y"] * fE.get("sy", 1))
-            im = Image.fromarray(f["im"]); im = im.resize((round(im.width * kx), round(im.height * ky * sy)), Image.LANCZOS)
-            ims.append((im, (f["x"] - axr) * kx, (f["y"] * sy + f.get("dy", 0) - top) * ky - HS))
+            geo.append((f["im"], kx, ky * sy, (f["x"] - axr) * kx, (f["y"] * sy + f.get("dy", 0) - top) * ky - HS))
     for f in (fr if nm not in TOP else ()):
         a = f["im"].copy()
         if nm in FADE and f["cb"] - a.shape[0] < 3:   # chạm đáy ô
             L = FADE[nm]; g = np.clip(np.arange(a.shape[0])[::-1] / L, 0, 1)
             a[..., 3] = (a[..., 3] * g[:, None]).astype(np.uint8)
         sy = f.get("sy", 1)
-        im = Image.fromarray(a); im = im.resize((round(im.width * k), round(im.height * k * sy)), Image.LANCZOS)
-        ims.append((im, (f["x"] - ax) * k, (f["y"] * sy + f.get("dy", 0) - ay) * k))
+        geo.append((a, k, k * sy, (f["x"] - ax) * k, (f["y"] * sy + f.get("dy", 0) - ay) * k))
+    # cỡ thân đồng đều (xem SIZE_REF): g từng khung, phóng MỘT lần từ ảnh gốc (không mất nét)
+    T = [torso(a[..., 3] > 128) * syk for a, _, syk, _, _ in geo]
+    if nm in ("krswim", "krtied"): g = [1.0] * len(geo)
+    else:
+        rn, ri = SIZE_REF.get(nm, ("krswim", 0)); g0 = np.sqrt(TORSO[rn][ri] / T[ref])
+        if nm == "krleap":
+            g = [g0 * max(1.0, np.sqrt(T[0] / T[min(i, LEAP_AIR)])) for i in range(len(geo))]
+            for i in range(1, len(g)): g[i] = max(g[i], g[i - 1])
+        elif nm in PER:
+            raw_g = [np.sqrt(TORSO["krswim"][0] / t) for t in T]
+            g = [float(np.mean(raw_g[max(0, i - 2):i + 3])) for i in range(len(geo))]
+        else: g = [g0] * len(geo)
+    TORSO[nm] = [t * gi for t, gi in zip(T, g)]
+    ims = []
+    for (a, sx, syk, px, py), gi in zip(geo, g):
+        im = Image.fromarray(a).resize((round(a.shape[1] * sx * gi), round(a.shape[0] * syk * gi)), Image.LANCZOS)
+        if nm == "krleap": cx, cy = px + a.shape[1] * sx / 2, py + a.shape[0] * syk / 2   # bay người: phóng quanh tâm khung (giữ quỹ đạo)
+        elif nm in ("krtied", "krfree"): cx, cy = 0.0, 0.0
+        else: cx, cy = 0.0, -DEPTH
+        ims.append((im, cx + (px - cx) * gi, cy + (py - cy) * gi))
+    print("   cỡ thân: dày", [round(t) for t in TORSO[nm][::4]], "g", [round(x, 3) for x in g[::4]])
     x0 = min(p[1] for p in ims); y0 = min(p[2] for p in ims)
     x1 = max(p[1] + p[0].width for p in ims); y1 = max(p[2] + p[0].height for p in ims)
     cw, ch = round(x1 - x0) + 4, round(y1 - y0) + 4; axp, ayp = -x0 + 2, -y0 + 2
