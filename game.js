@@ -268,7 +268,7 @@ const WV = {
     [{ nm: 'fxwmid1', sc: [0.55, 0.9] }, { nm: 'fxwmid2', sc: [0.5, 0.85] }, { nm: 'fxwmid3', sc: [0.65, 1.05] }, { nm: 'fxraftlap', sc: [0.5, 0.85], back: 110 }, { nm: 'fxwmid4', sc: [0.5, 0.85] }, { nm: 'fxwmid5', sc: [0.5, 0.85] }],   // vừa: sóng lăn, tràn bọt, hai ngọn, sóng vỗ
     [{ nm: 'fxwbig', sc: [0.38, 0.78] }, { nm: 'fxwbig2', sc: [0.42, 0.85] }, { nm: 'fxwbig3', sc: [0.4, 0.8] }, { nm: 'fxwbig4', sc: [0.4, 0.8] }],   // to: sóng cuộn vỡ bọt, dồn nước thấp rộng
   ],
-  radial: [{ nm: 'fxwring', sc: [0.3, 0.85] }, { nm: 'fxwring2', sc: [0.3, 0.8] }],                                   // vòng loang (nước bị nhấn tại chỗ)
+  radial: [{ nm: 'fxwring2', sc: [0.3, 0.8] }],   // vòng loang (nước bị nhấn tại chỗ); vòng elip fxwring đã bỏ hẳn (không hợp)
   spray: [{ nm: 'fxwstroke', sc: [0.4, 0.8], fps: 22, dir: -1 }, { nm: 'fxwspray2', sc: [0.4, 0.75], fps: 22, dir: 1 }], MIN: 0.05,   // dir: hướng nước té trong sheet (-1 sang trái)
 };
 // luân phiên biến thể: mỗi tầng có một "túi" xáo trộn, rút lần lượt hết túi mới xáo lại (không lặp cùng mảnh liên tiếp) -> đều tay mà vẫn ngẫu nhiên
@@ -279,12 +279,12 @@ function pickVar(key, list) {
   const v = b.q.shift(); b.last = v; return v;
 }
 // kind: 'push' = nước bị đẩy ngang (bơi, quay người, đầu bè) -> sóng chạy theo dir; 'radial' = nước bị nhấn lên/xuống tại chỗ (nhún, chìm/nổi, rơi) -> vòng sóng loang đều
-function waveBit(x, I, dir, kind = 'push', skip = null) {   // skip: tên sheet không dùng cho lần này (vd cá sấu bơi đứng không dùng fxwring)
+function waveBit(x, I, dir, kind = 'push') {
   if (!RV || I < WV.MIN) return;
   const y = GROUND + RV.waterTop + 8;
   if (kind === 'radial') {
-    const L = WV.radial.filter((v) => S[v.nm] && !(skip && skip.includes(v.nm))); if (!L.length) return;
-    const v = pickVar(skip ? 'radial-' + skip.join() : 'radial', L), sc = (v.sc[0] + (v.sc[1] - v.sc[0]) * clamp(I, 0, 1)) * rand(0.88, 1.12);
+    const L = WV.radial.filter((v) => S[v.nm]); if (!L.length) return;
+    const v = pickVar('radial', L), sc = (v.sc[0] + (v.sc[1] - v.sc[0]) * clamp(I, 0, 1)) * rand(0.88, 1.12);
     parts.push({ k: 'fx', nm: v.nm, x, y, vx: 0, vy: 0, l: 0, m: S[v.nm].count / (v.fps || 17) * rand(0.9, 1.15), sc, fl: Math.random() < 0.5 ? 1 : -1, still: 1 }); return;
   }
   const T = WV.tiers.map((t) => t.filter((v) => S[v.nm])), f = clamp(I * 3 + rand(-0.4, 0.4), 0, 2.999);
@@ -1467,7 +1467,7 @@ const JUMP_FX = ['fxjump', 'fxjump2', 'fxjump3']; let lastJumpFx = '';   // khó
 function jumpFx() { const a = JUMP_FX.filter(n => S[n] && n !== lastJumpFx); lastJumpFx = a.length ? a[Math.floor(Math.random() * a.length)] : lastJumpFx; return lastJumpFx; }
 const WFX_RE = /^fx(splash|stompw|wfall|wjump|wstroke|wwake|raftlap|wsmall|wbig|wring|wmid|wstrike|wspray|bloodwater)\d*$/;   // té nước / sóng: vẽ ở lớp nước (sau đá phía trước)
 const fxDrawn = (nm) => FX_DRAWN[nm] || (nm !== 'fxsplash' && WFX_RE.test(nm));
-const FX_DRAWN = { fxblood: 1, fxblood2: 1, fxdmid1: 1, fxdmid2: 1, fxdbig1: 1, fxdbig2: 1, fxdsmall: 1, fxdsmall2: 1, fxdsmall3: 1, fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxraftlap: 1, fxwsmall: 1, fxwbig: 1, fxwring: 1, fxwsmall2: 1, fxwsmall3: 1, fxwmid1: 1, fxwmid2: 1, fxwmid3: 1, fxwbig2: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
+const FX_DRAWN = { fxblood: 1, fxblood2: 1, fxdmid1: 1, fxdmid2: 1, fxdbig1: 1, fxdbig2: 1, fxdsmall: 1, fxdsmall2: 1, fxdsmall3: 1, fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxraftlap: 1, fxwsmall: 1, fxwbig: 1, fxwsmall2: 1, fxwsmall3: 1, fxwmid1: 1, fxwmid2: 1, fxwmid3: 1, fxwbig2: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
 function fx(nm, x, sc = 1, fps = 15, vx = 0, fl = 1) {   // fl = -1: lật ngang (bụi bay sang trái)
   if (!S[nm]) return;
   parts.push({ k: 'fx', nm, x, y: GROUND + 2, vx: vx * 0.3, vy: 0, l: 0, m: S[nm].count / fps, sc, fl, still: fxDrawn(nm) });   // sheet vẽ sẵn: đứng yên sát đất, không trôi lên
@@ -2253,7 +2253,7 @@ const KR = { hp: 10, speed: 165, dmg: 2, reach: [60, 380], cd: [0.9, 1.8], trig:
   tread: [45, 75], pickT: 0.35,   // |vx| < 45 -> bơi đứng (krtread, chân quạt giữ mình), > 75 -> bơi (krswim, quẫy đuôi); giữa: giữ sheet đang dùng; đổi sheet cách nhau >= pickT s
   back: 85, backMax: 320, turnCost: 280,   // chỗ cần tới ở sau lưng, gần hơn backMax: lùi (chân quạt ngược, tối đa back px/s), xa hơn mới quay đầu (krturn); chọn phía đớp: quay đầu tính như thêm turnCost px
   // khung có động tác đẩy nước (đếm theo sheet): bơi -> đuôi quẫy lên / quét xuống; bơi đứng -> chân trước / chân sau quạt; xoay người -> xem krStrokeFx
-  swimFx: [5, 11, 17, 23], treadFx: { front: [3, 15], hind: [9, 21] }, treadSkip: ['fxwring'] };   // bơi đứng: không dùng vòng loang fxwring (không hợp)
+  swimFx: [5, 11, 17, 23], treadFx: { front: [3, 15], hind: [9, 21] } };
 let CROC = null;
 const KRAFT = () => RV && RV.rafts.find((r) => r.croc);
 const krN = (e) => S[e.sheet].anims.a.count;
@@ -2319,8 +2319,8 @@ function krStrokeFx(e, p) {
     const u = clamp(Math.abs(e.vx) / KR.speed, 0, 1.4); if (u < 0.15) return;
     for (const k of KR.swimFx) if (ev(k)) { waveBit(tl, (0.18 + 0.3 * u) * deep, -f); if (u > 0.6) waveBit(tl + f * 40, 0.2 * u * deep, 0, 'radial'); }
   } else if (e.sheet === 'krtread') {   // chân quạt giữ mình tại chỗ: gợn nhỏ loang quanh chân
-    for (const k of KR.treadFx.front) if (ev(k)) waveBit(e.x + f * 85 + rand(-15, 15), 0.26 * deep, 0, 'radial', KR.treadSkip);
-    for (const k of KR.treadFx.hind) if (ev(k)) { waveBit(e.x - f * 95 + rand(-15, 15), 0.24 * deep, 0, 'radial', KR.treadSkip); waveBit(tl, 0.14 * deep, -f); }
+    for (const k of KR.treadFx.front) if (ev(k)) waveBit(e.x + f * 85 + rand(-15, 15), 0.26 * deep, 0, 'radial');
+    for (const k of KR.treadFx.hind) if (ev(k)) { waveBit(e.x - f * 95 + rand(-15, 15), 0.24 * deep, 0, 'radial'); waveBit(tl, 0.14 * deep, -f); }
   } else if (e.sheet === 'krturn') {   // xoay người (tf: hướng lúc đầu, to: hướng mới): đầu rụt về, đuôi cuộn vào, xoay chính diện, đầu vươn ra phía mới, đuôi quét ra sau
     const tf = e.tface, to = e.turnTo || -tf;
     if (ev(4)) waveBit(e.x + tf * (KR.half - 80), 0.4 * deep, -tf);
