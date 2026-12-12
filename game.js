@@ -23,6 +23,7 @@ function tintFx(img) { const [t, tg] = mk(img.width, img.height); tg.drawImage(i
 // sheet nhân vật rất cao (tới 12204px) vượt giới hạn texture GPU và làm Safari/iPhone giải mã ảnh khổng lồ -> giật, sập.
 // tools/split_pages.py cắt sẵn thành file <nm>.p0.webp, p1... cao <= 4096px (nguyên hàng khung); game nạp thẳng từng trang
 // dưới dạng ảnh, không tạo canvas copy nào (Safari giới hạn tổng bộ nhớ canvas rất chặt).
+// Sheet đã xếp gọn (tools/pack_sheets.py, có m.fr): trang <nm>.a0.webp, a1... chỉ chứa phần có hình của từng khung (xem cellBlit).
 // vẽ 1 vùng khung (toạ độ theo sheet gốc) từ đúng trang; white: bóng trắng của khung đó, tạo tức thì trên canvas nháp
 // (không giữ sẵn bản trắng của cả sheet -> bớt ~200MB bộ nhớ đồ hoạ)
 const [WCV, WG] = mk(8, 8);
@@ -55,12 +56,19 @@ function drawSprite(name, anim, frame, x, y, face, scale, flash, alpha, tf) {
   const f = Math.min(frame, a.count - 1);
   const ns = S.namScale && S.namScale[name] && S.namScale[name][anim]; if (ns) scale *= ns[f] || 1;   // chuẩn hoá cỡ Nam giữa các anim (tools/nam_scale.py), co giãn quanh điểm neo
   const idx = a.frames ? a.frames[f] : a.start + f;
-  const sx = (idx % m.cols) * cw, sy = Math.floor(idx / m.cols) * chh;
   ctx.save(); ctx.translate(x, y); ctx.scale(face * scale, scale); ctx.globalAlpha = alpha;
   if (tf) { ctx.translate(tf.dx || 0, 0); ctx.rotate(((tf.rot || 0) * Math.PI) / 180); ctx.scale(tf.sx || 1, tf.sy || 1); }
-  blit(ctx, IMG[name], false, sx, sy, cw, chh, -m.anchor[0], -m.anchor[1], cw, chh);
-  if (flash > 0) { ctx.globalAlpha = alpha * Math.min(1, flash); blit(ctx, IMG[name], true, sx, sy, cw, chh, -m.anchor[0], -m.anchor[1], cw, chh); }
+  cellBlit(ctx, name, idx, false, -m.anchor[0], -m.anchor[1]);
+  if (flash > 0) { ctx.globalAlpha = alpha * Math.min(1, flash); cellBlit(ctx, name, idx, true, -m.anchor[0], -m.anchor[1]); }
   ctx.restore();
+}
+// vẽ nguyên 1 ô khung idx của sheet, góc trên-trái ô đặt tại (dx, dy). Sheet đã xếp gọn (tools/pack_sheets.py, có m.fr):
+// mỗi khung chỉ lưu phần có hình, fr[idx] = [x, y, w, h, ox, oy] (y ảo = trang*ph + y; ox, oy = vị trí trong ô cũ) -> vẽ phần đó tại (dx+ox, dy+oy)
+function cellBlit(g, nm, i, white, dx, dy) {
+  const m = S[nm], im = IMG[nm];
+  if (m.fr) { const r = m.fr[i]; if (r) blit(g, im, white, r[0], r[1], r[2], r[3], dx + r[4], dy + r[5], r[2], r[3]); return; }   // không có = ô trống
+  const cw = m.cell, ch = m.cellH || m.cell;
+  blit(g, im, white, (i % m.cols) * cw, Math.floor(i / m.cols) * ch, cw, ch, dx, dy, cw, ch);
 }
 // động tác tạm cho nhân vật 2D (chưa có khung vẽ riêng): nghiêng (độ), dịch ngang, co giãn
 const HERO_FX = {};
@@ -2636,6 +2644,8 @@ function bloodWash(dt) {
   for (const b of B) if (b.ov) b.l += dt * BWT.fade;               // đang có sóng trên vệt máu: tan nhanh hơn (không cộng dồn theo số sóng)
 }
 let BWC = null;   // canvas nhỏ dùng lại để nhuộm màu máu cho 1 ô sóng (không giữ bản sheet nhuộm sẵn -> không tốn bộ nhớ)
+// vùng ảnh của khung f trong sheet hiệu ứng: [x, y, w, h, ox, oy] (ox, oy = vị trí trong ô); sheet xếp gọn: khung trống -> null
+function fxRect(m, f) { return m.fr ? m.fr[f] || null : [(f % m.cols) * m.cell, Math.floor(f / m.cols) * m.cellH, m.cell, m.cellH, 0, 0]; }
 function bloodTint(src, sx, sy, w, h, dx, dy, dw, dh, a) {
   if (!BWC) BWC = document.createElement('canvas');
   const cw = Math.ceil(dw) + 2, ch = Math.ceil(dh) + 2; if (BWC.width < cw || BWC.height < ch) { BWC.width = Math.max(BWC.width, cw); BWC.height = Math.max(BWC.height, ch); }
@@ -2724,12 +2734,12 @@ function shuriken(x, y, rot, own) {
 const FOOT = {};   // [trái, phải] vùng chạm đất mỗi khung (px sprite, so với điểm neo)
 function buildFoot(nm) {   // (tools/build_foot.py tính sẵn vào S.foot: dùng luôn, khỏi đọc pixel lúc tải)
   if (S.foot && S.foot[nm]) { FOOT[nm] = S.foot[nm]; return; }
-  const m = S[nm], im = IMG[nm], ch = m.cellH || m.cell, band = 26, out = {};
+  const m = S[nm], ch = m.cellH || m.cell, band = 26, out = {};
   const [c, g] = mk(m.cell, band);
   const idxs = new Set(); for (const a of Object.values(m.anims)) for (const f of a.frames) idxs.add(f);
   for (const i of idxs) {
     g.clearRect(0, 0, m.cell, band);
-    blit(g, im, false, (i % m.cols) * m.cell, Math.floor(i / m.cols) * ch + m.anchor[1] - band + 4, m.cell, band, 0, 0, m.cell, band);
+    cellBlit(g, nm, i, false, 0, -(m.anchor[1] - band + 4));
     const d = g.getImageData(0, 0, m.cell, band).data; let l = 1e9, r = -1e9;
     for (let y = 0; y < band; y++) for (let x = 0; x < m.cell; x++) if (d[(y * m.cell + x) * 4 + 3] > 60) { if (x < l) l = x; if (x > r) r = x; }
     if (r > l) out[i] = [l - m.anchor[0], r - m.anchor[0]];
@@ -2739,10 +2749,10 @@ function buildFoot(nm) {   // (tools/build_foot.py tính sẵn vào S.foot: dùn
 const GSH = {};   // bóng đại sảnh cho Bi: mỗi khung [trái, phải] của phần thân thấp (35% dưới của hình) + độ cao rời đất (đáy hình so với neo)
 function buildGsh(nm) {
   if (S.gsh && S.gsh[nm]) { GSH[nm] = S.gsh[nm]; return; }
-  const m = S[nm], im = IMG[nm], cw = m.cell, ch = m.cellH || m.cell, out = {}, [c, g] = mk(cw, ch);
+  const m = S[nm], cw = m.cell, ch = m.cellH || m.cell, out = {}, [c, g] = mk(cw, ch);
   const idxs = new Set(); for (const a of Object.values(m.anims)) for (const f of a.frames) idxs.add(f);
   for (const i of idxs) {
-    g.clearRect(0, 0, cw, ch); blit(g, im, false, (i % m.cols) * cw, Math.floor(i / m.cols) * ch, cw, ch, 0, 0, cw, ch);
+    g.clearRect(0, 0, cw, ch); cellBlit(g, nm, i, false, 0, 0);
     const d = g.getImageData(0, 0, cw, ch).data; let top = -1, bot = -1;
     for (let y = 0; y < ch && top < 0; y++) for (let x = 0; x < cw; x++) if (d[(y * cw + x) * 4 + 3] > 90) { top = y; break; }
     for (let y = ch - 1; y >= 0 && bot < 0; y--) for (let x = 0; x < cw; x++) if (d[(y * cw + x) * 4 + 3] > 90) { bot = y; break; }
@@ -2766,7 +2776,7 @@ const CONTACT = {};
 function contactOf(nm, i) {
   const key = nm + ':' + i; if (key in CONTACT) return CONTACT[key];
   const m = S[nm], cw = m.cell, ch = m.cellH || m.cell, L = 9, PAD = L + 4;
-  const [c, g] = mk(cw, ch); blit(g, IMG[nm], false, (i % m.cols) * cw, Math.floor(i / m.cols) * ch, cw, ch, 0, 0, cw, ch);
+  const [c, g] = mk(cw, ch); cellBlit(g, nm, i, false, 0, 0);
   const d = g.getImageData(0, 0, cw, ch).data, H = ch + PAD, A = new Float32Array(cw * H); let sum = 0, n = 0;
   for (let x = 0; x < cw; x++) {
     let yb = -1; for (let y = ch - 1; y >= 0; y--) if (d[(y * cw + x) * 4 + 3] > 110) { yb = y; break; }
@@ -2894,7 +2904,10 @@ function drawParts(back) {   // back=true: chỉ đất đá văng của đòn b
       const gr = fxDrawn(q.nm) ? 0.04 : 0.18, sx = q.sc * (1 + gr * u), sy = (q.scy || q.sc) * (1 + (fxDrawn(q.nm) ? 0 : 0.08) * u), dx = (q.fl === -1 ? -x : x) - m.anchor[0] * sx, dy = q.y - m.anchor[1] * sy;
       if (q.fl === -1) { ctx.save(); ctx.scale(-1, 1); }
       const bt = q.bt || 0;   // sóng đi qua máu: phủ thêm lớp màu máu (trộn với màu nước của sóng)
-      const cell = (src, f, a) => { if (a <= 0.01) return; ctx.globalAlpha = a; const X = (f % m.cols) * m.cell, Y = Math.floor(f / m.cols) * m.cellH; ctx.drawImage(src, X, Y, m.cell, m.cellH, dx, dy, m.cell * sx, m.cellH * sy); if (bt > 0.02) bloodTint(src, X, Y, m.cell, m.cellH, dx, dy, m.cell * sx, m.cellH * sy, a * bt); };
+      const cell = (src, f, a) => {   // sheet đã xếp gọn (m.fr): chỉ vẽ phần có hình của khung, đặt đúng chỗ cũ trong ô
+        const r = a > 0.01 && fxRect(m, f); if (!r) return; const [X, Y, w, h, ox, oy] = r;
+        const ex = dx + ox * sx, ey = dy + oy * sy; ctx.globalAlpha = a; ctx.drawImage(src, X, Y, w, h, ex, ey, w * sx, h * sy); if (bt > 0.02) bloodTint(src, X, Y, w, h, ex, ey, w * sx, h * sy, a * bt);
+      };
       const nx = Math.min(m.count - 1, fi + 1);
       const qa = q.a ?? 1;
       cell(im.img, fi, qa * A * (1 - soft) * (1 - fr * 0.5)); cell(im.img, nx, qa * A * (1 - soft) * fr);
@@ -3124,7 +3137,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get foot() { return { foot: FOOT, gsh: GSH }; }, get cnj() { return CNJ; }, get croc() { return CROC; }, get IMG() { return IMG; }, get S() { return S; }, get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; if (LATE.hall) enterHall(); else HALL_PEND = true; }, get late() { return LATE; }, get ready() { return BOOTED; }, get idle() { return LATE.hall && !WARMQ.length; }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get parts() { return parts; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, wf: (x, F) => waterForce(x, F), wb: (x, I, d) => waveBit(x, I, d), set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get foot() { return { foot: FOOT, gsh: GSH }; }, get cnj() { return CNJ; }, get croc() { return CROC; }, get IMG() { return IMG; }, get S() { return S; }, cellBlit: (...a) => cellBlit(...a), fxRect: (...a) => fxRect(...a), blit: (...a) => blit(...a), get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; if (LATE.hall) enterHall(); else HALL_PEND = true; }, get late() { return LATE; }, get ready() { return BOOTED; }, get idle() { return LATE.hall && !WARMQ.length; }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get parts() { return parts; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, wf: (x, F) => waterForce(x, F), wb: (x, I, d) => waveBit(x, I, d), set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 // Tải theo đợt: đợt đầu chỉ những gì rừng + cầu cần (vào game sớm, ~1/2 dung lượng). Sông (Nam bơi / bám bè, ninja nước, cá sấu, 3 ninja kéo bè)
@@ -3135,8 +3148,8 @@ const lateOf = (nm) => (HALL_ONLY.has(nm) ? 'hall' : RIVER_LATE.has(nm) || /^(kr
 const LATE = { river: false, hall: false }, WARMQ = []; let HALL_PEND = false, BOOTED = false;
 async function loadSheet(nm) {
   if (nm.startsWith('tuft')) { IMG[nm] = { img: await loadImg(`assets/${nm}.png`) }; return; }
-  const m = S[nm], img = m.anims && m.pages ? null : await loadImg(`assets/${nm}.webp`);
-  IMG[nm] = m.anims ? (m.pages ? { pg: await Promise.all([...Array(m.pages).keys()].map((k) => loadImg(`assets/${nm}.p${k}.webp`))), ph: m.ph } : { img }) : S[nm].raw ? { img } : S[nm].tinted ? { img, soft: S[nm].count >= 24 || fxDrawn(nm) ? null : await loadImg(`assets/${nm}_soft.webp`) }   // khói ám màu sẵn: dùng thẳng ảnh (không canvas -> iPhone không mất hình); sheet tự vẽ đoạn tan không cần bản nhoè
+  const m = S[nm], img = m.anims && m.pages ? null : await loadImg(`assets/${nm}${m.fr ? '.a0' : ''}.webp`);   // hiệu ứng đã xếp gọn: 1 trang .a0
+  IMG[nm] = m.anims ? (m.pages ? { pg: await Promise.all([...Array(m.pages).keys()].map((k) => loadImg(`assets/${nm}.${m.fr ? 'a' : 'p'}${k}.webp`))), ph: m.ph } : { img }) : S[nm].raw ? { img } : S[nm].tinted ? { img, soft: S[nm].count >= 24 || fxDrawn(nm) ? null : await loadImg(`assets/${nm}_soft.webp`) }   // khói ám màu sẵn: dùng thẳng ảnh (không canvas -> iPhone không mất hình); sheet tự vẽ đoạn tan không cần bản nhoè
     : { img: tintFx(img), soft: tintFx(await loadImg(`assets/${nm}_soft.webp`)) };
 }
 const decodeImgs = (L) => Promise.all(L.filter((i) => i && i.decode).map((i) => i.decode().catch(() => {})));

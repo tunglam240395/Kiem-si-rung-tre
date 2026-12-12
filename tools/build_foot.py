@@ -11,6 +11,14 @@ FOOT_NM = ['hero', 'ninja', 'elite', 'cqua', 'bi', 'bigbi', 'chu']
 GSH_NM = ['bi', 'bigbi']
 
 def alpha(A, nm, m):
+    if m.get("fr"):   # sheet đã xếp gọn (pack_sheets.py): dựng lại lưới ô cũ, ngoài phần có hình = trong suốt
+        pg = [np.asarray(Image.open(os.path.join(A, f"{nm}.a{k}.webp")).convert("RGBA"))[..., 3] for k in range(m["pages"])]
+        cw = m["cell"]; ch = m.get("cellH", cw); C = m["cols"]; n = max([int(i) for i in m["fr"]] + frames(m)) // C + 1
+        a = np.zeros((n * ch, C * cw), np.uint8)
+        for i, (x, y, w, h, ox, oy) in m["fr"].items():
+            i = int(i); k, y = divmod(y, m["ph"]); x0, y0 = (i % C) * cw + ox, (i // C) * ch + oy
+            a[y0:y0 + h, x0:x0 + w] = pg[k][y:y + h, x:x + w]
+        return a
     if m.get("pages"): return np.concatenate([np.asarray(Image.open(os.path.join(A, f"{nm}.p{k}.webp")).convert("RGBA"))[..., 3] for k in range(m["pages"])], 0)
     return np.asarray(Image.open(os.path.join(A, nm + ".webp")).convert("RGBA"))[..., 3]
 
