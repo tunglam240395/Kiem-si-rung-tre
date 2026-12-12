@@ -240,3 +240,96 @@ Animation (plays once): the crocodile, floating in deep water, TURNS AROUND IN P
 Keep it IN PLACE: the middle of the body stays at the center of the cell in every frame, the top of the back at the same height. In frames 1 and 24 the crocodile fills about 90% of the cell width; in the middle frames it is shorter because it is bent, but it is the SAME SIZE (same scale), nothing cropped.
 Draw the WHOLE crocodile (the game hides the part under water itself: the water line will be at the top of its back).
 ```
+
+## Cá sấu: vẽ lại ĐỚP + thêm LẶN, cả hai đều LÚC ĐANG BƠI
+(K5 cũ: cá sấu chống 4 chân như đứng trên cạn lúc đớp. Cá sấu dưới sông luôn đang bơi -> đớp và lặn đều bắt đầu từ dáng bơi K4b, đuôi vẫn quẫy.)
+Cả 2 sheet: đính kèm k0_chuan.jpg (thứ nhất) + mau_ca_sau.jpg (thứ hai) + k4b_boi.jpg (thứ ba, sheet bơi). Tên lưu: k5b_dop, k10_lan.
+
+### K5b. Đớp khi đang bơi (k5b_dop, 3x8 = 24 khung, không lặp)
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the raft, the ninjas, water or scenery. The THIRD attached image is this crocodile's SWIMMING animation sheet: its frame 1 is the swimming pose this animation starts from (legs folded back flat against the sides, feet pointing to the tail, big S-shaped tail wave), copy that pose and size exactly.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 3 columns x 8 rows = 24 frames, equal-size cells (cells 3 times wider than tall), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT in every frame, eyes always on its prey to the left. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no shadow, no ground line, no text, no numbers, no UI.
+Animation (plays once): while SWIMMING forward to the left, the crocodile ATTACKS A SWIMMER'S LEGS, like a real crocodile ambush. It is swimming in deep water the whole time, NEVER standing: NO legs standing under the body, the belly is NOT resting on a flat line, the body stays almost HORIZONTAL (it does NOT rear up). The legs stay folded back against the body all the time.
+- Frames 1-5: swimming exactly like the swimming sheet (the tail wave keeps going), then the tail coils to one side, gathering power, the head sinks a little lower.
+- Frames 6-11: one huge sweep of the TAIL drives the whole body forward; the jaws open WIDE just at the water line (the upper jaw and the eyes above it, the lower jaw below it), sharp teeth, the head only lifts a little.
+- Frames 12-14: the jaws SNAP shut hard at the front, at the level of the water line (where a swimmer's legs are).
+- Frames 15-19: it twists and jerks its head hard to one side and back with the jaws clamped shut (a brutal tug, the body rolls a little so we see a bit of its pale belly), the tail thrashes.
+- Frames 20-24: it lets go and swims on, back into the swimming pose (frame 24 = the swimming pose of frame 1).
+Keep it IN PLACE (the game moves it forward): the top of the back at the same height, only the lunge moves it a little to the left and back. Draw the WHOLE crocodile (the game hides the part under water itself: the water line is at the top of its back, only the eyes, nostrils, back spikes and the open upper jaw stay above it). Nothing cropped. Same size in every frame, filling about 85% of the cell width in frame 1.
+```
+
+### K10. Lặn khi đang bơi (k10_lan, 3x8 = 24 khung, không lặp)
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the raft, the ninjas, water or scenery. The THIRD attached image is this crocodile's SWIMMING animation sheet: its frame 1 is the swimming pose this animation starts from (legs folded back flat against the sides, feet pointing to the tail, big S-shaped tail wave), copy that pose and size exactly.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 3 columns x 8 rows = 24 frames, equal-size cells (cells 2 times wider than tall), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT in every frame. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no bubbles, no shadow, no ground line, no text, no numbers, no UI.
+Animation (plays once): while SWIMMING forward to the left, the crocodile DIVES DOWN into deep water and disappears, smoothly and silently, without stopping. It keeps swimming the whole time: the legs stay folded back against the body, the TAIL keeps sweeping in the big S-shaped wave of the swimming sheet (2 full tail sweeps in the 24 frames), never standing.
+- Frames 1-4: swimming exactly like the swimming sheet, body horizontal, the top of the back in the upper part of the cell.
+- Frames 5-10: still swimming, it tips its snout DOWN, the head points down-left, the neck bends, the back arches.
+- Frames 11-18: swimming on, the whole body follows the head DOWN along a smooth curve, head first, the hips following, tilted about 30 degrees, head lower.
+- Frames 19-24: the tail follows the body down, still sweeping; by frame 24 the whole crocodile is low in the cell, tilted head-down, still swimming.
+Keep it IN PLACE horizontally (the game moves it forward): the middle of the body stays at the same left-right position; it only goes DOWN, by about its own body height from frame 1 to frame 24. The cell must be tall enough: the whole crocodile always fits inside the cell, nothing cropped. Same size (same scale) in every frame, filling about 85% of the cell width in frame 1.
+Draw the WHOLE crocodile (the game hides the part under water itself: the water line is at the top of its back in frame 1, so as it goes down it disappears under the water).
+```
+
+## Thêm 2 dáng ĐỚP (game chọn ngẫu nhiên giữa K5b, K5c, K5d; K5d hiếm và đau hơn)
+Cả 2 sheet: đính kèm k0_chuan.jpg (thứ nhất) + mau_ca_sau.jpg (thứ hai) + k4b_boi.jpg (thứ ba). Tên lưu: k5c_dop2, k5d_dopmanh.
+
+### K5c. Đớp nhanh 2 phát, thấp sát mặt nước (k5c_dop2, 3x8 = 24 khung, không lặp)
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the raft, the ninjas, water or scenery. The THIRD attached image is this crocodile's SWIMMING animation sheet: its frame 1 is the swimming pose this animation starts from (legs folded back flat against the sides, feet pointing to the tail, big S-shaped tail wave), copy that pose and size exactly.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 3 columns x 8 rows = 24 frames, equal-size cells (cells 3 times wider than tall), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT in every frame, eyes always on its prey to the left. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no shadow, no ground line, no text, no numbers, no UI.
+Animation (plays once): while SWIMMING forward to the left, the crocodile makes TWO QUICK SNAPS at a swimmer's legs, fast and sneaky, staying LOW in the water. It is swimming the whole time, NEVER standing: no legs under the body, the legs stay folded back against the body, the body stays horizontal and low (it does NOT rise up).
+- Frames 1-4: swimming exactly like the swimming sheet, the head sinks a little lower.
+- Frames 5-9: FIRST SNAP: the head whips sideways toward the viewer and forward, the jaws flash open and slam shut at the water line (upper jaw above it, lower jaw below it), the neck twists.
+- Frames 10-12: the head swings back to straight, the jaws a little open, the tail sweeps hard.
+- Frames 13-17: SECOND SNAP, harder: the head whips forward-left again, the jaws open wider and SLAM shut at the water line, the body jerks forward a little.
+- Frames 18-24: the jaws close, the head settles, it swims on, back into the swimming pose (frame 24 = the swimming pose of frame 1).
+Keep it IN PLACE (the game moves it forward): the top of the back at the same height, only the snaps move the head a little forward. Draw the WHOLE crocodile (the game hides the part under water itself: the water line is at the top of its back, only the eyes, nostrils, back spikes and the open upper jaw stay above it). Nothing cropped. Same size in every frame, filling about 85% of the cell width in frame 1.
+```
+
+### K5d. Đớp cực mạnh: vồ bật khỏi nước + lăn tử thần (k5d_dopmanh, 3x10 = 30 khung, không lặp)
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the raft, the ninjas, water or scenery. The THIRD attached image is this crocodile's SWIMMING animation sheet: its frame 1 is the swimming pose this animation starts from (legs folded back flat against the sides, feet pointing to the tail, big S-shaped tail wave), copy that pose and size exactly.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 3 columns x 10 rows = 30 frames, equal-size cells (cells 2 times wider than tall), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT in every frame, eyes always on its prey to the left. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no shadow, no ground line, no text, no numbers, no UI.
+Animation (plays once): the crocodile's MOST BRUTAL ATTACK, an explosive ambush bite followed by a DEATH ROLL, like a real crocodile killing big prey. It comes out of swimming and goes back to swimming, NEVER standing: no legs standing under the body, the legs are folded back or flail in the air, they never touch a ground.
+- Frames 1-5: swimming exactly like the swimming sheet, then it sinks lower, the tail coils hard to one side, the whole body tenses.
+- Frames 6-11: it EXPLODES forward and upward: one massive sweep of the tail launches the front half of the body out of the water at a steep angle (about 35 degrees, head up), the jaws gape ENORMOUSLY wide, every tooth showing, the front legs thrown back against the body, the back half and the tail still low.
+- Frames 12-14: at the top of the lunge the jaws SLAM shut with all its force, the head jerks.
+- Frames 15-17: the front half crashes back DOWN with the jaws clamped shut, heavy and violent.
+- Frames 18-26: DEATH ROLL with the jaws still clamped: the whole body spins over around its long axis, one full roll: first we see its side, then its pale yellow belly and the legs sticking up, then the other side, then the back again; the tail whips around with the roll.
+- Frames 27-30: it lets go and swims on, back into the swimming pose (frame 30 = the swimming pose of frame 1).
+Keep the middle of the body near the center of the cell; the lunge moves the head up and to the left, the roll happens in place. Draw the WHOLE crocodile (the game hides the part under water itself: in the swimming frames the water line is at the top of its back). Nothing cropped, even at the top of the lunge. Same size in every frame, filling about 85% of the cell width in frame 1.
+```
+
+## Cá sấu ngoi lên cắn nát bè (2 sheet chạy cùng lúc, cùng 24 khung, cùng nhịp)
+Bè: bè gỗ thường (mau_be_thuong.png, chính là raft.webp trong game).
+K11 đính kèm: k0_chuan.jpg (thứ nhất) + mau_ca_sau.jpg (thứ hai) + mau_be_thuong.png (thứ ba). Tên lưu: k11_canbe.
+R2 đính kèm: mau_be_thuong.png (thứ nhất). Tên lưu: r2_benat.
+
+### K11. Cá sấu thẳng đứng ngoi lên cắn bè (k11_canbe, 6x4 = 24 khung, không lặp)
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the ninjas, water or scenery. The THIRD attached image is the wooden log raft of my game, ONLY for the look of the broken piece of log in the crocodile's jaws; do NOT draw the raft itself.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 6 columns x 4 rows = 24 frames, equal-size cells (cells 2 times TALLER than wide), read left-to-right, top-to-bottom. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no bubbles, no shadow, no text, no numbers, no UI.
+Animation (plays once): the crocodile shoots up from deep water STRAIGHT UP, VERTICAL, head up, and bites a raft above it from below with enormous force, then drops back. The body is VERTICAL the whole time (head at the top, tail hanging down), seen from the side, the snout pointing straight UP, its belly toward the left.
+- Frames 1-4: deep below, it rises fast, vertical, jaws closed, the tail driving it upward with strong sweeps.
+- Frames 5-8: still rising, faster, the jaws open WIDER AND WIDER pointing straight up, every tooth showing.
+- Frames 9-10: the head bursts up to the top of the cell, the jaws gaping ENORMOUSLY wide, the front legs flung out to the sides, claws spread.
+- Frames 11-12: the jaws SLAM shut with crushing force at the top of the cell (where the raft is), the head jerks.
+- Frames 13-18: with the jaws clamped on a broken chunk of wooden log, it THRASHES its head violently left and right, the whole body twisting, the front legs clawing, the tail whipping below.
+- Frames 19-24: it lets the broken log fall from its jaws and slides back DOWN tail-first, still vertical, the jaws closing, sinking back toward the bottom of the cell.
+Water line (the game hides the part under water itself, so draw the WHOLE crocodile): it is at about 40% of the cell height from the top. In frames 1-4 the whole crocodile is below it; at the top of the bite (frames 10-18) the head, the neck and the front legs are above it; in frame 24 it is below it again.
+Keep it centered left-right in every frame. Same size (same scale) in every frame, nothing cropped: the crocodile's length is about 90% of the cell height.
+```
+
+### R2. Bè gỗ bị cắn nát bươm (r2_benat, 6x4 = 24 khung, không lặp, cùng nhịp với K11)
+```
+The attached image is the wooden log raft of my 2D game. Use it as the EXACT reference for the logs, colors, rope lashings, outline style and proportions.
+Create a 2D game sprite sheet of this raft being SMASHED TO PIECES from below by a huge crocodile bite (the game draws the crocodile itself, do NOT draw it): a grid of 6 columns x 4 rows = 24 frames, equal-size cells (cells 2 times wider than tall), read left-to-right, top-to-bottom. Side view exactly like the attached image. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no shadow, no text, no numbers, no UI.
+Animation (plays once):
+- Frames 1-6: the raft floats, intact; in frames 5-6 it jolts a little from a hit below.
+- Frames 7-10: it is hit hard from below in the MIDDLE: the middle bulges UP, the logs bend and crack, the ropes strain, the two ends tip down.
+- Frames 11-12: it BURSTS APART in the middle: logs snap in two with jagged splintered ends, ropes snap, a spray of wooden splinters and chips explodes upward.
+- Frames 13-18: the broken logs, half-logs and rope pieces fly UP and outward to both sides, spinning, splinters everywhere; a gap in the middle.
+- Frames 19-24: the pieces fall back down, splinters fall; by frame 24 the broken logs and pieces lie scattered and floating FLAT at the raft's original water level, in a wider area than the raft, with a big gap in the middle, nothing flying any more.
+Water line: at the bottom of the logs of the intact raft (frame 1), about 75% of the cell height from the top; the floating pieces in frame 24 lie on that same line. The intact raft fills about 60% of the cell width, centered; the flying pieces must stay inside the cell, nothing cropped. Same scale in every frame.
+```

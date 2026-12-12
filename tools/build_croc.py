@@ -15,8 +15,9 @@ OUT = sys.argv[1:] or [os.path.join(ROOT, "game", "assets")]
 CROC_L = 545.0     # dài mõm -> chóp đuôi trong game (đo trên ảnh mẫu: 2.5 lần chiều cao Nam)
 # sheet game, ảnh gốc, cột, hàng, khung chuẩn (nằm thẳng, đủ dài) để đo cỡ + neo
 SRC = [("krtied", "k1_troi", 3, 6, 9), ("krfree", "k2_coi", 3, 8, 0), ("krleap", "k3_nhay", 3, 8, 0),
-       ("krswim", "k4b_boi", 3, 8, 0), ("krbite", "k5_dop", 3, 8, 0), ("krhurt", "k6_dau", 3, 5, 0), ("krdeath", "k7_chet", 3, 6, 0),
-       ("krtread", "k8_boidung", 3, 8, 0), ("krturn", "k9_xoay", 3, 7, 0)]   # (krswim cũ: k4_boi -> vẽ lại k4b_boi)
+       ("krswim", "k4b_boi", 3, 8, 0), ("krbite", "k5b_dop", 3, 8, 0), ("krhurt", "k6_dau", 3, 5, 0), ("krdeath", "k7_chet", 3, 6, 0),
+       ("krtread", "k8_boidung", 3, 8, 0), ("krturn", "k9_xoay", 3, 7, 0),
+       ("krbite2", "k5c_dop2", 3, 8, 0), ("krbite3", "k5d_dopmanh", 3, 10, 0), ("krdive", "k10_lan", 3, 8, 0)]   # (krbite cũ: k5_dop -> vẽ lại k5b_dop: đớp lúc đang bơi)   # (krswim cũ: k4_boi -> vẽ lại k4b_boi)
 ONLY = set(os.environ["KR_ONLY"].split(",")) if os.environ.get("KR_ONLY") else None
 TOP = {"krtread", "krturn"}   # neo theo ĐỈNH LƯNG khung chuẩn, đặt cao hơn neo đúng bằng chiều cao khung chuẩn krswim -> lưng ngang mặt nước như krswim
 # sheet xoay người: ô ảnh gốc 7:1 (không phải 3:1) -> hình bị ép dẹt theo chiều dọc; khung cuối (đã quay phải) vẽ dài hơn khung đầu.
@@ -143,13 +144,28 @@ def row_fix(fr, nm):
         for f in fr: f["dy"] = 0.0 if f["row"] in ok else ref - mt[f["row"]]
         print("   dời hàng bị ép", {r: round(ref - mt[r], 1) for r in rows if r not in ok})
 
-GRID = {"krswim", "krtread", "krturn"}
-BACK = {"krswim": 143}   # đỉnh lưng khung chuẩn cao hơn neo bấy nhiêu px (krswim cũ k4_boi: 143, krbite: 146)   # sheet vẽ lại (ChatGPT): ô không đều -> theo đường kẻ thật
+GRID = {"krswim", "krtread", "krturn", "krbite", "krbite2", "krbite3", "krdive"}
+NOFIX = {"krbite2", "krdive", "krbite3"}   # ô đều nhau (hoặc ô cao thấp theo dáng vẽ, krbite3): không kéo giãn từng hàng
+# ô bị ép dẹt cả sheet (k5c ô 8:1, k5d ô 5:1 thay vì 3:1, 2:1): kéo giãn dọc cả sheet cho khung 0 (dáng bơi thẳng) đúng tỉ lệ dài / dày thân như krswim
+ASPECT = {"krbite2", "krbite3"}
+ALIGN = {"krbite3": ([0], [7, 8, 9])}   # hàng (sau cú lăn, bơi lại) vẽ lệch cao trong ô: đưa lưng giữa thân về mức hàng chuẩn
+BACK = {"krswim": 143, "krbite": 143, "krbite2": 143, "krbite3": 143, "krdive": 143}   # đỉnh lưng khung chuẩn cao hơn neo bấy nhiêu px (krswim cũ k4_boi: 143, krbite: 146)   # sheet vẽ lại (ChatGPT): ô không đều -> theo đường kẻ thật
 sheets = {}; TORSO = {}
 for nm, raw, C, R, ref in SRC:
     if ONLY and nm not in ONLY and nm not in ("krswim", "krtied", "krfree"): continue
     fr = frames_of(raw, C, R, nm in GRID); f0 = fr[ref]
-    if nm in GRID: row_fix(fr, nm)
+    if nm == "krswim": ASW = f0["im"].shape[1] / torso(f0["im"][..., 3] > 128)
+    if nm in GRID and nm not in NOFIX: row_fix(fr, nm)
+    if nm in ASPECT:
+        a0 = f0["im"][..., 3] > 128; s0 = (f0["im"].shape[1] / torso(a0)) / ASW
+        for f in fr: f["sy"] = f.get("sy", 1) * s0
+        print(nm, "kéo giãn dọc cả sheet x%.3f" % s0)
+    if nm in ALIGN:
+        rr, rows = ALIGN[nm]; mt = lambda r: float(np.median([f["y"] + thick(f, top=True) for f in fr if f["row"] == r]))
+        ref_t = float(np.median([mt(r) for r in rr])); dd = {r: ref_t - mt(r) for r in rows}
+        for f in fr:
+            if f["row"] in dd: f["dy"] = dd[f["row"]] * f.get("sy", 1)
+        print("   dời hàng", {r: round(v, 1) for r, v in dd.items()})
     k = CROC_L / f0["im"].shape[1]
     ax, ay = f0["x"] + f0["im"].shape[1] / 2, f0["y"] + f0["im"].shape[0]    # neo trong toạ độ ô (gốc)
     if nm in BACK: ay = f0["y"] + BACK[nm] / k   # vẽ lại không chân chống: neo theo đỉnh lưng cho lưng / mắt ngang mặt nước như bản cũ
