@@ -2455,7 +2455,7 @@ function updCroc(e, dt) {
     if (ev(2)) { krSplash(sn - e.face * 40, true, 0.45, e.face); waveBit(sn, 0.5, e.face); waveBit(e.x + e.face * KR.half * 0.4, 0.45, 0, 'radial'); }   // giật mình ngóc đầu, chân trước văng ra quạt nước (k6b khung 3-6)
     if (ev(7)) { waveBit(tl, 0.55, -e.face); krSplash(tl, true, 0.4, -e.face); }   // quất đuôi vụt lên (khung 8-9)
     if (ev(11)) { krSplash(tl - e.face * 20, false, 0.6, -e.face); krSplash(sn - e.face * 40, false, 0.5, e.face); waveBit(sn, 0.5, 0, 'radial'); waterDisturb(e.x, 0.4, 1); }   // đầu, đuôi đập xuống nước (khung 12)
-    if (e.done) krSet(e, 'swim', krPick(e), 0.12); return; }
+    if (e.done) { krSet(e, 'swim', 'krswim', 0.12); e.pickT = KR.pickT + 0.2; } return; }   // khung cuối = dáng bơi: về bơi trước, rồi mới phanh (krstop) sang bơi đứng
   if (e.state === 'smash') { krSmash(e, dt); return; }
   if (e.state === 'ram') { krRam(e, dt); return; }
   if (e.state === 'bite') {
@@ -2474,7 +2474,7 @@ function updCroc(e, dt) {
       const d = (P.x - e.x) * e.face, onEdge = !P.wet && raftAt(P.x) && Math.abs(P.x - sn) < KR.edgeHit;
       if ((P.wet && d > KR.reach[0] && d < KR.reach[1] + KR.half - 200) || onEdge) { e.hitDone = true; damagePlayer(B.dmg, { x: sn, face: -e.face }); } }
     for (const [, h] of B.hit) if (ev(h + 1)) waveBit(e.x, 0.45, 0, 'radial');   // thân hạ xuống lại
-    if (e.done) { krSet(e, 'swim', krPick(e), 0.12); e.cd = rand(KR.cd[0], KR.cd[1]); e.hi = -1; }
+    if (e.done) { krSet(e, 'swim', 'krswim', 0.12); e.pickT = KR.pickT + 0.2; e.cd = rand(KR.cd[0], KR.cd[1]); e.hi = -1; }
     krWater(e, dt); return;
   }
   // bơi: tới chỗ đớp được Nam (Nam dưới nước: mõm sát Nam; Nam trên bè: rình mép bè gần Nam)
