@@ -3224,12 +3224,12 @@ function renderTop(dt) {
     ctx.fillText('A / D di chuyển  ·  W nhảy  ·  J chém (combo 3 đòn)  ·  K giữ để đỡ', W / 2, 215);
     if (Math.floor(clock * 1.6) % 2 === 0) { ctx.font = `700 24px ${FONT_U}`; ctx.fillStyle = '#ffcf8a'; ctx.fillText('Nhấn Enter hoặc chạm để bắt đầu', W / 2, 580); }
     if (best) { ctx.font = `600 16px ${FONT_U}`; ctx.fillStyle = '#a9b3a3'; ctx.fillText('Kỷ lục: ' + best, W / 2, 615); }
-    ctx.font = `600 16px ${FONT_U}`; ctx.fillStyle = '#d8ccb0'; ctx.fillText('Chọn màn: phím 1–4 hoặc ↑ ↓, rồi Enter (hoặc bấm vào ô)', W / 2, 284);
+    ctx.font = `600 16px ${FONT_U}`; ctx.fillStyle = '#d8ccb0'; ctx.fillText(`Chọn màn: phím 1–${MAPS.length} hoặc ↑ ↓, rồi Enter (hoặc bấm vào ô)`, W / 2, 284);
     for (let i = 0; i < MAPS.length; i++) {
       const b = MAPBTN(i), on = i === mapSel;
       ctx.fillStyle = on ? 'rgba(255,207,138,.92)' : 'rgba(20,14,10,.6)'; ctx.fillRect(b.x, b.y, b.w, b.h);
       ctx.lineWidth = 2; ctx.strokeStyle = on ? '#fff3dc' : 'rgba(234,217,184,.5)'; ctx.strokeRect(b.x, b.y, b.w, b.h);
-      ctx.font = `700 19px ${FONT_U}`; ctx.fillStyle = on ? '#2a1a0e' : '#ead9b8'; ctx.fillText(`${i + 1}. ${MAPS[i].name}`, b.x + b.w / 2, b.y + 31);
+      ctx.font = `700 19px ${FONT_U}`; ctx.fillStyle = on ? '#2a1a0e' : '#ead9b8'; ctx.fillText(`${i + 1}. ${MAPS[i].name}`, b.x + b.w / 2, b.y + 29);
     }
   } else {
     hud();
@@ -3253,15 +3253,16 @@ function frame(ts) {
   for (const k in pressed) pressed[k] = false;
   requestAnimationFrame(frame);
 }
-// chọn màn ở màn hình đầu (để test nhanh): 1–4 hoặc ← → rồi Enter, hoặc bấm vào ô
+// chọn màn ở màn hình đầu (để test nhanh): 1–5 hoặc ← → rồi Enter, hoặc bấm vào ô
 const MAPS = [
   { name: 'Rừng tre', x: 260 },
   { name: 'Cầu gỗ', x: S.bg4 && S.bg4.bridge ? S.bg4.bridge[0] - 300 : 3700 },
   { name: 'Sông', x: S.river ? S.river.pierEnd - 500 : 12000 },
+  { name: 'Cá sấu', x: S.river && S.river.rafts.find((r) => r.croc) ? S.river.rafts.find((r) => r.croc).x - 600 : 18400 },   // ngay trước bè cá sấu (ải ninja dưới sông đã qua)
   { name: 'Đại sảnh · Chú', hall: true },
 ];
 let mapSel = 0;
-const MAPBTN = (i) => ({ x: W / 2 - 170, y: 300 + i * 58, w: 340, h: 48 });
+const MAPBTN = (i) => ({ x: W / 2 - 170, y: 298 + i * 52, w: 340, h: 44 });
 function goMap(m) {
   if (m.hall) { if (LATE.hall) enterHall(); else HALL_PEND = true; return; }
   P.x = m.x; camX = clamp(m.x - W * 0.42, 0, WORLD_END - W);

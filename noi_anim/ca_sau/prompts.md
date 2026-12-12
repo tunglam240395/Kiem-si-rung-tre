@@ -333,3 +333,18 @@ Animation (plays once):
 - Frames 19-24: the pieces fall back down, splinters fall; by frame 24 the broken logs and pieces lie scattered and floating FLAT at the raft's original water level, in a wider area than the raft, with a big gap in the middle, nothing flying any more.
 Water line: at the bottom of the logs of the intact raft (frame 1), about 75% of the cell height from the top; the floating pieces in frame 24 lie on that same line. The intact raft fills about 60% of the cell width, centered; the flying pieces must stay inside the cell, nothing cropped. Same scale in every frame.
 ```
+
+## K8b. Bơi đứng làm lại (k8b_boidung, 3x8 = 24 khung, lặp)
+(K8 trước bị giống đứng trên đất: 4 chân chống thẳng xuống dưới bụng, bụng phẳng như nằm trên sàn.)
+Đính kèm: k0_chuan.jpg (thứ nhất) + mau_ca_sau.jpg (thứ hai) + k4b_boi.jpg (thứ ba). Tên lưu: k8b_boidung.
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the raft, the ninjas, water or scenery. The THIRD attached image is its SWIMMING sprite sheet: keep exactly the same size, look and floating feeling, only the motion changes.
+Create a 2D game sprite sheet of this ONE crocodile: a grid of 3 columns x 8 rows = 24 frames, equal-size cells (cells 2 times wider than tall), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT in every frame. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no bubbles, no shadow, no ground line, no text, no numbers, no UI.
+Animation: a seamless LOOP of the crocodile HOVERING IN PLACE in DEEP water, like a real crocodile resting at the surface: weightless, suspended, nothing under it. It must NOT look like it is standing or lying on the ground.
+- Body posture: the body is SLOPED, the head and shoulders high (at the surface), the hips lower, and the TAIL HANGS DOWN diagonally into the depth, about 30 degrees below horizontal, the tail tip being the LOWEST point of the whole crocodile. The belly is curved, never flat, never on a horizontal line.
+- Legs: NEVER under the body, NEVER pointing straight down, NEVER touching or supporting anything. All four legs are spread OUT to the sides and floating loosely, half-bent, the toes spread wide like hands in water. The front legs reach forward and out near the chest, the back legs trail backward along the base of the tail.
+- Motion: very slow and soft, like drifting. The front feet do slow small sculling strokes (a slow sweep backward, then a relaxed return forward with the toes spread), the back feet do slow small kicks, front and back in alternation. The tail makes a slow gentle sideways sway (its tip moving toward the viewer and away again) to keep balance.
+- The whole crocodile bobs softly up and down (2-3 px) and tilts very slightly with each stroke. Jaws closed, the yellow eye open, angry, looking forward to the left, blinking once.
+Exactly 2 slow paddle cycles in the 24 frames. Frame 24 must flow back into frame 1.
+Draw the WHOLE crocodile (the game hides the part under water itself: the water line will be at the top of its head and the front of its back, only the eyes, the nostrils and the front back-spikes stay above it). Keep it IN PLACE: the head at the same place in every frame (only the small bob), nothing cropped (leave room below for the hanging tail). Same size in every frame, the crocodile filling about 85% of the cell width.
+```
