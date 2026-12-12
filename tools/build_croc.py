@@ -18,7 +18,7 @@ CROC_L = 545.0     # dài mõm -> chóp đuôi trong game (đo trên ảnh mẫu
 SRC = [("krtied", "k1_troi", 3, 6, 9), ("krfree", "k2_coi", 3, 8, 0), ("krleap", "k3_nhay", 3, 8, 0),
        ("krswim", "k4b_boi", 3, 8, 0), ("krbite", "k5b_dop", 3, 8, 0), ("krhurt", "k6b_dau", 3, 6, 0), ("krdeath", "k7_chet", 3, 6, 0),
        ("krtread", "k8b_boidung", 3, 8, 0),
-       ("krbite2", "k5c_dop2", 3, 8, 0), ("krbite3", "k5d_dopmanh", 3, 10, 0), ("krdive", "k10_lan", 3, 8, 0)]   # (krbite cũ: k5_dop -> vẽ lại k5b_dop: đớp lúc đang bơi)   # (krswim cũ: k4_boi -> vẽ lại k4b_boi; krtread cũ k8_boidung giống đứng trên đất -> vẽ lại k8b_boidung)
+       ("krbite2", "k5c_dop2", 3, 8, 0), ("krbite3", "k5e_dopmanh", 3, 8, 0), ("krdive", "k10_lan", 3, 8, 0)]   # (krbite cũ: k5_dop -> vẽ lại k5b_dop: đớp lúc đang bơi)   # (krswim cũ: k4_boi -> vẽ lại k4b_boi; krtread cũ k8_boidung giống đứng trên đất -> vẽ lại k8b_boidung)
 ONLY = set(os.environ["KR_ONLY"].split(",")) if os.environ.get("KR_ONLY") else None
 TOP = {"krtread", "krturn"}   # neo theo ĐỈNH LƯNG khung chuẩn, đặt cao hơn neo đúng bằng chiều cao khung chuẩn krswim -> lưng ngang mặt nước như krswim
 # sheet xoay người: ô ảnh gốc 7:1 (không phải 3:1) -> hình bị ép dẹt theo chiều dọc; khung cuối (đã quay phải) vẽ dài hơn khung đầu.
@@ -44,10 +44,14 @@ def torso(al):   # độ dày thân (px ảnh) của khung, alpha bool
         hs.append(b - t)
     return float(np.percentile(hs, 25))   # khung lặn chạm đáy ô (bị cắt thẳng): mờ dần phần đáy bấy nhiêu px gốc (dưới nước nên chỉ thấy mờ)
 
+MAG_KEY = False   # sheet có khối HỒNG #FF00FF giữ chỗ (mép bè): xoá khối hồng + viền pha hồng / xanh quanh nó (giữ nét viền tối, da nâu của cá sấu)
 def key(rgb):
     R, G, B = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     spill = G - np.maximum(R, B)
     al = np.clip((90.0 - spill) / 55.0, 0, 1)
+    if MAG_KEY:
+        M = ((R > 150) & (B > 150) & (G < 120)).astype(np.uint8); D = cv2.dilate(M, np.ones((5, 5), np.uint8)) > 0
+        al = np.where(D & (B > 0.75 * R) & (B > 80), 0, al)
     G2 = np.where(spill > 0, np.maximum(R, B) + spill * 0.15 * (al < 0.98), G)
     return np.dstack([R, G2, B]), al
 
@@ -150,7 +154,7 @@ NOFIX = {"krbite2", "krdive", "krbite3", "krhurt"}   # ô đều nhau (hoặc ô
 # ô bị ép dẹt cả sheet (k5c ô 8:1, k5d ô 5:1 thay vì 3:1, 2:1): kéo giãn dọc cả sheet cho khung 0 (dáng bơi thẳng) đúng tỉ lệ dài / dày thân như krswim
 ASPECT = {"krbite2", "krbite3"}
 ALIGN = {}   # {sheet: (hàng chuẩn, hàng cần dời)}: hàng vẽ lệch cao trong ô -> đưa lưng giữa thân về mức hàng chuẩn
-KEEP = {"krbite3": 16}   # chỉ dùng N khung đầu: k5d vồ mạnh xong (khung 15 đã bơi thẳng lại); bỏ đoạn lăn tử thần (khung 16-29, người dùng chê xấu)
+KEEP = {}   # (k5d cũ: chỉ dùng 16 khung đầu, bỏ đoạn lăn -> vẽ lại k5e_dopmanh, dùng đủ)   # chỉ dùng N khung đầu: k5d vồ mạnh xong (khung 15 đã bơi thẳng lại); bỏ đoạn lăn tử thần (khung 16-29, người dùng chê xấu)
 BACK = {"krswim": 143, "krbite": 143, "krbite2": 143, "krbite3": 143, "krdive": 143, "krhurt": 143}   # đỉnh lưng khung chuẩn cao hơn neo bấy nhiêu px (krswim cũ k4_boi: 143, krbite: 146)   # sheet vẽ lại (ChatGPT): ô không đều -> theo đường kẻ thật
 sheets = {}; TORSO = {}
 for nm, raw, C, R, ref in SRC:

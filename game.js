@@ -1678,7 +1678,7 @@ function physP(e, ox) {          // Nam: đất (0) / mặt bè (thấp hơn) / 
 // rồi mới đổi sang sheet bơi (neo ở cằm) -> đầu không nhảy vọt 170px khi đổi sheet
 const DIP_C = 170;
 const JPREP = 0.11, GHOST_T = 0.13;
-function ghostOf(p, dz) { p.ghost = { sheet: p.sheet, anim: p.anim, frame: p.frame, face: p.face, dz, t: GHOST_T }; }   // hình cũ mờ dần lúc đổi sheet (bơi <-> đứng)      // cằm Nam cao hơn chân ~170px (sheet hero)
+function ghostOf(p, dz) { const rf = p.state === 'rfall' && S.prhit; if (rf) p.state = 'idle'; p.ghost = { sheet: rf ? 'prhit' : p.sheet, anim: rf ? 'raftfall' : p.anim, frame: rf ? Math.floor(p.hF) : p.frame, face: p.face, dz, t: GHOST_T }; }   // hình cũ mờ dần lúc đổi sheet (bơi <-> đứng)      // cằm Nam cao hơn chân ~170px (sheet hero)
 function swimPhys(p, ox) {
   const zs = swimZ();
   if (!p.wet) { p.wet = true; p.dip = true; p.splashed = false; p.vz = Math.max(p.vz, -520); }
@@ -2049,7 +2049,8 @@ function updPlayer(dt) {
   p.gs = 1; if (onG && p.state !== 'attack') p.airAtk = false;
   p.airT = onG ? 0 : (p.airT || 0) + dt;
   if (onG && !p.wet && solidAt(p.x - 50) && solidAt(p.x + 50)) p.safeX = p.x;
-  if (p.wet) { if (p.state === 'stomp' || p.state === 'stagger' || p.state === 'rfall') p.state = 'idle'; p.stBuf = 0; updSwim(p, dt); return; }
+  if (p.wet && p.state === 'rfall' && p.dip && S.prhit) p.hF = Math.min(S.prhit.anims.raftfall.count - 1, p.hF + dt * PRH.fps);   // đang chìm xuống: anim ngã chạy tiếp
+  if (p.wet) { if (p.state === 'stomp' || p.state === 'stagger' || (p.state === 'rfall' && !(p.dip && S.prhit))) p.state = 'idle'; p.stBuf = 0; const rfk = p.state === 'rfall'; updSwim(p, dt); if (rfk && p.dip) p.state = 'rfall'; return; }
   // bấm xuống lúc nào khi đang ở trên không cũng dậm (kể cả lúc đang chém trên không: nhớ lệnh tới khi chém xong, nếu còn ở trên không)
   p.stBuf = onG ? 0 : pressed.down ? 0.6 : Math.max(0, (p.stBuf || 0) - dt);
   if (p.state === 'swim') p.state = 'idle';
@@ -2059,8 +2060,12 @@ function updPlayer(dt) {
   if (p.state === 'roll') { updRoll(p, dt); return; }
   if (p.state === 'pierce') { updPierce(p, dt); return; }
   if (onG && (['idle', 'run', 'land', 'turn', 'block'].includes(p.state) || (p.state === 'hurt' && p.hurtT < 0.2)) && tryRoll(p, (keys.right ? 1 : 0) - (keys.left ? 1 : 0))) { updRoll(p, dt); return; }
-  if (p.state === 'stagger') { adv(p, dt); p.vx *= Math.pow(0.02, dt); p.stT = (p.stT || 0) + dt; if (p.done || p.stT > 1.4) p.state = 'idle'; phys(p, dt); return; }   // bè bị húc: lùi loạng choạng (không điều khiển được)
-  if (p.state === 'rfall') { adv(p, dt); phys(p, dt); if (!p.wet && p.z <= 0 && p.vz === 0) p.state = 'idle'; return; }   // ngã khỏi bè: rơi xuống nước thì sang bơi (updSwim)
+  if (p.state === 'stagger') { p.stT = (p.stT || 0) + dt; p.vx *= Math.pow(0.02, dt);   // bè bị húc: lùi loạng choạng (không điều khiển được)
+    if (S.prhit) { p.hF += dt * PRH.fps; if (p.hF >= S.prhit.anims.stagger.count) { p.state = 'idle'; setAnim(p, 'idle'); } } else { adv(p, dt); if (p.done || p.stT > 1.4) p.state = 'idle'; }
+    phys(p, dt); return; }
+  if (p.state === 'rfall') { if (S.prhit) p.hF = Math.min(S.prhit.anims.raftfall.count - 1, p.hF + dt * PRH.fps); else adv(p, dt);   // ngã khỏi bè: rơi xuống nước thì sang bơi (updSwim)
+    if (!p.rfGo && p.hF >= PRH.off) { p.rfGo = true; p.vz = PRH.vz; p.vx = p.rfD * PRH.vx; }   // hết chới với: bật ngửa ra ngoài mép bè
+    phys(p, dt); if (p.rfGo && !p.wet && p.z <= 0 && p.vz === 0) { p.state = 'idle'; setAnim(p, 'idle'); } return; }
   if (p.state === 'hurt') { adv(p, dt); p.hurtT -= dt; p.vx *= Math.pow(0.02, dt); if (p.hurtT <= 0) { p.state = 'idle'; } phys(p, dt); return; }
   if (p.carryE) { updCarry(p, dt, onG); return; }
   if ((p.qc || p.state === 'qthrow') && updQua(p, dt)) return;
@@ -2301,7 +2306,7 @@ let CROC = null;
 // 3 kiểu đớp (chọn ngẫu nhiên theo p): rise: khung chồm lên (nước kéo theo đầu), lunge: lao tới, hit: khung ngoạm (trúng thì mất dmg máu),
 const KB = { krbite: { p: 0.5, rise: [6], lunge: [[6, 11]], hit: [[11, 12]], dmg: 2 },
   krbite2: { p: 0.35, rise: [7, 16], lunge: [[7, 10], [16, 19]], hit: [[10, 11], [19, 20]], dmg: 1 },   // đớp nhanh 2 phát, mỗi phát nhẹ
-  krbite3: { p: 0.15, rise: [5], lunge: [[5, 11]], hit: [[11, 12]], dmg: 4, lungeK: 1.3 } };   // vồ cực mạnh (bỏ đoạn lăn tử thần): hiếm, đau
+  krbite3: { p: 0.15, rise: [7], lunge: [[7, 12]], hit: [[12, 13]], dmg: 4, lungeK: 1.3 } };   // vồ cực mạnh (bỏ đoạn lăn tử thần): hiếm, đau
 function krBitePick() { const ks = Object.keys(KB).filter((k) => S[k]); let r = Math.random() * ks.reduce((s, k) => s + KB[k].p, 0);
   for (const k of ks) { r -= KB[k].p; if (r <= 0) return k; } return ks[0] || 'krbite'; }
 const krIn = (c, sp, pad = 0) => sp.some(([a, b]) => c >= a && c < b + pad);
@@ -2582,12 +2587,17 @@ function krRam(e, dt) {
   const r = e.rr, p0 = e.cf; e.rmT += dt;
   if (!r || RV.rafts.indexOf(r) < 0) { krSet(e, 'swim', 'krtread', 0.2); e.rr = null; return; }
   let hit;
-  if (S.krram) { krStep(e, dt); hit = p0 < KR.ramHit && e.cf >= KR.ramHit; }
+  if (S.krram) { krStep(e, dt); hit = p0 < KR.ramHit && e.cf >= KR.ramHit; const sn = e.x + e.face * KR.half, tl = e.x - e.face * KR.half, ev = (k) => p0 < k && e.cf >= k;
+    if (ev(2)) waveBit(sn, 0.3, 0, 'radial');   // lùi lấy đà, chìm thấp xuống
+    if (ev(7)) { waveBit(tl, 0.6, -e.face); waveBit(tl + e.face * 60, 0.4, 0, 'radial'); sfx('swoosh'); }   // quẫy đuôi lao tới
+    if (e.cf >= 11 && e.cf < 16 && Math.random() < dt * 9) waveBit(sn + rand(-30, 30), 0.45, e.face);   // dí đầu đẩy bè: nước sủi quanh cổ
+    if (ev(17)) waveBit(sn - e.face * 60, 0.4, 0, 'radial'); }   // buông ra, lùi lại
   else { krStep(e, dt, true); const t = e.rmT; e.x = e.rx0 + e.face * (t < 0.45 ? -70 * Math.sin(t / 0.45 * Math.PI / 2) : t < 0.6 ? -70 + 90 * (t - 0.45) / 0.15 : 20 - 20 * Math.min(1, (t - 0.6) / 0.5)); hit = e.rmT - dt < 0.6 && e.rmT >= 0.6; e.done = e.rmT > 1.2; }
   if (hit) ramHit(e, r);
   krWater(e, dt);
   if (e.done) { e.x = S.krram ? e.x : e.rx0; krSet(e, 'swim', 'krtread', 0); e.gh = null; e.rr = null; e.cd = rand(KR.cd[0], KR.cd[1]); e.pickT = KR.pickT; }
 }
+const PRH = { fps: 20, off: 12, vz: 330, vx: 240 };   // sheet prhit (stagger / raftfall): ngã khỏi bè: chới với tại mép tới khung off rồi bật ngửa ra khỏi bè
 function ramHit(e, r) {
   const d = e.face, sn = e.x + d * KR.half;
   e.rams = (e.rams || 0) + 1;
@@ -2596,8 +2606,9 @@ function ramHit(e, r) {
   if (P.state === 'dead' || P.wet || raftAt(P.x) !== r || hz(P) > 30 || P.state === 'roll') return;
   const edge = d > 0 ? r.x + r.w - 55 : r.x + 55, room = (edge - P.x) * d;   // khoảng còn lại tới mép bè phía bị đẩy
   P.face = -d; P.vz = 0; P.combo = 0; P.buf = false;
-  if (room < KR.ramEdge) { P.state = 'rfall'; P.vz = 380; P.vx = d * Math.max(260, (room + 60) / (2 * P.vz / G)); setAnim(P, S.hero.anims.raftfall ? 'raftfall' : 'hurt'); }   // sát mép: ngã ngửa xuống sông
-  else { P.state = 'stagger'; P.stT = 0; P.vx = d * Math.min(KR.ramKb, (room - 15) * 3.9); setAnim(P, S.hero.anims.stagger ? 'stagger' : 'hurt'); }   // mất thăng bằng: lùi lại mấy bước
+  P.hF = 0; setAnim(P, 'hurt');   // hình tạm nếu thiếu sheet prhit
+  if (room < KR.ramEdge) { P.state = 'rfall'; P.rfD = d; P.rfGo = !S.prhit; if (P.rfGo) { P.vz = 380; P.vx = d * Math.max(260, (room + 60) / (2 * P.vz / G)); } else P.vx = d * Math.max(0, room - 12) / (PRH.off / PRH.fps); }   // sát mép: chới với lùi tới mép rồi ngã ngửa xuống sông
+  else { P.state = 'stagger'; P.stT = 0; P.vx = d * Math.min(KR.ramKb, (room - 15) * 3.9); }   // mất thăng bằng: lùi lại mấy bước
 }
 function updDebris(dt) {
   const n = S.raftbreak ? S.raftbreak.anims.a.count : 1, [L, F] = KR.debrisLife;
@@ -3054,6 +3065,7 @@ function drawEntity(e) {
   if (e.pierced && e.state === 'dead' && S.npcorpse) { drawSprite('npcorpse', 'lie', 0, x, y, e.face, 1, 0, alpha, null); return; }   // nằm lại đúng như khung cuối anim (cùng cỡ)
   if (e === P && P.state === 'rturn' && S.prturn) { drawSprite('prturn', 'rturn', P.rtF || 0, x, y, e.face, s, e.flash, alpha, null); return; }   // chạy quay đầu
   if (e === P && (P.state === 'dash' || P.state === 'stomp' || P.state === 'crouch' || P.state === 'crawl' || P.state === 'crup') && S.ncrouch) { drawSprite('ncrouch', P.state === 'crup' ? P.crA : P.state, P.state === 'dash' ? P.dF : P.state === 'stomp' ? P.stF : P.crF, x, y, e.face, s, e.flash, alpha, null); return; }   // lao đâm / cúi / bò
+  if (e === P && (P.state === 'stagger' || P.state === 'rfall') && S.prhit) { drawSprite('prhit', P.state === 'stagger' ? 'stagger' : 'raftfall', Math.floor(P.hF || 0), x, y, e.face, s, e.flash, alpha, null); return; }   // bè bị cá sấu húc: loạng choạng / ngã khỏi bè
   if (e === P && P.state === 'roll' && S.proll) { drawSprite('proll', 'roll', P.rollF || 0, x, y, e.face, s, e.flash, 1, null); return; }   // lăn thoát khỏi góc
   if (e === P && latch) { drawSprite(latch.sh, latch.an, latch.f, x, y, e.face, s, e.flash, alpha, null); return; }   // Bi ngoạm áo: Nam + Bi chung một sheet
   if (e.bi) { drawSprite(e.sheet, e.anim, e.frame, x, y, -e.face, s, e.flash, alpha, null); return; }   // sheet Bi quay trái
@@ -3350,7 +3362,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
 // Tải theo đợt: đợt đầu chỉ những gì rừng + cầu cần (vào game sớm, ~1/2 dung lượng). Sông (Nam bơi / bám bè, ninja nước, cá sấu, 3 ninja kéo bè)
 // và đại sảnh tải ngầm ngay sau khi vào game, giải mã ngoài luồng chính (img.decode) rồi đẩy lên GPU từng sheet một mỗi khung hình.
 // Nếu người chơi tới gần sông / vào sảnh mà chưa tải xong: dừng cảnh, hiện "Đang tải…" (chọn màn Sông / Đại sảnh ngay từ đầu).
-const RIVER_LATE = new Set(['swim', 'cling', 'wninja', 'wninja2']);
+const RIVER_LATE = new Set(['swim', 'cling', 'wninja', 'wninja2', 'prhit']);
 const lateOf = (nm) => (HALL_ONLY.has(nm) ? 'hall' : RIVER_LATE.has(nm) || /^(kr[a-z]+|cn[A-C][a-z]+)$/.test(nm) ? 'river' : null);
 const LATE = { river: false, hall: false }, WARMQ = []; let HALL_PEND = false, BOOTED = false;
 async function loadSheet(nm) {

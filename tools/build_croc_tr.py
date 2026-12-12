@@ -1,5 +1,5 @@
 """Cá sấu: 2 anim chuyển tiếp giữa bơi đứng (krtread) và bơi (krswim), chạy sau build_croc.py (đọc cách đặt khung đã có trong sprites.js).
-  krgo   (k12_dungsangboi): bơi đứng -> bơi;  krstop (k13_boisangdung): bơi -> bơi đứng.
+  krgo   (k12_dungsangboi): bơi đứng -> bơi;  krstop (k13_boisangdung): bơi -> bơi đứng; krturn (k9b_xoay); krram (k14_hucbe): húc bè, bơi đứng -> bơi đứng.
 Khung đầu / khung cuối khớp ĐÚNG chỗ và cỡ khung 0 của sheet trước / sau (họa sĩ vẽ gần giống nhưng không trùng):
 phép đặt A (khớp khung đầu với sheet trước: mép mõm, đỉnh lưng, chiều dài) và B (khớp khung cuối với sheet sau); khung giữa nội suy A -> B
 theo thứ tự khung, giữ chuyển động họa sĩ vẽ trong ô. Phóng một lần từ ảnh gốc, cùng tỉ lệ ngang / dọc (không méo).
@@ -14,14 +14,14 @@ exec(_src[_src.index("ROOT ="):_src.index("GRID = {")].replace("OUT = sys.argv[1
 OUT = sys.argv[1:] or [os.path.join(ROOT, "game", "assets")]
 # (tên, ảnh gốc, cột, hàng, sheet khớp khung đầu, sheet khớp khung cuối, khung cuối lật ngược: xoay người quay TRÁI -> PHẢI, khung cuối = krtread lật gương quanh neo)
 TR = [("krgo", "k12_dungsangboi", 3, 6, "krtread", "krswim", False), ("krstop", "k13_boisangdung", 3, 6, "krswim", "krtread", False),
-      ("krturn", "k9b_xoay", 3, 8, "krtread", "krtread", True)]
+      ("krturn", "k9b_xoay", 3, 8, "krtread", "krtread", True), ("krram", "k14_hucbe", 3, 8, "krtread", "krtread", False)]   # krram: húc bè (khối hồng = mép bè, xoá đi)
 db = json.loads(open(os.path.join(OUT[0], "sprites.js")).read().split("=", 1)[1].strip().rstrip(";"))
 def place(nm):   # khung 0 của sheet trong game: (trái, trên, rộng) so với neo
     m = db[nm]; x, y, w, h, ox, oy = m["fr"][str(m["anims"]["a"]["frames"][0])] if isinstance(m["fr"], dict) else m["fr"][m["anims"]["a"]["frames"][0]]
     return ox - m["anchor"][0], oy - m["anchor"][1], w
 sheets = {}
 for nm, raw, C, R, a_nm, b_nm, mir in TR:
-    fr = frames_of(raw, C, R, True); n = len(fr)
+    MAG_KEY = nm == "krram"; fr = frames_of(raw, C, R, True); n = len(fr)
     (lA, tA, wA), (lB, tB, wB) = place(a_nm), place(b_nm)
     if mir: lB = -(lB + wB)
     fa, fb = fr[0], fr[-1]
