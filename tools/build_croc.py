@@ -16,8 +16,8 @@ CROC_L = 545.0     # dài mõm -> chóp đuôi trong game (đo trên ảnh mẫu
 # sheet game, ảnh gốc, cột, hàng, khung chuẩn (nằm thẳng, đủ dài) để đo cỡ + neo
 SRC = [("krtied", "k1_troi", 3, 6, 9), ("krfree", "k2_coi", 3, 8, 0), ("krleap", "k3_nhay", 3, 8, 0),
        ("krswim", "k4b_boi", 3, 8, 0), ("krbite", "k5b_dop", 3, 8, 0), ("krhurt", "k6_dau", 3, 5, 0), ("krdeath", "k7_chet", 3, 6, 0),
-       ("krtread", "k8_boidung", 3, 8, 0), ("krturn", "k9_xoay", 3, 7, 0),
-       ("krbite2", "k5c_dop2", 3, 8, 0), ("krbite3", "k5d_dopmanh", 3, 10, 0), ("krdive", "k10_lan", 3, 8, 0)]   # (krbite cũ: k5_dop -> vẽ lại k5b_dop: đớp lúc đang bơi)   # (krswim cũ: k4_boi -> vẽ lại k4b_boi)
+       ("krtread", "k8b_boidung", 3, 8, 0), ("krturn", "k9_xoay", 3, 7, 0),
+       ("krbite2", "k5c_dop2", 3, 8, 0), ("krbite3", "k5d_dopmanh", 3, 10, 0), ("krdive", "k10_lan", 3, 8, 0)]   # (krbite cũ: k5_dop -> vẽ lại k5b_dop: đớp lúc đang bơi)   # (krswim cũ: k4_boi -> vẽ lại k4b_boi; krtread cũ k8_boidung giống đứng trên đất -> vẽ lại k8b_boidung)
 ONLY = set(os.environ["KR_ONLY"].split(",")) if os.environ.get("KR_ONLY") else None
 TOP = {"krtread", "krturn"}   # neo theo ĐỈNH LƯNG khung chuẩn, đặt cao hơn neo đúng bằng chiều cao khung chuẩn krswim -> lưng ngang mặt nước như krswim
 # sheet xoay người: ô ảnh gốc 7:1 (không phải 3:1) -> hình bị ép dẹt theo chiều dọc; khung cuối (đã quay phải) vẽ dài hơn khung đầu.

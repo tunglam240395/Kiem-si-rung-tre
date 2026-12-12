@@ -16,7 +16,7 @@ function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.h
 
 /* ============================================================ sprites */
 const IMG = {};
-function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = window.GV ? src + (src.includes('?') ? '&' : '?') + 'v=' + window.GV : src; }); }   // GV (index.html): tránh ảnh cũ trong cache
 // khói: phủ nhẹ màu ánh sáng rừng cho hoà vào cảnh
 function tintFx(img) { const [t, tg] = mk(img.width, img.height); tg.drawImage(img, 0, 0); tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = 'rgba(52,86,92,0.12)'; tg.fillRect(0, 0, t.width, t.height); return t; }
 
