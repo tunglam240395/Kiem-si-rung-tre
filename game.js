@@ -2244,6 +2244,7 @@ function wnWater(e, dt) {   // sóng theo chuyển động: bơi -> sóng mũi +
 function updWN(e, dt) {
   dt0 = dt;
   e.flash = Math.max(0, e.flash - dt * 5); e.wet = true; e.base = 0;
+  if (e.state !== 'idle') wnTrCut(e);
   e.z = wnZ() + Math.sin(clock * 1.7 + e.ph) * (e.state === 'dead' ? 2.5 : 1.5);   // nhấp nhô theo sóng
   if (e.state === 'dead') {   // xác nổi: trôi theo lực sóng, nặng nề (hãm nhanh hơn bè), chạm bè / bến / bờ thì dừng
     if (!e.bw && S.fxbloodwater && e.sheet === 'wninja' && e.frame >= 4) { e.bw = true;   // máu loang ra sông quanh xác, trôi theo xác
@@ -2253,8 +2254,8 @@ function updWN(e, dt) {
     if (Math.abs(e.vx) > 14 && e.x - camX > -80 && e.x - camX < W + 80) { const sd = Math.sign(e.vx), I = clamp(Math.abs(e.vx) / 300, 0, 0.5);   // đang trôi: gợn nhẹ phía trước, đuôi gợn phía sau
       waveEmit(e, 'wDF', I, dt, () => [e.x + sd * rand(70, 100), sd]); waveEmit(e, 'wDB', I * 0.6, dt, () => [e.x - sd * rand(60, 100), 0]); }
     return; }
-  if (e.state === 'rise') { e.vx = 0; adv(e, dt); if (e.done) { e.state = 'idle'; setAnim(e, 'idle'); } return; }
-  if (e.state === 'hurt') { adv(e, dt); e.hurtT -= dt; e.vx *= Math.pow(0.02, dt); wnMove(e, dt); if (e.done) { e.state = 'idle'; e.cd = Math.max(e.cd, 0.4); setAnim(e, 'idle'); } return; }
+  if (e.state === 'rise') { e.vx = 0; adv(e, dt); if (e.done) { e.state = 'idle'; e.mode = 'idle'; setAnim(e, 'idle'); } return; }
+  if (e.state === 'hurt') { adv(e, dt); e.hurtT -= dt; e.vx *= Math.pow(0.02, dt); wnMove(e, dt); if (e.done) { e.state = 'idle'; e.mode = 'idle'; e.cd = Math.max(e.cd, 0.4); setAnim(e, 'idle'); } return; }
   const T = e.T;
   if (e.state === 'attack') {
     adv(e, dt);
@@ -2264,27 +2265,57 @@ function updWN(e, dt) {
       const d = (P.x - e.x) * e.face;
       if (P.wet && d > -20 && d < T.reach + 30 && Math.abs(hz(P) - hz(e)) < 120) { e.hitDone = true; damagePlayer(T.dmg, e, false); }
     }
-    if (e.done) { e.state = 'idle'; e.cd = rand(1.0, 2.0); setAnim(e, 'idle'); }
+    if (e.done) { e.state = 'idle'; e.mode = 'idle'; e.cd = rand(1.0, 2.0); setAnim(e, 'idle'); }
     wnWater(e, dt); return;
   }
   e.cd -= dt;
   const dx = P.x - e.x, ad = Math.abs(dx), inW = P.wet && !P.dip && P.state !== 'dead';
   let tx = e.x;
   if (inW) {   // Nam ở dưới nước: áp sát rồi chém
-    if (ad <= T.reach && e.cd <= 0 && attackers() < 1) { e.face = dx > 0 ? 1 : -1; e.state = 'attack'; e.anim = ''; setAnim(e, 'attack'); e.hitDone = false; e.swung = false; e.vx = 0;
+    if (ad <= T.reach && e.cd <= 0 && attackers() < 1 && (!S.nnstop || (!e.tr && e.mode !== 'swim' && e.face === (dx > 0 ? 1 : -1)))) { wnTrCut(e); e.face = dx > 0 ? 1 : -1; e.state = 'attack'; e.anim = ''; setAnim(e, 'attack'); e.hitDone = false; e.swung = false; e.vx = 0;
       parts.push({ k: 'warn', x: e.x + e.face * 10, y: GROUND - hz(e) - 130, l: 0, m: 0.35 }); return; }
     tx = ad > T.reach ? P.x - Math.sign(dx) * (T.reach - 20) : ad < 70 ? P.x - Math.sign(dx || 1) * 110 : e.x;
   } else if (P.state !== 'dead') {   // Nam trên bè / bến / bờ: bơi rình sát mép nước gần Nam nhất, không đánh
     const d = -Math.sign(dx || 1); for (let k = WN.lurk; k < 1400; k += 15) if (wnOk(P.x + d * k)) { tx = P.x + d * k; break; }   // cùng phía với ninja, chỗ nước gần Nam nhất
-    if (wnTryJump(e, tx)) return;
+    if (!e.tr && e.mode !== 'swim' && wnTryJump(e, tx)) return;
   }
-  const gap = tx - e.x; let want = Math.abs(gap) > 26 ? Math.sign(gap) : 0;
-  e.vx += ((want * T.speed * (inW ? 1 : 0.65)) - e.vx) * Math.min(1, dt * 5);
+  const gap = tx - e.x, spd = T.speed * (inW ? 1 : 0.65);
+  e.wantS = Math.abs(gap) > (e.wantS ? 26 : WNT.go) ? Math.sign(gap) : 0;   // muốn bơi đi về phía nào (0: bơi đứng); có trễ để khỏi bơi / dừng liên tục
+  if (e.tr) wnTrStep(e, dt, spd);
+  else if (e.mode === 'swim') {   // đang bơi: hết đích hoặc đích ở phía sau -> phanh (W14) trước, xoay sau
+    if (e.wantS !== e.face) wnTrStart(e, 'nnstop'); else e.vx += (e.face * spd - e.vx) * Math.min(1, dt * 5);
+  } else {   // bơi đứng: cần bơi đi -> W13 (đích phía sau: xoay W15 trước); đứng yên thì quay mặt về Nam
+    const want = e.wantS || (Math.abs(dx) > WNT.faceD ? Math.sign(dx) : e.face);
+    e.vx *= Math.exp(-4 * dt);
+    if (want !== e.face) wnTrStart(e, 'nnturn'); else if (e.wantS) wnTrStart(e, 'nngo');
+  }
   for (const o of enemies) { if (o === e || !o.wn || o.state === 'dead') continue; const d = e.x - o.x; if (Math.abs(d) < WN.sep) e.vx += (Math.sign(d) || 1) * 160 * dt * 8; }
   wnMove(e, dt);
-  const swimming = Math.abs(e.vx) > 50;
-  e.face = swimming ? Math.sign(e.vx) : dx > 0 ? 1 : -1;
-  setAnim(e, swimming ? 'swim' : 'idle'); adv(e, dt); wnWater(e, dt);
+  if (!e.tr) { setAnim(e, e.mode); adv(e, dt); }
+  wnWater(e, dt);
+}
+// anim chuyển tiếp ninja nước (build_wninja_tr.py): nngo bơi đứng -> bơi (W13), nnstop bơi -> bơi đứng (W14), nnturn xoay người tại chỗ (W15).
+// Khung đầu / cuối khớp khung 0 của idle / swim -> hết anim thì vào thẳng khung 0 anim sau. Thiếu sheet: đổi ngay như cũ.
+const WNT = { fps: { nngo: 30, nnstop: 28, nnturn: 28 }, go: 60, faceD: 30 };
+function wnTrStart(e, sh) {
+  e.tr = { sh, f: 0, v0: e.vx };
+  if (!S[sh]) wnTrEnd(e);
+}
+function wnTrEnd(e) {
+  const sh = e.tr.sh; e.tr = null;
+  if (sh === 'nnturn') { e.face = -e.face; e.mode = 'idle'; } else e.mode = sh === 'nngo' ? 'swim' : 'idle';
+  e.anim = ''; setAnim(e, e.mode);
+}
+function wnTrStep(e, dt, spd) {
+  const t = e.tr, n = S[t.sh].anims.a.count; t.f += dt * WNT.fps[t.sh]; const u = Math.min(1, t.f / n);
+  if (t.sh === 'nngo') e.vx = e.face * spd * u * u * (3 - 2 * u);   // đạp nước tăng tốc dần
+  else if (t.sh === 'nnstop') e.vx = t.v0 * (1 - u) * (1 - u);    // còn trôi tới một đoạn rồi dừng
+  else e.vx *= Math.exp(-4 * dt);
+  if (t.f >= n) wnTrEnd(e);
+}
+function wnTrCut(e) {   // bị cắt ngang (trúng đòn, chém, chết, nhảy lên bè): xoay quá nửa thì coi như đã quay
+  if (!e.tr) return; if (e.tr.sh === 'nnturn' && S.nnturn && e.tr.f >= S.nnturn.anims.a.count / 2) e.face = -e.face;
+  e.tr = null; e.mode = 'idle';
 }
 // ===== CÁ SẤU (bè cá sấu giữa sông) =====
 // Bè cá sấu (sprites: river.rafts nm 'crocraft', build_croc.py): cá sấu bị trói nằm trên bè. Nam tới gần -> dây chân đứt, rọ mõm rơi, cá sấu gầm (krfree)
@@ -2746,7 +2777,7 @@ function wnTryJump(e, tx) {
 }
 let dt0 = 0.016;
 function wnToWater(e, big) {   // về lại dưới nước (nhảy / rơi khỏi bè)
-  e.onRaft = false; e.tab = e.sheet = 'wninja'; e.anim = ''; e.base = 0; e.z = wnZ(); e.wet = true; e.vz = 0; e.air = false;
+  e.onRaft = false; e.tab = e.sheet = 'wninja'; e.anim = ''; e.tr = null; e.mode = 'idle'; e.base = 0; e.z = wnZ(); e.wet = true; e.vz = 0; e.air = false;
   if (!wnOk(e.x)) { const x = wnNear(e.x, e.x); if (x !== null) e.x = x; }
   splash(e.x, big); if (e.state !== 'dead') { e.state = 'idle'; setAnim(e, 'idle'); e.cd = rand(0.8, 1.5); }
 }
@@ -3137,6 +3168,7 @@ function drawEntity(e) {
     if (m < 1) drawSprite(e.sheet, e.anim, e.frame, x, y, e.face, s, e.flash, alpha * (1 - m), null);
     drawSprite('glide', 'glide', f, x, y, e.face, s, e.flash, alpha * m, null); return;
   }
+  if (e.wn && e.tr && S[e.tr.sh] && !e.onRaft) { drawSprite(e.tr.sh, 'a', Math.floor(e.tr.f), x, y, e.face, s, e.flash, alpha, null); return; }   // ninja nước: anim chuyển tiếp bơi đứng / bơi / xoay
   const g = e.ghost, k = g ? g.t / (g.T || GHOST_T) : 0;
   if (g && S[g.sheet].anims[g.anim]) drawSprite(g.sheet, g.anim, g.frame, g.at ? g.at[0] - camX : x, g.at ? g.at[1] : y - g.dz, g.face, s, 0, alpha * k, null);
   drawSprite(e.sheet, e.anim, e.rev ? S[e.sheet].anims[e.anim].count - 1 - e.frame : e.frame, x, y, e.face, s, e.flash, alpha, e === P ? heroTf(e) : null);   // hình mới luôn rõ; hình cũ (ghost) mờ dần phía sau
@@ -3413,7 +3445,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
 // Tải theo đợt: đợt đầu chỉ những gì rừng + cầu cần (vào game sớm, ~1/2 dung lượng). Sông (Nam bơi / bám bè, ninja nước, cá sấu, 3 ninja kéo bè)
 // và đại sảnh tải ngầm ngay sau khi vào game, giải mã ngoài luồng chính (img.decode) rồi đẩy lên GPU từng sheet một mỗi khung hình.
 // Nếu người chơi tới gần sông / vào sảnh mà chưa tải xong: dừng cảnh, hiện "Đang tải…" (chọn màn Sông / Đại sảnh ngay từ đầu).
-const RIVER_LATE = new Set(['swim', 'cling', 'wninja', 'wninja2', 'prhit']);
+const RIVER_LATE = new Set(['swim', 'cling', 'wninja', 'wninja2', 'prhit', 'nngo', 'nnstop', 'nnturn']);
 const lateOf = (nm) => (HALL_ONLY.has(nm) ? 'hall' : RIVER_LATE.has(nm) || /^(kr[a-z]+|cn[A-C][a-z]+)$/.test(nm) ? 'river' : null);
 const LATE = { river: false, hall: false }, WARMQ = []; let HALL_PEND = false, BOOTED = false;
 async function loadSheet(nm) {
