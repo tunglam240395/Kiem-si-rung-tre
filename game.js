@@ -1389,7 +1389,7 @@ const ST_D = [.032, .03, .026, .024, .024, .03, .06, .06, .06, .06, .06, ...Arra
 const GSL_D = [...Array(8).fill(.034), ...Array(3).fill(.024), ...Array(2).fill(.04), ...Array(5).fill(.04)];   // 0-7 vung kiếm lên, 8-10 chém, 11-17 thu về dáng lướt
 const SPEED = 300, JUMPV = 900, G = 2500;
 const GLIDE_FPS = 14, GLIDE_HOLD = 0.25;
-const GLIDE_MAX = 2.2, GLIDE_G = 0.25, GLIDE_V = 140;   // lơ lửng khi giữ nút nhảy
+const GLIDE_MAX = 2.2, GLIDE_G = 0.25, GLIDE_V = 140, GLIDE_LAND = 46;   // GLIDE_LAND: còn cách đất bấy nhiêu px thì khép áo, vào dáng chuẩn bị đáp (khung nhảy 14-17)   // lơ lửng khi giữ nút nhảy
 
 const keys = {}, pressed = {};
 let scene = 'world', trans = null, state = 'title', P, enemies, shots, parts, arcs, camX, shake, hitstop, slow, slowT, score, waveIdx, wave, lock, banner, t0, clock, petals, redFlash, best = 0;
@@ -2184,10 +2184,13 @@ function updPlayer(dt) {
   phys(p, dt);
   // hình lơ lửng (sheet glide): gO = độ mở áo 0..6 (khung 0-5 chuyển tiếp), mở dần khi lượn, khép nhanh khi thả nút; xong thì lặp khung 6-23
   // bấm nhả nút nhảy liên tục: hình giữ dáng lượn thêm GLIDE_HOLD giây sau khi thả (không mở/khép áo liên tục gây nháy); vòng lặp áo chỉ chạy lại từ đầu khi đã khép hẳn
-  p.gRel = glide ? 0 : (p.gRel || 0) + dt; const gOpen = glide || (p.gO > 0 && p.gRel < GLIDE_HOLD);
+  p.gRel = glide ? 0 : (p.gRel || 0) + dt; p.gLand = p.z > 0 && p.vz < 0 && p.z < GLIDE_LAND && (p.gO > 0 || p.gLand);   // sắp chạm đất: khép áo trước khi đáp
+  const gOpen = (glide || (p.gO > 0 && p.gRel < GLIDE_HOLD)) && !p.gLand;
   p.gO = clamp((p.gO || 0) + (gOpen ? 1 : -1.6) * GLIDE_FPS * dt, 0, 6); p.gL = p.gO >= 6 ? (p.gL || 0) + dt : p.gO > 0 ? (p.gL || 0) : 0;
-  if (onG || p.wet) p.gO = 0;
-  if (p.z > 0 || p.wet) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), p.wjm || 0, n - 1); p.wasAir = true; }   // vừa rơi xuống nước: giữ dáng nhảy, không lộ 1 khung tiếp đất
+  if (p.z <= 0 || p.wet) { p.gO = 0; p.gLand = false; }   // đã chạm đất (sau phys, không dùng onG của đầu khung): bỏ hình lượn ngay, không vẽ đè lên anim tiếp đất
+  if (p.z > 0 || p.wet) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), p.wjm || 0, n - 1);
+    if (p.gLand) p.frame = Math.max(p.frame, Math.round(n - 1 - 3 * clamp(p.z / GLIDE_LAND, 0, 1)));   // lượn xuống chậm: theo độ cao còn lại mà vào khung chuẩn bị đáp
+    p.wasAir = true; }   // vừa rơi xuống nước: giữ dáng nhảy, không lộ 1 khung tiếp đất
   else if (p.wasAir && !mv && S[p.sheet].anims.land) { p.wasAir = false; p.state = 'land'; setAnim(p, 'land'); }
   else if (!mv && p.anim === 'run') {   // thả nút chạy: chạy nốt (nhanh gấp đôi) tới khung 0/10 rồi nối t6/t7 về thủ thế
     p.wasAir = false; adv(p, dt); if (p.frame % 10) adv(p, dt);
