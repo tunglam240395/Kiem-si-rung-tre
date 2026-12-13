@@ -338,9 +338,9 @@ function updWaterDist(dt) {
 // cú tác động mạnh vào nước (rơi, nhảy lên, dậm, chém) đẩy nước ra xa -> bè trôi ra xa chỗ đó (càng gần càng mạnh), nước cản nên chậm dần.
 // Bè buộc dây neo lỏng (giả định): trôi xa tối đa ~RD.max px khỏi chỗ cũ, rồi rất chậm dạt về -> màn chơi không bị kẹt. Người đứng trên bè trôi theo.
 const RD = { R: 620, k: 195, drag: 0.85, home: 0.12, max: 230 };
-function waterForce(x, F) {   // F ~ 0..1.4 (rơi nhẹ ~0.4, dậm ~1, chém gồng đủ ~1.4)
+function waterForce(x, F, kb = 1) {   // kb: hệ số đẩy mảnh bè vỡ   // F ~ 0..1.4 (rơi nhẹ ~0.4, dậm ~1, chém gồng đủ ~1.4)
   if (!RV) return;
-  pushLeaves(x, GROUND + RV.waterTop + 10, 220 + 230 * F, 65 + 145 * F); pushBits(x, 220 + 230 * F, 65 + 145 * F);
+  pushLeaves(x, GROUND + RV.waterTop + 10, 220 + 230 * F, 65 + 145 * F); pushBits(x, 220 + 230 * F, (65 + 145 * F) * kb);
   for (const r of RV.rafts) {
     if (x > r.x && x < r.x + r.w) continue;                    // tác động ngay trên bè: lực dồn xuống (raftKick), không đẩy ngang
     const d = x < r.x ? r.x - x : x - r.x - r.w; if (d > RD.R) continue;
@@ -412,15 +412,10 @@ function drawRiverFront() {   // bè và bờ (sau lớp mặt đường)
     if (bf >= 0) drawSprite('raftbreak', 'a', Math.floor(bf), 0, 0, 1, 1, 0, 1, null);
     if (bf < 3) { ctx.globalAlpha = bf < 0 ? 1 : 1 - bf / 3; ctx.drawImage(IMG[r.nm], -r.w / 2, -r.ay, r.w, r.h); }   // hoà từ bè thường sang sheet bè vỡ
     ctx.restore(); }
-  for (const d of DEBRIS) {   // bè vỡ: chạy nốt anim (cùng nhịp cá sấu), xong thì tách thành từng mảnh trôi (BITS)
+  for (const d of DEBRIS) {   // bè vỡ: chạy nốt anim (cùng nhịp cá sấu), xong thì hoà sang các mảnh rời trôi (BITS)
     const sx = d.x - camX; if (sx < -400 || sx > W + 400) continue;
-    ctx.save(); ctx.translate(sx, d.y); drawSprite('raftbreak', 'a', Math.floor(d.f), 0, 0, 1, 1, 0, 1, null); ctx.restore(); }
-  const im = IMG.raftbreak;
-  for (const b of BITS) {   // mảnh gỗ trôi: dập dềnh chậm theo sóng, xoay trên mặt nước (ép dẹt như lá)
-    const sx = b.x - camX; if (sx < -300 || sx > W + 300 || !im) continue;
-    const dxw = 1.5 * Math.sin(b.x * 0.013 - clock * 1.6 + b.ph), bob = Math.sin(clock * 1.1 + b.ph) * 2.2;
-    ctx.save(); ctx.translate(sx + dxw, b.y + b.dy + bob - b.lift * (b.h * BIT.float + 6)); ctx.rotate(Math.sin(clock * 0.9 + b.ph) * 0.03); ctx.scale(1, 0.45); ctx.rotate(b.r); ctx.scale(1, 1 / 0.45);
-    blit(ctx, im, false, b.sx, b.sy, b.w, b.h, -b.w / 2, -b.h / 2, b.w, b.h); ctx.restore(); }
+    ctx.save(); ctx.translate(sx, d.y); drawSprite('raftbreak', 'a', Math.floor(d.f), 0, 0, 1, 1, 0, d.split ? clamp(1 - d.t / BIT.fade, 0, 1) : 1, null); ctx.restore(); }
+  drawBits(false);
 }
 // nước quanh bè (như ảnh mẫu): bóng phản chiếu lăn tăn, vòng gợn toả ra, viền bọt trắng sát mép gỗ
 function drawRaftWater() {
@@ -2575,7 +2570,7 @@ function krSmash(e, dt) {
   if (ev(KR.smashBreak)) {   // bè vỡ tung: mất bè (ai đứng trên bè rơi xuống sông)
     const on = !P.wet && raftAt(P.x) === r && P.state !== 'dead';
     const i = RV.rafts.indexOf(r); if (i >= 0) RV.rafts.splice(i, 1);
-    r.brk = null; DEBRIS.push({ x: cx, y: GROUND + rDrop(r), f: e.cf, t: 0, ph: (r.x0 ?? r.x) * 0.0013 });
+    r.brk = null; DEBRIS.push({ x: cx, y: GROUND + rDrop(r), wl: RV.waterTop + 10 - rDrop(r), f: e.cf, t: 0, ph: (r.x0 ?? r.x) * 0.0013 });   // wl: mặt nước so với mặt sàn bè
     splash(cx, 2); waterForce(cx, 1.4); waterDisturb(cx, 1, 2); waveBit(cx, 1, 0, 'radial'); waveBit(cx - r.w * 0.5, 1, -1); waveBit(cx + r.w * 0.5, 1, 1);
     krSplash(cx - 60, true, 1, -1); krSplash(cx + 60, true, 1, 1); shake = Math.max(shake, 16); sfx('hit');
     if (on) damagePlayer(KR.smashDmg, { x: cx, face: P.x < cx ? 1 : -1 });
@@ -2584,7 +2579,7 @@ function krSmash(e, dt) {
   if (e.cf >= 13 && e.cf < 19 && Math.random() < dt * 8) waveBit(cx + rand(-80, 80), 0.6, Math.random() < 0.5 ? -1 : 1);   // lắc đầu giãy: nước toé quanh cổ
   if (ev(20)) { krSplash(cx - e.face * 190, false, 0.55, -e.face); waveBit(cx - e.face * 190, 0.5, 0, 'radial'); sfx('swoosh'); }   // hất khúc gỗ ra sau, rơi xuống nước
   if (ev(22)) { waveBit(cx, 0.5, 0, 'radial'); waveBit(cx - e.face * 80, 0.45, -e.face); }   // đổ người: thân nghiêng dần, đuôi quét
-  if (ev(24)) { krSplash(hx, true, 1, e.face); krSplash(cx, true, 0.8, -e.face); waterForce(cx, 0.8); waterDisturb(cx, 0.9, 1.6); waveBit(hx, 0.9, e.face); waveBit(cx, 0.8, 0, 'radial'); shake = Math.max(shake, 10); sfx('heavy'); }   // đập bụng xuống nước
+  if (ev(24)) { krSplash(hx, true, 1, e.face); krSplash(cx, true, 0.8, -e.face); waterForce(cx, 0.8, 0.2); waterDisturb(cx, 0.9, 1.6); waveBit(hx, 0.9, e.face); waveBit(cx, 0.8, 0, 'radial'); shake = Math.max(shake, 10); sfx('heavy'); }   // đập bụng xuống nước
   if (ev(26)) { waveBit(cx, 0.45, 0, 'radial'); waveBit(hx, 0.35, e.face); }   // nảy nhẹ rồi nổi
   if (e.done) { krSet(e, 'swim', 'krtread', 0); e.gh = null; e.sub = 0; e.pickT = KR.pickT; e.tt = 0.5; e.cd = rand(KR.cd[0], KR.cd[1]) + 0.6; e.sr = null; }   // khung cuối = dáng bơi đứng (build_smash khớp sẵn): nối thẳng
 }
@@ -2618,37 +2613,57 @@ function ramHit(e, r) {
   else { P.state = 'stagger'; P.stT = 0; P.vx = d * Math.min(KR.ramKb, (room - 15) * 3.9); }   // mất thăng bằng: lùi lại mấy bước
 }
 // mảnh bè vỡ trôi trên sông như lá (updLeaves) nhưng gỗ nặng hơn: ì hơn (lực cản nhỏ), bị đẩy yếu hơn, xoay chậm, dập dềnh chậm
-// hết anim bè vỡ: tách khung cuối thành từng mảnh (raftbreak.bits, build_smash.py), mỗi mảnh trôi riêng, ở lại trên sông
-const BIT = { float: 0.4, drag: 0.55, push: 0.45, flow: 0.5, spin: 0.0015, y0: -14, y1: 30 };
+// hết anim bè vỡ: hoà sang các mảnh rời (raftbits, build_debris.py: 16 mảnh, bày theo ảnh mẫu r3_demo); mảnh to (cặp khúc gỗ buộc dây) nặng hơn dăm / dây nhỏ
+const BIT = { float: 0.15, under: 0.35, front: 10, fade: 0.45, drag: [0.3, 0.9], push: [0.3, 0.75], flow: 0.5, spin: 0.0015, y0: -16, y1: 34, spread: [3, 12] };   // spread: mảnh dạt ra nhẹ lúc vừa tách; cá sấu đập bụng ngay sau đó chỉ đẩy nhẹ (giữ cách bày như ảnh mẫu)
 let BITS = [];
 function updDebris(dt) {
-  const m = S.raftbreak, n = m ? m.anims.a.count : 1;
-  for (const d of DEBRIS) { d.f = Math.min(n - 1, d.f + dt * KR.fps.krsmash); if (d.f >= n - 1) d.done = true; }
-  for (const d of DEBRIS.filter((d) => d.done)) {
-    const r = m.fr && m.fr[m.anims.a.frames[n - 1]];
-    if (r && m.bits) for (const [bx, by, bw, bh] of m.bits) BITS.push({ sx: r[0] + bx - r[4], sy: r[1] + by - r[5], w: bw, h: bh, x: d.x + bx + bw / 2 - m.anchor[0], y: d.y + by + bh / 2 - m.anchor[1], dy: 0, lift: 0, vx: 0, vy: 0, r: 0, vr: 0, ph: rand(0, 6) });
+  const m = S.raftbreak, n = m ? m.anims.a.count : 1, RB = S.raftbits;
+  for (const d of DEBRIS) {
+    d.f = Math.min(n - 1, d.f + dt * KR.fps.krsmash);
+    if (d.f >= n - 1 && !d.split && RB && IMG.raftbits) { d.split = true;   // tách ra mảnh rời (hoà dần), loang vòng nước quanh từng mảnh
+      for (const [sx, sy, w, h, ox, oy, rot, wt] of RB.items) {
+        const b = { sx, sy, w: w / RB.st, h: h / RB.st, sw: w, sh: h, x: d.x + ox, y: d.y + d.wl, dy: oy, r: rot, vr: 0, wt, ph: rand(0, 6), a: 0,
+          vx: (Math.sign(ox) || 1) * rand(BIT.spread[0], BIT.spread[1]) * (1.4 - wt), vy: rand(-4, 4) };
+        BITS.push(b); parts.push({ k: 'ripple', x: b.x, y: b.y + b.dy + 3, l: 0, m: 1.3, r: 14 + b.w * 0.25 });
+      }
+      BITS.sort((p, q) => p.dy - q.dy); }   // mảnh xa (dy nhỏ) vẽ trước
+    if (d.split) d.t = (d.t || 0) + dt;
   }
-  DEBRIS = DEBRIS.filter((d) => !d.done);
+  DEBRIS = DEBRIS.filter((d) => !(d.split && d.t > BIT.fade) && !(d.f >= n - 1 && !RB));
   if (!BITS.length || !RV) return;
-  const x0 = RV.pierEnd + 40, x1 = RV.bank.solid - 40, kd = 1 - Math.exp(-BIT.drag * dt);
+  const x0 = RV.pierEnd + 40, x1 = RV.bank.solid - 40;
   const sw = [P, ...enemies].filter((e) => e.wet && hz(e) < 40); if (CROC && CROC.state !== 'dead' && !CROC.onR && (CROC.sub || 0) < 60) sw.push(CROC);
   for (const b of BITS) {
+    b.a = Math.min(1, b.a + dt / BIT.fade);
+    const kd = 1 - Math.exp(-(BIT.drag[1] - (BIT.drag[1] - BIT.drag[0]) * b.wt) * dt), pk = BIT.push[1] - (BIT.push[1] - BIT.push[0]) * b.wt;   // nặng: ì hơn, bị đẩy yếu hơn
     let wx = 0, wy = 0;
     for (const e of sw) {   // người / cá sấu bơi qua: nước quanh mình chảy dạt ra, mảnh gỗ bám theo dòng nước đó qua lực cản (như lá)
-      const R = e === CROC ? 330 : 190, dx = b.x - e.x, dyy = b.dy * 0.9, d = Math.hypot(dx, dyy); if (d > R) continue;
-      const u = 1 - d / R, s = u * u * (3 - 2 * u), nx = d ? dx / d : 1, ny = d ? dyy / d : 0, sp = Math.min(1, Math.abs(e.vx) / 120);
-      wx += (nx * (25 + 50 * sp) + e.vx * 0.3) * s * BIT.flow; wy += ny * (10 + 18 * sp) * s * BIT.flow;
+      const Rr = (e === CROC ? 330 : 190) + b.w * 0.4, dx = b.x - e.x, dyy = b.dy * 0.9, d = Math.hypot(dx, dyy); if (d > Rr) continue;
+      const u = 1 - d / Rr, s = u * u * (3 - 2 * u), nx = d ? dx / d : 1, ny = d ? dyy / d : 0, sp = Math.min(1, Math.abs(e.vx) / 120);
+      wx += (nx * (25 + 50 * sp) + e.vx * 0.3) * s * BIT.flow * pk / 0.5; wy += ny * (10 + 18 * sp) * s * BIT.flow * pk / 0.5;
     }
-    b.vx += (wx - b.vx) * kd; b.vy += (wy - b.vy) * kd; b.vr += (clamp(wx * BIT.spin, -0.12, 0.12) - b.vr) * kd;
-    b.lift = Math.min(1, b.lift + dt * 0.8); b.x += b.vx * dt; b.dy += b.vy * dt;   // lift: gỗ nổi dần lên (lớp nước phủ che quá nửa mảnh)
-     b.r = clamp(b.r + b.vr * dt, -0.45, 0.45);
+    b.vx += (wx - b.vx) * kd; b.vy += (wy - b.vy) * kd; b.vr += (clamp(wx * BIT.spin * (1.5 - b.wt), -0.15, 0.15) - b.vr) * kd;
+    b.x += b.vx * dt; b.dy += b.vy * dt; b.r = clamp(b.r + b.vr * dt, -0.6, 0.6);
     if (b.dy < BIT.y0) { b.dy = BIT.y0; b.vy = 0; } if (b.dy > BIT.y1) { b.dy = BIT.y1; b.vy = 0; }
     if (b.x < x0) { b.x = x0; b.vx = 0; } if (b.x > x1) { b.x = x1; b.vx = 0; }
-    if (Math.abs(b.vx) > 30 && Math.random() < dt * 1.2) parts.push({ k: 'ripple', x: b.x, y: b.y + b.dy + 4, l: 0, m: 1.1, r: 16 });
+    if (Math.abs(b.vx) > 28 && Math.random() < dt * (0.6 + b.wt)) parts.push({ k: 'ripple', x: b.x, y: b.y + b.dy + 4, l: 0, m: 1.1, r: 10 + b.w * 0.15 });
+  }
+}
+function drawBits(front) {   // mảnh gỗ trôi: như lá, mảnh phía sau đường bơi vẽ trước người, phía trước vẽ sau lớp nước phủ (không bị che)
+  const im = IMG.raftbits; if (!im || !BITS.length) return;   // mỗi mảnh: phần nổi rõ, phần chìm dưới mặt nước của nó mờ đi; dập dềnh chậm (mảnh to chậm hơn), xoay trên mặt nước (ép dẹt như lá)
+  for (const b of BITS) {
+    if ((b.dy > BIT.front) !== front) continue;   // chỉ mảnh hẳn phía trước người bơi mới vẽ đè lên người / cá sấu
+    const sx = b.x - camX; if (sx < -300 || sx > W + 300) continue;
+    const dxw = 1.5 * Math.sin(b.x * 0.013 - clock * 1.6 + b.ph), bob = Math.sin(clock * (1.6 - 0.6 * b.wt) + b.ph) * (2.6 - b.wt), wy = b.y + b.dy + bob;
+    for (const under of [false, true]) {
+      ctx.save(); ctx.beginPath(); ctx.rect(sx - 400, under ? wy : wy - 400, 800, 400); ctx.clip(); ctx.globalAlpha = b.a * (under ? BIT.under : 1);
+      ctx.translate(sx + dxw, wy - b.h * BIT.float); ctx.rotate(Math.sin(clock * 0.9 + b.ph) * 0.03 * (1.5 - b.wt)); ctx.scale(1, 0.45); ctx.rotate(b.r); ctx.scale(1, 1 / 0.45);
+      ctx.drawImage(im, b.sx, b.sy, b.sw, b.sh, -b.w / 2, -b.h / 2, b.w, b.h); ctx.restore();
+    }
   }
 }
 function pushBits(x, R, k) {   // té nước mạnh: hất mảnh gỗ ra (yếu hơn lá: gỗ nặng)
-  for (const b of BITS) { const dx = b.x - x, d = Math.abs(dx); if (d > R) continue; const u = 1 - d / R; b.vx += Math.sign(dx || 1) * k * BIT.push * u * u; b.vy += (Math.random() - 0.5) * k * 0.15 * u; b.vr += (Math.random() - 0.5) * 0.25 * u; }
+  for (const b of BITS) { const dx = b.x - x, d = Math.abs(dx); if (d > R) continue; const u = 1 - d / R; b.vx += Math.sign(dx || 1) * k * (BIT.push[1] - (BIT.push[1] - BIT.push[0]) * b.wt) * u * u; b.vy += (Math.random() - 0.5) * k * 0.15 * u; b.vr += (Math.random() - 0.5) * 0.25 * u; }
 }
 function drawCroc(e) {
   const r = KRAFT(), tilt = e.onR && r ? r.tilt || 0 : 0;
@@ -3283,6 +3298,7 @@ function render(dt) {
   carryHint();
   drawWaterLip();
   drawLeaves(true);
+  drawBits(true);
   drawRaftWater();
   drawGrass(true);
   for (const a of arcs) drawArc(a);
@@ -3442,6 +3458,7 @@ function loadingNote() {
     Promise.all(S.bg4.tiles.map(([f]) => loadImg('assets/' + f))).then((a) => { BG.tiles = a; }),
     S.bg4.front && loadImg('assets/' + S.bg4.front[0]).then((i) => { BG.front = i; }),
     S.leaves && loadImg('assets/' + S.leaves.img).then((i) => { IMG.leaves = i; }),
+    S.raftbits && loadImg('assets/raftbits.webp').then((i) => { IMG.raftbits = i; }),   // mảnh bè vỡ trôi (build_debris.py)
     S.longqua && loadImg('assets/' + S.longqua.img).then((i) => { IMG.longqua = i; }),
     S.bg4.water && Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f))).then((a) => { BG.water = a; }),
     ...(S.river ? [...S.river.rafts.map((r) => r.nm), ...(S.river.front ? ['rivfront'] : []), ...(S.cnrope ? ['cnrope'] : [])].map((nm) => loadImg('assets/' + nm + '.webp').then((i) => { IMG[nm] = i; })) : []),
