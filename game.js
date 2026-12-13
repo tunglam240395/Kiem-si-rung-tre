@@ -2271,7 +2271,7 @@ function updWN(e, dt) {
   e.flash = Math.max(0, e.flash - dt * 5); e.wet = true; e.base = 0;
   if (e.state !== 'idle') wnTrCut(e);
   e.z = wnZ() + Math.sin(clock * 1.7 + e.ph) * (e.state === 'dead' ? 2.5 : 1.5);   // nhấp nhô theo sóng
-  if (e.state === 'dead' && e.eaten) return;   // cá sấu đang ngoạm (krEat lo mờ / bỏ xác)
+  if (e.eaten) return;   // cá sấu đang ngoạm (krEat lo mờ / bỏ xác)
   if (e.state === 'dead') {   // xác nổi: trôi theo lực sóng, nặng nề (hãm nhanh hơn bè), chạm bè / bến / bờ thì dừng
     const D = wnD(e.dsh);
     if (!e.bw && S.fxbloodwater && e.sheet === 'wninja' && (D ? e.df >= D.blood : e.frame >= 4)) { e.bw = true;   // máu loang ra sông quanh xác, trôi theo xác (chìm: loang tại chỗ)
@@ -2367,7 +2367,7 @@ function wnTrCut(e) {   // bị cắt ngang (trúng đòn, chém, chết, nhảy
 // Chỉ ở dưới nước, không chui qua bè (thân dài KR.half mỗi bên). Nam đứng trên bè: cá sấu rình ở mép bè gần Nam, đớp lên mép bè (trúng nếu Nam đứng sát mép).
 // Mọi sheet cá sấu quay mặt sang TRÁI (krturn: từ trái xoay sang phải), cùng điểm neo (giữa thân, đáy bụng khi nằm thẳng; sheet vẽ lại krswim / krtread / krturn: đỉnh lưng cao hơn neo 143px như krswim cũ). (Có 3 ninja: cởi trói theo lượt ninja, xem CN.)
 const KR = { hp: 10, speed: 165, dmg: 2, reach: [60, 380], cd: [0.9, 1.8], trig: 700, half: 262, edgeHit: 175, fade: 0.22, turn: 0.7, depth: 66, deadDepth: 52,
-  fps: { krtied: 10, krfree: 13, krleap: 20, krswim: 13, krbite: 20, krbite2: 22, krbite3: 20, krdive: 22, krsmash: 18, krgo: 18, krstop: 18, krhurt: 22, krdeath: 12, krtread: 12, krturn: 20, krram: 20, krxe: 14, krngam: 13 }, lungeV: 230,
+  fps: { krtied: 10, krfree: 13, krleap: 20, krswim: 13, krbite: 20, krbite2: 22, krbite3: 20, krdive: 22, krsmash: 18, krgo: 18, krstop: 18, krhurt: 22, krdeath: 12, krtread: 12, krturn: 20, krram: 20, krxe: 14, krngam: 13, krcang: 14, krcand: 14, krnuot: 14 }, lungeV: 230,
   chase: 250, far: 420, diveSub: 150, diveV: 170, hideSub: 80,   // đuổi: Nam xa > far -> bơi nhanh (Nam bơi 165); bè chắn đường -> lặn sâu diveSub chui qua rồi nổi lên
   tread: [45, 75], pickT: 0.35,   // |vx| < 45 -> bơi đứng (krtread, chân quạt giữ mình), > 75 -> bơi (krswim, quẫy đuôi); giữa: giữ sheet đang dùng; đổi sheet cách nhau >= pickT s
   back: 85, backMax: 320, turnCost: 280,   // chỗ cần tới ở sau lưng, gần hơn backMax: lùi (chân quạt ngược, tối đa back px/s), xa hơn mới quay đầu (krturn); chọn phía đớp: quay đầu tính như thêm turnCost px
@@ -2475,11 +2475,17 @@ const smooth01 = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const KE = { see: 650, namGo: 600, namBack: 450, near: 45,   // namGo: Nam cách xa hơn mới bỏ Nam đi ăn xác; đang tới xác mà Nam lại gần hơn namBack -> quay lại cắn Nam
   wait: 4, give: 12, hide: 0.25,   // near: tới gần chỗ ăn trong khoảng này là ăn (trượt nốt cho khớp); wait: lâu chưa tới đúng chỗ -> ăn luôn nếu đã gần (< 150); give: quá lâu -> tạm bỏ xác
   krxe: { bite: 6, ev: { 6: [0.6, 'clamp'], 9: [0.8, 'shake'], 11: [0.9, 'shake'], 13: [0.8, 'shake'], 15: [1, 'gulp'], 18: [0.5, 'gulp'], 21: [0.3, 'calm'] } },
-  krngam: { bite: 8, ev: { 3: [0, 'sink'], 7: [0.9, 'surge'], 8: [0.7, 'clamp'], 12: [1.3, 'slam'], 15: [0.7, 'shake'], 18: [0.6, 'shake'], 21: [1, 'under'], 25: [0.3, 'rise'] } } };
+  krngam: { bite: 8, ev: { 3: [0, 'sink'], 7: [0.9, 'surge'], 8: [0.7, 'clamp'], 12: [1.3, 'slam'], 15: [0.7, 'shake'], 18: [0.6, 'shake'], 21: [1, 'under'], 25: [0.3, 'rise'] } },
+  // cắn chết ninja nước còn sống (K17 cắn ngang, K18 trồi từ dưới cắn, K19 nuốt)
+  krcang: { bite: 6, ev: { 3: [0, 'lunge'], 6: [0.8, 'clamp'], 8: [0.8, 'shake'], 10: [0.9, 'shake'], 13: [0.8, 'shake'], 16: [1, 'under'], 19: [0.4, 'sink'], 24: [0.3, 'rise'] } },
+  krcand: { bite: 8, ev: { 2: [0, 'sink'], 8: [0.9, 'surge'], 9: [0.8, 'clamp'], 11: [0.9, 'shake'], 13: [0.8, 'shake'], 15: [0.7, 'shake'], 18: [0.9, 'under'], 24: [0.3, 'rise'] } },
+  krnuot: { bite: 7, ev: { 4: [0, 'lunge'], 7: [0.8, 'clamp'], 9: [0.9, 'shake'], 11: [0.8, 'shake'], 14: [0.9, 'gulp'], 17: [0.6, 'gulp'], 22: [0.3, 'calm'] } } };
+const KEL = ['krcang', 'krcand', 'krnuot'], KED = ['krxe', 'krngam'];   // KEL: cắn ninja sống; KED: ăn xác
+const wnPrey = (o) => o.wn && !o.onRaft && !o.rf && !o.latched && !o.eaten && !o.fade && (o.state === 'idle' || o.state === 'hurt' || o.state === 'attack');   // ninja nước đang bơi dưới sông
 function wnCorpseDone(o) { const D = wnD(o.dsh); return o.dsh ? D && !D.sink && o.df >= D.d.length - 1 : o.done && o.anim === 'death'; }
 function krCorpse(e) {
-  if (!S.krxe && !S.krngam) return null; let best = null, bd = KE.see;
-  for (const o of enemies) if (o.wn && o.state === 'dead' && !o.onRaft && !o.falling && !o.eaten && !o.fade && !(o.noEat > clock) && wnCorpseDone(o)) { const d = Math.abs(o.x - e.x); if (d < bd) { bd = d; best = o; } }
+  const dOk = KED.some((n) => S[n]), lOk = KEL.some((n) => S[n]); if (!dOk && !lOk) return null; let best = null, bd = KE.see;   // xác nổi hoặc ninja nước còn sống, gần nhất
+  for (const o of enemies) if (!(o.noEat > clock) && ((dOk && o.wn && o.state === 'dead' && !o.onRaft && !o.falling && !o.eaten && !o.fade && wnCorpseDone(o)) || (lOk && wnPrey(o)))) { const d = Math.abs(o.x - e.x); if (d < bd) { bd = d; best = o; } }
   return best;
 }
 function wnCorpseBox(o) {   // xác thật đang vẽ: [giữa x, đáy y, hướng đầu]
@@ -2487,9 +2493,21 @@ function wnCorpseBox(o) {   // xác thật đang vẽ: [giữa x, đáy y, hư�
   const r = m.fr[String(idx)], cx = r[4] - m.anchor[0] + r[2] / 2, by = r[5] - m.anchor[1] + r[3];
   return [o.x + o.face * cx, GROUND + bobAt(o.x) - hz(o) + by, o.dsh === 'wndeath2' ? -o.face : o.face];   // dáng cũ / nghiêng: đầu về phía mặt; ngửa: ngược lại
 }
+function wnLiveBox(o) {   // ninja sống đang vẽ: [x, y đỉnh đầu]
+  let m = S[o.sheet], A = m && m.anims[o.anim]; if (!A) { m = S.wninja; A = m.anims.idle; }
+  const r = m.fr[String(A.frames[Math.min(o.frame | 0, A.count - 1)])];
+  return [o.x, GROUND + bobAt(o.x) - hz(o) + r[5] - m.anchor[1]];
+}
 function krEatSpot(e, o) {
-  if (!e.ish) { const L = ['krxe', 'krngam'].filter((n) => S[n]); e.ish = L[Math.floor(Math.random() * L.length)]; }   // chọn ngẫu nhiên 1 trong 2 cách ăn
+  const live = o.state !== 'dead', L0 = live ? KEL : KED;
+  if (!e.ish || !L0.includes(e.ish)) { const L = L0.filter((n) => S[n]); e.ish = L[Math.floor(Math.random() * L.length)]; }   // chọn ngẫu nhiên 1 cách ăn / cắn
   const sh = e.ish;
+  if (live) {   // ninja sống: trong sheet ninja quay mặt về cá sấu -> ưu tiên phía ninja đang nhìn
+    const at = (f) => o.x + f * S[sh].ninja[0], cost = (f) => Math.abs(at(f) - e.x) + (f !== e.face ? KR.turnCost : 0) + (o.face !== -f ? 120 : 0);
+    const F = [1, -1].filter((f) => crocOk(at(f))); if (!F.length) return null;
+    const f = F.length > 1 && cost(F[1]) < cost(F[0]) ? F[1] : F[0];
+    return { tx: at(f), f, sh, live };
+  }
   const [cx, , hd] = wnCorpseBox(o), c = S[sh].corpse, at = (f) => cx + f * c[0];   // vẽ với mặt f: x thế giới = e.x - f * corpse.x
   // chọn phía đứng ăn: gần nhất, ít phải quay đầu nhất (không bơi vòng qua xác); khớp hướng đầu xác trong sheet chỉ là ưu tiên nhẹ
   const cost = (f) => Math.abs(at(f) - e.x) + (f !== e.face ? KR.turnCost : 0) + (f !== -hd ? 120 : 0);
@@ -2498,6 +2516,12 @@ function krEatSpot(e, o) {
   return { tx: at(f), f, sh };
 }
 function krEatStart(e, o, t) {
+  if (t.live) {   // cắn chết ninja sống: ninja thật đứng khựng, mờ nhanh, ninja trong sheet thay chỗ (đỉnh đầu trùng nhau)
+    const sh = t.sh, [nx, top] = wnLiveBox(o); e.etx = t.tx; krSet(e, 'eat', sh, 0.15); e.vx = 0; e.ec = o; e.ecx = nx; e.ish = null;
+    e.edy = 0; e.edy = top - (krY(e) + S[sh].ninja[1]);
+    if (o.tr) wnTrCut(o); o.face = -t.f; o.state = 'dead'; o.hp = 0; o.eaten = true; o.eatT = 0; o.vx = 0; o.deadT = 0;
+    return;
+  }
   const sh = t.sh, [cx, by] = wnCorpseBox(o); e.etx = t.tx; krSet(e, 'eat', sh, 0.15); e.vx = 0; e.ec = o; e.ecx = cx; e.ish = null;   // e.etx: trượt nốt tới chỗ ăn (krEat), không giật
   e.edy = 0; e.edy = by - (krY(e) + S[sh].corpse[1]);   // độ cao xác trong sheet -> trùng xác thật lúc đầu
   o.eaten = true; o.eatT = 0; o.vx = 0;
@@ -2541,6 +2565,7 @@ function krEat(e, dt) {
     else if (t === 'surge') { krSplash(x, true, 0.9, e.face); waterForce(x, 0.5); waveBit(x, 0.8, 0, 'radial'); sfx('swoosh'); }
     else if (t === 'slam') { krSplash(x, false, 1.2, e.face); krSplash(e.x, false, 0.8, -e.face); waterForce(x, 0.8); waterDisturb(x, 0.8, 1.6); waveBit(x - 80, 0.9, -1); waveBit(x + 80, 0.9, 1); shake = Math.max(shake, 8); sfx('heavy'); bloodBurst(x, I); }
     else if (t === 'under') { waveBit(x, 0.6, 0, 'radial'); waterDisturb(x, 0.5, 1.4); bloodBurst(x, I, true); }
+    else if (t === 'lunge') { krSplash(sn, false, 0.6, e.face); waveBit(sn, 0.6, e.face); sfx('swoosh'); }
     else if (t === 'rise') { for (const q of [-0.6, 0, 0.6]) waveBit(e.x + q * KR.half, 0.45, 0, 'radial'); bloodBurst(x, I); } }
   if (e.done) { krSet(e, 'swim', 'krtread', 0); e.gh = null; e.pickT = KR.pickT; e.cd = rand(KR.cd[0], KR.cd[1]); e.tt = 0.5; }
   krWater(e, dt);
@@ -3173,7 +3198,7 @@ function update(dt) {
   for (const e of enemies) updEnemy(e, gdt);
   updTrans(dt); updShots(gdt); updParts(gdt); if (scene === 'world') { updWaves(gdt); crocTick(); updCNinja(gdt); } updRafts(gdt); updWaterDist(gdt); updDust(gdt); updSocs(gdt); updLeaves(gdt); updCrows(gdt); updFeathers(gdt);
   const target = lock ? (lock.min + lock.max) / 2 - W / 2 : P.x - W * 0.42 + P.face * 60;
-  if (scene === 'hall') camX = HX; else camX += (clamp(target, 0, WORLD_END - W) - camX) * Math.min(1, dt * (lock ? 3 : 5));
+  if (window.DBG && DBG.camFix != null) camX = DBG.camFix; else if (scene === 'hall') camX = HX; else camX += (clamp(target, 0, WORLD_END - W) - camX) * Math.min(1, dt * (lock ? 3 : 5));
   if (scene === 'hall' && state === 'play' && enemies.some((e) => e.chu && e.state === 'dead' && e.deadT > 1.2)) { state = 'win'; t0 = 0; saveBest(); }
   if (P.state === 'dead' && P.deadT > 2.2 && state === 'play') { state = 'over'; saveBest(); }
 }
