@@ -2150,6 +2150,7 @@ function updPlayer(dt) {
     if (keys.jump && (p.gO || 0) >= 3 && S.gslash) { startAttack('gslash'); p.gsT = 0; p.gsF = 0; phys(p, dt); return; }
     if (!p.airAtk) { p.airAtk = true; p.vz = Math.max(p.vz, 140); startAttack('jattack'); return; } }
   const spd = SPEED * (1 - KH_SLOW * (p.gw || 0));   // lách qua khóm cỏ: đi chậm lại
+  namJTurn(p, dt, mv, onG);
   if (mv) { p.face = mv; p.vx = mv * spd; } else p.vx = p.anim === 'run' && onG && !p.wasAir ? p.face * spd : 0;
   if (pressed.jump && onG) { p.vz = JUMPV; sfx('jump'); if (dusty(p.x)) fx(jumpFx(), p.x, 1, 26, p.vx); else if ((p.base || 0) > 0) raftKick(p.x, -420); }
   // giữ nút nhảy khi đang rơi: Nam lơ lửng lâu hơn rồi rơi chậm dần (tối đa GLIDE_MAX giây, chạm đất mới dùng lại)
@@ -2169,6 +2170,16 @@ function updPlayer(dt) {
     p.wasAir = false; adv(p, dt); if (p.frame % 10) adv(p, dt);
     if (p.frame % 10 === 0) { const a = p.frame ? 't7' : 't6'; setCarrySheet(true); p.anim = ''; setAnim(p, a); p.state = 'rstop'; } }
   else { p.wasAir = false; setAnim(p, mv ? 'run' : 'idle'); adv(p, dt); }
+}
+// xoay người giữa không trung khi đang nhảy mà bấm hướng ngược lại (sheet namjturn, build_nam_jturn.py: vẽ xoay phải -> trái,
+// khung đầu = khung 9 anim jump, khung cuối = khung đó lật gương). Chỉ là hình: hướng / vận tốc đổi ngay khi bấm, không khựng.
+// Dáng nhảy đổi theo vận tốc rơi nên đầu / cuối hoà (mix khung) với khung jump đang có. Đổi hướng lần nữa giữa chừng: xoay ngược lại từ chỗ đang xoay.
+const JTN = { fps: 44, mix: 2 };
+function namJTurn(p, dt, mv, onG) {
+  const m = S.namjturn; if (!m) return; const n = m.anims.a.count;
+  if (onG || p.wet || p.sheet !== 'hero' || p.state !== 'idle' || p.gO > 0) { p.jt = null; return; }   // tiếp đất / xuống nước / chém / lượn: bỏ
+  if (mv && mv !== p.face) p.jt = p.jt ? { from: -p.jt.from, f: n - 1 - p.jt.f } : { from: p.face, f: 0 };
+  else if (p.jt) { p.jt.f += dt * JTN.fps; if (p.jt.f >= n - 1) p.jt = null; }
 }
 function updCharge(p, dt, onG) {   // bấm nhanh = chém thường; giữ = gồng (đứng yên), nhả = bổ mạnh
   const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0); p.vx = 0;
@@ -3329,6 +3340,11 @@ function drawEntity(e) {
   if (e.wn && e.tr && S[e.tr.sh] && !e.onRaft) { drawSprite(e.tr.sh, 'a', Math.floor(e.tr.f), x, y, e.face, s, e.flash, alpha, null); return; }   // ninja nước: anim chuyển tiếp bơi đứng / bơi / xoay
   const g = e.ghost, k = g ? g.t / (g.T || GHOST_T) : 0;
   if (g && S[g.sheet].anims[g.anim]) drawSprite(g.sheet, g.anim, g.frame, g.at ? g.at[0] - camX : x, g.at ? g.at[1] : y - g.dz, g.face, s, 0, alpha * k, null);
+  if (e === P && P.jt && S.namjturn && P.anim === 'jump' && P.state === 'idle') {   // xoay người giữa không trung; vẽ theo hướng cũ (sheet xoay từ hướng đó)
+    const n = S.namjturn.anims.a.count, f = P.jt.f, k = clamp(Math.min(f, n - 1 - f) / JTN.mix, 0, 1);
+    const J = (a) => drawSprite(e.sheet, e.anim, e.frame, x, y, f < (n - 1) / 2 ? P.jt.from : e.face, s, e.flash, a, heroTf(e)), T = (a) => drawSprite('namjturn', 'a', Math.min(n - 1, Math.floor(f)), x, y, P.jt.from, s, e.flash, a, null);
+    if (f < (n - 1) / 2) { if (k < 1) J(alpha); T(alpha * k); } else { T(alpha); if (k < 1) J(alpha * (1 - k)); }   // hình dưới luôn đậm (không nhìn xuyên), hình trên hiện / mờ dần
+    return; }
   if (e === P && P.str && clock - P.strC < 0.1 && P.sheet === 'swim' && S[P.str.sh]) { drawSprite(P.str.sh, 'a', Math.min(S[P.str.sh].anims.a.count - 1, Math.floor(P.str.f)), x, y, e.face, s, e.flash, alpha, null); return; }   // dáng chuyển đứng bơi <-> bơi
   drawSprite(e.sheet, e.anim, e.rev ? S[e.sheet].anims[e.anim].count - 1 - e.frame : e.frame, x, y, e.face, s, e.flash, alpha, e === P ? heroTf(e) : null);   // hình mới luôn rõ; hình cũ (ghost) mờ dần phía sau
   if (e.boss && e.state !== 'dead') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 + 0.08 * Math.sin(clock * 6); const g = ctx.createRadialGradient(x, y - 110, 10, x, y - 110, 150); g.addColorStop(0, 'rgba(255,80,60,1)'); g.addColorStop(1, 'rgba(255,40,40,0)'); ctx.fillStyle = g; ctx.fillRect(x - 150, y - 260, 300, 300); ctx.restore(); }
