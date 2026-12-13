@@ -2911,11 +2911,10 @@ function drawCNinjas() {
   const r = KRAFT(); if (!CNJ || !r || r.x - camX > W + 400 || r.x + r.w - camX < -400) return;
   for (const n of CNJ) {
     const x = cnX(n, r) - camX, y = cnY(n), g = n.gh;
-    if (g) { const ga = g.t / CN.fade; cnRope({ id: n.id, sh: g.sh }, r, g.f, ga); drawSprite(g.sh, 'a', g.f, x, y, 1, 1, 0, ga, null); }
-    if (n.st === 'gone') continue;
-    const f = Math.floor(n.cf), a = (g ? 1 - g.t / CN.fade : 1) * n.a;
-    if (n.st === 'tow') cnRope(n, r, f, a);
-    drawSprite(n.sh, 'a', f, x, y, 1, 1, 0, a, null);
+    const G = (a) => { cnRope({ id: n.id, sh: g.sh }, r, g.f, a); drawSprite(g.sh, 'a', g.f, x, y, 1, 1, 0, a, null); };
+    if (n.st === 'gone') { if (g) G(g.t / CN.fade); continue; }   // lặn mất: hình cuối mờ dần
+    const f = Math.floor(n.cf), N = (a) => { if (n.st === 'tow') cnRope(n, r, f, a); drawSprite(n.sh, 'a', f, x, y, 1, 1, 0, a, null); };
+    if (g) xfade(G, N, 1 - g.t / CN.fade, n.a); else N(n.a);   // đổi sheet: hoà không nhìn xuyên
   }
 }
 // ----- ninja nước nhảy lên bè chiến đấu (sheet 'wninja2') -----
@@ -3353,8 +3352,9 @@ function drawEntity(e) {
   if (e === P && latch) { drawSprite(latch.sh, latch.an, latch.f, x, y, e.face, s, e.flash, alpha, null); return; }   // Bi ngoạm áo: Nam + Bi chung một sheet
   if (e.bi) { drawSprite(e.sheet, e.anim, e.frame, x, y, -e.face, s, e.flash, alpha, null); return; }   // sheet Bi quay trái
   if (e === P && P.gw > 0 && !P.wet) {   // lách cỏ: hoà từ dáng thường sang dáng khom người đi rẽ cỏ
-    drawSprite('gwalk', 'gwalk', Math.floor(P.gwF || 0), x, y, e.face, s, e.flash, alpha * P.gw, null);
-    if (P.gw >= 1) return; alpha *= 1 - P.gw;
+    const Gw = (a) => drawSprite('gwalk', 'gwalk', Math.floor(P.gwF || 0), x, y, e.face, s, e.flash, a, null);
+    if (P.gw >= 1) { Gw(alpha); return; }
+    { xfade((a) => drawSprite(e.sheet, e.anim, e.rev ? S[e.sheet].anims[e.anim].count - 1 - e.frame : e.frame, x, y, e.face, s, e.flash, a, heroTf(e)), Gw, P.gw, alpha); return; }   // hoà không nhìn xuyên
   }
   if (e === P && (P.state === 'charge' || P.state === 'strike') && S.pcharge) {   // gồng / bổ mạnh: sheet pcharge; gồng đủ lực thì người run nhẹ
     const j = P.state === 'charge' && P.chFull ? Math.sin(clock * 70) * 1.5 : 0;
