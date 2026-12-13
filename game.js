@@ -2915,10 +2915,11 @@ function wnToWater(e, big) {   // về lại dưới nước (nhảy / rơi kh�
 // bị chém trên bè (build_wn_raft.py): wnraftfall văng qua mép bè -> ngã ngửa xuống nước -> trồi lên bơi đứng (khung cuối = wninja idle 0);
 // wnraftdie chết: lùi loạng choạng ra mép bè -> ngã xuống nước -> nổi xác (khung trong nước nối tiếp thành xác, như WND).
 // meta fall [bắt đầu rơi, chạm nước]: trước fall[0] neo = chân trên mặt bè, sau fall[1] neo = điểm mặt nước trên người, giữa: dời theo smoothstep.
-const WNF = { fps: 15, in: 3, gh: 0.12, slide: [60, 430], out: 150 };   // in: khung bắt đầu khi bị đánh văng qua mép; gh: hoà dáng cũ (giây); slide: tốc độ lùi ra mép lúc chết; out: rơi xa mép bè bao nhiêu
+const WNF = { fps: 15, in: 3, gh: 0.12, slide: [60, 430], out: 150, dip: 8, sink: { wnraftfall: 1, wnraftdie: 4 } };   // dip: lúc rơi đáy người chạm mặt nước tối đa bao nhiêu px; sink: số khung sau khi chạm nước để chìm dần xuống độ nổi (wnraftfall: từ khung chạm nước họa sĩ đã cắt chân ngang mặt nước -> xuống luôn, chỗ cắt nằm dưới nước)   // in: khung bắt đầu khi bị đánh văng qua mép; gh: hoà dáng cũ (giây); slide: tốc độ lùi ra mép lúc chết; out: rơi xa mép bè bao nhiêu
 const WNDX = { wnraftdie: { d: Array(24).fill(1 / 15), blood: 11 } };   // xác ngã khỏi bè: không để trong WND (wnDeathPick không chọn)
 const wnD = (sh) => (sh && (WND[sh] || WNDX[sh])) || null;
 const raftNear = (x) => RV.rafts.reduce((a, r) => (!a || Math.abs(r.x + r.w / 2 - x) < Math.abs(a.x + a.w / 2 - x) ? r : a), null);
+const wnBot = (sh, k) => { const m = S[sh], r = m.fr ? m.fr[m.anims.a.frames[k]] : null; return r ? r[5] + r[3] - m.anchor[1] : 0; };   // đáy hình khung k so với neo
 function wnFallStart(e, sh, f0, dir) {
   const y = GROUND + bobAt(e.x) - hz(e);
   e.rf = { sh, f: f0, r: raftNear(e.x), dir, x0: null, x1: null, gh: { sheet: e.sheet, anim: e.anim, frame: e.frame, face: e.face, at: [e.x, y], t: WNF.gh } };
@@ -2936,9 +2937,16 @@ function wnFall(e, dt) {
   if (R.x0 === null) R.f = Math.min(R.f, fa);
   const f = Math.floor(R.f), u = smooth01((f - fa) / (fb - fa));
   if (R.x0 !== null) e.x = R.x0 + (R.x1 - R.x0) * u;
-  e.base = 0; e.z = -rDrop(r) + (wnZ() + rDrop(r)) * u;   // neo: mặt bè -> mặt nước
+  // neo: mặt bè -> điểm mặt nước trên người. Chưa chạm nước (f < fb): cả người phải ở trên mặt nước (không để lớp nước che mất chân);
+  // chạm nước: chìm dần trong WNF.sink khung xuống độ nổi
+  const zTop = (k) => GROUND + bobAt(e.x) - (GROUND + RV.waterTop + 10) + wnBot(R.sh, k) - WNF.dip;   // z để đáy hình khung k vừa chạm mặt nước
+  let z = -rDrop(r) + (wnZ() + rDrop(r)) * u;
+  if (f < fb) z = Math.max(z, zTop(f));
+  else if (f < fb + WNF.sink[R.sh]) { const zt = zTop(f); if (zt > wnZ()) z = zt + (wnZ() - zt) * smooth01((f - fb + 1) / WNF.sink[R.sh]); }
+  e.base = 0; e.z = z;
   if (f >= fa && !R.go) { R.go = true; sfx('swoosh'); raftKick(R.x0, -300); }
-  if (f >= fb && !R.wet) { R.wet = true; splash(e.x, 0.85); waveBit(e.x, 0.6, 0, 'radial'); waterDisturb(e.x, 0.5);
+  if (f >= fb && !R.wet) { R.wet = true; splash(e.x, 0.85); waveBit(e.x, 0.6, 0, 'radial'); waterDisturb(e.x, 0.5); }
+  if (f >= fb + WNF.sink[R.sh] - 1 && R.wet) {
     if (R.sh === 'wnraftdie') { e.rf = null; wnToWater(e, 0); e.dsh = R.sh; e.df = f; e.dft = 0; e.dev = {}; e.vx = R.dir * 25; return; } }   // thành xác nổi, khung tiếp tục trong updWN
   if (R.f >= n - 1) { e.rf = null; wnToWater(e, 0); }   // trồi lên xong: bơi đứng (khung cuối = idle 0)
 }
