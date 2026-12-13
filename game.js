@@ -1537,7 +1537,7 @@ function starKill(e, dir) {
 const DIE_FAR = { die1: 3.4, die2: 3.0 }; let lastDie = '';
 function deathAnim(e) { const A = S[e.sheet].anims, pool = ['death', 'die1', 'die2', 'die3', 'die4', 'die5', 'die6', 'die7'].filter((a) => A[a] && a !== lastDie); lastDie = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'death'; return lastDie; }
 function hitEnemy(e, dmg, dir, kb, heavy) {
-  if (e.latched) return false;
+  if (e.latched || e.rf) return false;   // đang ngã khỏi bè: không trúng
   if (e.croc) return crocHit(e, dmg, dir, heavy);
   if (e.bi && (e.state === 'grow' || (e.state === 'giant' && !S.bigbi.anims.hurt))) return false;   // đang hoá khổng lồ: không đánh được
   if (e.bi && e.sheet === 'bi' && biDodges().length) {   // Bi né rất giỏi: chỉ 20% số nhát trúng
@@ -2262,7 +2262,7 @@ function updWN(e, dt) {
   e.z = wnZ() + Math.sin(clock * 1.7 + e.ph) * (e.state === 'dead' ? 2.5 : 1.5);   // nhấp nhô theo sóng
   if (e.state === 'dead' && e.eaten) return;   // cá sấu đang ngoạm (krEat lo mờ / bỏ xác)
   if (e.state === 'dead') {   // xác nổi: trôi theo lực sóng, nặng nề (hãm nhanh hơn bè), chạm bè / bến / bờ thì dừng
-    const D = e.dsh && WND[e.dsh];
+    const D = wnD(e.dsh);
     if (!e.bw && S.fxbloodwater && e.sheet === 'wninja' && (D ? e.df >= D.blood : e.frame >= 4)) { e.bw = true;   // máu loang ra sông quanh xác, trôi theo xác (chìm: loang tại chỗ)
       parts.push({ k: 'fx', nm: 'fxbloodwater', x: e.x, y: GROUND - wnZ() + 18, vx: 0, vy: 0, l: 0, m: BWT.life, sc: 1, fl: Math.random() < 0.5 ? 1 : -1, still: 1, a: 0.6, fol: D && D.sink ? null : e }); }
     if (D) { wnDeathStep(e, D, dt); if (D.sink) return; } else
@@ -2465,7 +2465,7 @@ const KE = { see: 650, namGo: 600, namBack: 450, near: 45,   // namGo: Nam cách
   wait: 4, give: 12, hide: 0.25,   // near: tới gần chỗ ăn trong khoảng này là ăn (trượt nốt cho khớp); wait: lâu chưa tới đúng chỗ -> ăn luôn nếu đã gần (< 150); give: quá lâu -> tạm bỏ xác
   krxe: { bite: 6, ev: { 6: [0.6, 'clamp'], 9: [0.8, 'shake'], 11: [0.9, 'shake'], 13: [0.8, 'shake'], 15: [1, 'gulp'], 18: [0.5, 'gulp'], 21: [0.3, 'calm'] } },
   krngam: { bite: 8, ev: { 3: [0, 'sink'], 7: [0.9, 'surge'], 8: [0.7, 'clamp'], 12: [1.3, 'slam'], 15: [0.7, 'shake'], 18: [0.6, 'shake'], 21: [1, 'under'], 25: [0.3, 'rise'] } } };
-function wnCorpseDone(o) { return o.dsh ? WND[o.dsh] && !WND[o.dsh].sink && o.df >= WND[o.dsh].d.length - 1 : o.done && o.anim === 'death'; }
+function wnCorpseDone(o) { const D = wnD(o.dsh); return o.dsh ? D && !D.sink && o.df >= D.d.length - 1 : o.done && o.anim === 'death'; }
 function krCorpse(e) {
   if (!S.krxe && !S.krngam) return null; let best = null, bd = KE.see;
   for (const o of enemies) if (o.wn && o.state === 'dead' && !o.onRaft && !o.falling && !o.eaten && !o.fade && !(o.noEat > clock) && wnCorpseDone(o)) { const d = Math.abs(o.x - e.x); if (d < bd) { bd = d; best = o; } }
@@ -2899,10 +2899,41 @@ let dt0 = 0.016;
 function wnToWater(e, big) {   // về lại dưới nước (nhảy / rơi khỏi bè)
   e.onRaft = false; e.tab = e.sheet = 'wninja'; e.anim = ''; e.tr = null; e.mode = 'idle'; e.base = 0; e.z = wnZ(); e.wet = true; e.vz = 0; e.air = false;
   if (!wnOk(e.x)) { const x = wnNear(e.x, e.x); if (x !== null) e.x = x; }
-  splash(e.x, big); if (e.state !== 'dead') { e.state = 'idle'; setAnim(e, 'idle'); e.cd = rand(0.8, 1.5); }
+  if (big) splash(e.x, big); if (e.state !== 'dead') { e.state = 'idle'; setAnim(e, 'idle'); e.cd = rand(0.8, 1.5); }
+}
+// bị chém trên bè (build_wn_raft.py): wnraftfall văng qua mép bè -> ngã ngửa xuống nước -> trồi lên bơi đứng (khung cuối = wninja idle 0);
+// wnraftdie chết: lùi loạng choạng ra mép bè -> ngã xuống nước -> nổi xác (khung trong nước nối tiếp thành xác, như WND).
+// meta fall [bắt đầu rơi, chạm nước]: trước fall[0] neo = chân trên mặt bè, sau fall[1] neo = điểm mặt nước trên người, giữa: dời theo smoothstep.
+const WNF = { fps: 15, in: 3, gh: 0.12, slide: [60, 430], out: 150 };   // in: khung bắt đầu khi bị đánh văng qua mép; gh: hoà dáng cũ (giây); slide: tốc độ lùi ra mép lúc chết; out: rơi xa mép bè bao nhiêu
+const WNDX = { wnraftdie: { d: Array(24).fill(1 / 15), blood: 11 } };   // xác ngã khỏi bè: không để trong WND (wnDeathPick không chọn)
+const wnD = (sh) => (sh && (WND[sh] || WNDX[sh])) || null;
+const raftNear = (x) => RV.rafts.reduce((a, r) => (!a || Math.abs(r.x + r.w / 2 - x) < Math.abs(a.x + a.w / 2 - x) ? r : a), null);
+function wnFallStart(e, sh, f0, dir) {
+  const y = GROUND + bobAt(e.x) - hz(e);
+  e.rf = { sh, f: f0, r: raftNear(e.x), dir, x0: null, x1: null, gh: { sheet: e.sheet, anim: e.anim, frame: e.frame, face: e.face, at: [e.x, y], t: WNF.gh } };
+  e.face = -dir; e.vx = 0;   // cả 2 sheet ngã ngửa ra sau: lưng về phía rơi
+}
+function wnFall(e, dt) {
+  const R = e.rf, r = R.r, n = S[R.sh].anims.a.count, [fa, fb] = S[R.sh].fall;
+  e.flash = Math.max(0, e.flash - dt * 5); if (R.gh && (R.gh.t -= dt) <= 0) R.gh = null;
+  if (R.x0 === null) {   // chưa rơi: lùi ra mép bè theo hướng bị đánh (văng qua mép rồi thì rơi luôn)
+    const xe = R.dir < 0 ? r.x + 55 : r.x + r.w - 55, left = (xe - e.x) * R.dir;
+    if (left > 0.5) { const v = clamp(left / Math.max(dt, (fa - R.f) / WNF.fps), WNF.slide[0], WNF.slide[1]); e.x += R.dir * Math.min(left, v * dt); }
+    if ((xe - e.x) * R.dir <= 0.5) { R.x0 = e.x; const x = wnNear(e.x + R.dir * WNF.out, e.x + R.dir * 600); R.x1 = x === null ? e.x + R.dir * WNF.out : x; }
+  }
+  if (R.x0 !== null || R.f < fa) R.f = Math.min(n - 1, R.f + dt * WNF.fps);   // chưa tới mép: giữ khung trước lúc rơi
+  if (R.x0 === null) R.f = Math.min(R.f, fa);
+  const f = Math.floor(R.f), u = smooth01((f - fa) / (fb - fa));
+  if (R.x0 !== null) e.x = R.x0 + (R.x1 - R.x0) * u;
+  e.base = 0; e.z = -rDrop(r) + (wnZ() + rDrop(r)) * u;   // neo: mặt bè -> mặt nước
+  if (f >= fa && !R.go) { R.go = true; sfx('swoosh'); raftKick(R.x0, -300); }
+  if (f >= fb && !R.wet) { R.wet = true; splash(e.x, 0.85); waveBit(e.x, 0.6, 0, 'radial'); waterDisturb(e.x, 0.5);
+    if (R.sh === 'wnraftdie') { e.rf = null; wnToWater(e, 0); e.dsh = R.sh; e.df = f; e.dft = 0; e.dev = {}; e.vx = R.dir * 25; return; } }   // thành xác nổi, khung tiếp tục trong updWN
+  if (R.f >= n - 1) { e.rf = null; wnToWater(e, 0); }   // trồi lên xong: bơi đứng (khung cuối = idle 0)
 }
 function wnRaft(e, dt) {
   const r = RV && RV.rafts[0];
+  if (e.rf) { wnFall(e, dt); return true; }
   if (e.state === 'jumpup') {
     adv(e, dt); const f = e.frame;
     const u = clamp((f - WNR.fly[0]) / (WNR.fly[1] - WNR.fly[0]), 0, 1), w = clamp((f - WNR.rise[0]) / (WNR.rise[1] - WNR.rise[0]), 0, 1);
@@ -2913,7 +2944,8 @@ function wnRaft(e, dt) {
     if (e.done) { e.jumped = e.landed = false; e.state = 'idle'; e.anim = ''; setAnim(e, 'idle'); e.cd = rand(0.5, 1.0); }
     return true;
   }
-  if (e.state === 'dead') {   // văng khỏi bè rồi rơi xuống sông
+  if (e.state === 'dead' && S.wnraftdie && !e.falling && raftAt(e.x)) { wnFallStart(e, 'wnraftdie', 0, -e.face); wnFall(e, dt); return true; }   // chết trên bè: anim ngã chết xuống nước
+  if (e.state === 'dead') {   // (dự phòng khi thiếu sheet) văng khỏi bè rồi rơi xuống sông
     adv(e, dt); e.deadT += dt;
     if (e.outD == null) e.outD = Math.sign(e.vx) || -e.face;
     if (!e.falling) {
@@ -2925,7 +2957,7 @@ function wnRaft(e, dt) {
     if (e.z <= wnZ()) { const keep = e.deadT; wnToWater(e, 0.9); e.anim = ''; setAnim(e, 'death'); e.frame = 11; e.deadT = keep; e.vx *= 0.15; e.falling = false; }   // chạm nước: nổi xác úp mặt
     return true;
   }
-  if (!raftAt(e.x) && e.z <= 0) { wnToWater(e, 0.7); return true; }   // bị đánh văng ra khỏi bè: rơi lại xuống nước
+  if (!raftAt(e.x) && e.z <= 0) { if (e.state === 'hurt' && S.wnraftfall) { wnFallStart(e, 'wnraftfall', WNF.in, Math.sign(e.vx) || -e.face); wnFall(e, dt); } else wnToWater(e, 0.7); return true; }   // bị đánh văng ra khỏi bè: ngã xuống nước   // bị đánh văng ra khỏi bè: rơi lại xuống nước
   if (P.wet && P.state !== 'dead' && (e.state === 'idle' || e.state === 'run')) {   // Nam xuống nước: chạy ra mép, nhảy ùm theo
     e.face = P.x > e.x ? 1 : -1; e.vx = e.face * e.T.speed; e.x += e.vx * dt; setAnim(e, 'run'); adv(e, dt);
     if (!raftAt(e.x)) wnToWater(e, 0.8);
@@ -3290,6 +3322,9 @@ function drawEntity(e) {
     if (m < 1) drawSprite(e.sheet, e.anim, e.frame, x, y, e.face, s, e.flash, alpha * (1 - m), null);
     drawSprite('glide', 'glide', f, x, y, e.face, s, e.flash, alpha * m, null); return;
   }
+  if (e.wn && e.rf && S[e.rf.sh]) { const R = e.rf, g = R.gh;   // ninja nước ngã khỏi bè; dáng cũ mờ dần tại chỗ
+    if (g && S[g.sheet] && S[g.sheet].anims[g.anim]) drawSprite(g.sheet, g.anim, g.frame, g.at[0] - camX, g.at[1], g.face, s, 0, alpha * g.t / WNF.gh, null);
+    drawSprite(R.sh, 'a', Math.floor(R.f), x, y, e.face, s, e.flash, alpha, null); return; }
   if (e.wn && e.dsh && e.state === 'dead' && S[e.dsh]) { drawSprite(e.dsh, 'a', e.df, x, y, e.face, s, e.flash, alpha, null); return; }   // ninja nước: dáng chết thêm
   if (e.wn && e.tr && S[e.tr.sh] && !e.onRaft) { drawSprite(e.tr.sh, 'a', Math.floor(e.tr.f), x, y, e.face, s, e.flash, alpha, null); return; }   // ninja nước: anim chuyển tiếp bơi đứng / bơi / xoay
   const g = e.ghost, k = g ? g.t / (g.T || GHOST_T) : 0;
@@ -3569,7 +3604,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
 // Tải theo đợt: đợt đầu chỉ những gì rừng + cầu cần (vào game sớm, ~1/2 dung lượng). Sông (Nam bơi / bám bè, ninja nước, cá sấu, 3 ninja kéo bè)
 // và đại sảnh tải ngầm ngay sau khi vào game, giải mã ngoài luồng chính (img.decode) rồi đẩy lên GPU từng sheet một mỗi khung hình.
 // Nếu người chơi tới gần sông / vào sảnh mà chưa tải xong: dừng cảnh, hiện "Đang tải…" (chọn màn Sông / Đại sảnh ngay từ đầu).
-const RIVER_LATE = new Set(['swim', 'cling', 'namgo', 'namstop', 'wninja', 'wninja2', 'prhit', 'nngo', 'nnstop', 'nnturn', 'wndeath2', 'wndeath3', 'wndeath4']);   // krxe / krngam: theo regex kr[a-z]+
+const RIVER_LATE = new Set(['swim', 'cling', 'namgo', 'namstop', 'wninja', 'wninja2', 'prhit', 'nngo', 'nnstop', 'nnturn', 'wndeath2', 'wndeath3', 'wndeath4', 'wnraftfall', 'wnraftdie']);   // krxe / krngam: theo regex kr[a-z]+
 const lateOf = (nm) => (HALL_ONLY.has(nm) ? 'hall' : RIVER_LATE.has(nm) || /^(kr[a-z]+|cn[A-C][a-z]+|fxbw[SMLR]\d)$/.test(nm) ? 'river' : null);
 const LATE = { river: false, hall: false }, WARMQ = []; let HALL_PEND = false, BOOTED = false;
 async function loadSheet(nm) {
