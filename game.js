@@ -1703,7 +1703,7 @@ function swimPhys(p, ox) {
 }
 // ---- Nam bám bè / đẩy bè: bơi sát mép bè (mặt hướng vào bè) thì bám 1 phần người lên bè; bấm đi tiếp về phía bè thì đạp chân đẩy bè trôi
 // sheet 'cling' (cgrab: bơi tới bám, cling: bám nghỉ, cpush: đẩy): neo = góc trên mép bè -> vẽ thẳng vào góc mép bè thật (theo nhấp nhô / nghiêng của bè)
-const CLG = { load: 0.5, acc: 240, vmax: 70, fade: 0.22, out: 1.6 };
+const CLG = { load: 0.5, acc: 240, vmax: 70, fade: 0.22, out: 1.6, jout: 4, jvx: 0.7, jfade: 0.07 };   // jout: bấm nhảy lúc bám -> buông nhanh (cgrab chạy ngược x4) rồi bật khỏi nước (namwj) về phía bè (jvx * SPEED)
 const clGrab = () => S.cling && S.cling.grab != null ? -S.cling.grab : 54;   // neo bơi cách mép bè bấy nhiêu px lúc bắt đầu bám (đầu khung 1 cgrab trùng đầu bơi đứng)
 const raftEdgeX = (r, sd) => sd > 0 ? r.x + 3 : r.x + r.w - 3;                        // đầu khúc gỗ thật của ảnh bè
 function clingPos(p) { const r = p.cling, ex = raftEdgeX(r, p.clingSd); return [ex, GROUND + rDrop(r) + bobOf(r) + (r.tilt || 0) * (ex - r.x - r.w / 2) - r.ay + 7]; }   // mặt gỗ ở đầu bè
@@ -1717,7 +1717,7 @@ function raftEdge(p) {   // [bè, sd]: sd = 1 bè ở bên phải Nam
   return null;
 }
 function updCling(p, dt, mv) {   // trả về: 0 không bám, 1 bám yên, 2 đang đẩy
-  const ed = !p.dip && !p.jprep && p.z < -30 && p.state !== 'dead' ? raftEdge(p) : null;
+  const ed = !p.dip && !p.jprep && !p.wj && p.z < -30 && p.state !== 'dead' ? raftEdge(p) : null;
   if (!ed || p.face !== ed[1] || mv === -ed[1]) { p.cling = null; return 0; }
   const [r, sd] = ed; p.cling = r; p.clingSd = sd;
   if (mv !== sd) return 1;
@@ -1757,14 +1757,17 @@ function updSwim(p, dt) {
   if (!turning && mv && mv !== p.face && SA && SA.turn && p.sheet === 'swim' && !p.dip && !p.wj) { p.anim = ''; setAnim(p, SA.turn2 && Math.random() < 0.5 ? 'turn2' : 'turn'); turning = true; }   // quay qua mặt trước hoặc qua lưng (ngẫu nhiên)   // quay người dưới nước
   else if (mv && !turning && !p.wj && p.sheet !== 'cling') p.face = mv;   // đang bám / buông bè: giữ mặt hướng vào bè (buông xong mới quay người bơi đi)
   p.vx += ((turning ? 0 : mv) * SPEED * SWIM_K - p.vx) * Math.min(1, dt * 4);
-  if (pressed.jump && p.vz === 0 && !p.dip && !p.jprep && !p.wj) {   // bấm nhảy: có anim bật khỏi nước thì dùng (namwj / namwj2), chưa có thì nhún một nhịp rồi bật
+  if (pressed.jump && p.vz === 0 && !p.dip && !p.jprep && !p.wj && p.sheet === 'cling' && S.namwj && p.clR && p.state !== 'dead') {   // đang bám bè mà bấm nhảy: buông nhanh về dáng bơi đứng rồi bật lên (khung cuối cgrab chạy ngược = khung đầu namwj = bơi đứng)
+    if (!p.clOut) { ghostHere(p, CLG.jfade); p.anim = ''; setAnim(p, 'cgrab'); p.rev = true; p.clG = false; p.clOut = true; }
+    p.clJump = true; }
+  else if (pressed.jump && p.vz === 0 && !p.dip && !p.jprep && !p.wj) {   // bấm nhảy: có anim bật khỏi nước thì dùng (namwj / namwj2), chưa có thì nhún một nhịp rồi bật
     if (S.namwj && S.namwj2 && p.sheet === 'swim' && !turning) { ghostHere(p, WJ.gh); p.str = null; p.wj = { sh: p.anim === 'swim' && Math.abs(p.vx) > WJ.mvV ? 'namwj2' : 'namwj', f: 0, up: false, fx: 0 }; }
     else { p.jprep = JPREP; p.jo = 0; } }
   if (p.wj && !p.wj.up) {   // lấy đà dưới nước (khung 0 .. WJ.go): đứng tại chỗ, té nước nhẹ theo nhịp quạt tay
     const W0 = p.wj.f; p.wj.f += dt * WJ.fps[0]; p.vx *= Math.pow(0.2, dt);
     if (W0 < WJ.kick && p.wj.f >= WJ.kick) { waveBit(p.x, 0.45, 0, 'radial'); waterDisturb(p.x, 0.3, 1); }
     if (p.wj.f >= WJ.go) { p.wj.up = true; p.dip = true; p.wjm = WJ.end[p.wj.sh] || 1; p.tab = p.sheet = 'hero'; p.anim = ''; p.rev = false; p.z -= DIP_C; p.ghost = null;   // bật: đổi sang sheet nhảy (anim chuyển tiếp vẽ chồng tới hết)
-      p.vz = Math.sqrt(2 * G * (-p.z + 120)); if (mv) p.vx = mv * SPEED; else if (p.wj.sh === 'namwj2') p.vx = p.face * SPEED * 0.6; wjumpFx(p.x); sfx('jump'); }
+      p.vz = Math.sqrt(2 * G * (-p.z + 120)); if (mv) p.vx = mv * SPEED; else if (p.wj.sh === 'namwj2') p.vx = p.face * SPEED * 0.6; else if (p.wj.toR) { p.vx = p.wj.toR * SPEED * CLG.jvx; p.clVault = p.vx; } wjumpFx(p.x); sfx('jump'); }
   }
   if (p.jprep) {
     p.jprep = Math.max(0, p.jprep - dt); const u = 1 - p.jprep / JPREP; p.jo = 22 * Math.sin(u * Math.PI * 0.5);
@@ -1777,14 +1780,16 @@ function updSwim(p, dt) {
   if (p.dip) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), p.wjm || 0, n - 1); }
   else if (turning) { adv(p, dt); swimWater(p, dt, mv, p.frame, !p.done); if (p.done) { p.face = -p.face; setAnim(p, mv ? 'swim' : 'idle'); } }   // quay xong: lật hướng (khung cuối đã quay mặt sang bên kia)
   else if (SA && SA.idle) {
-    const cl = updCling(p, dt, mv);   // bám bè: sheet 'cling' nếu có, chưa có thì tạm dùng khung bơi
+    let cl = updCling(p, dt, mv);   // bám bè: sheet 'cling' nếu có, chưa có thì tạm dùng khung bơi
     if (S.cling) {
       if (p.sheet === 'cling' && !cl && !p.clOut && p.clR && mv === -p.clingSd && p.state !== 'dead') {   // buông bè: chạy ngược anim bám -> đầu về đúng chỗ bơi đứng rồi mới đổi sang bơi
         p.clOut = true; ghostHere(p, CLG.fade); p.anim = ''; setAnim(p, 'cgrab'); p.rev = true; p.clG = false;
       }
       if (p.clOut) {
-        if (p.sheet !== 'cling' || !p.clR || p.jprep || p.state === 'dead') p.clOut = false;
-        else { p.cling = p.clR; p.x = raftEdgeX(p.clR, p.clingSd) - p.clingSd * clGrab(); p.vx = 0; adv(p, dt * CLG.out); p.clA = clingPos(p); if (p.done) { p.clOut = false; setCling(p, false); p.anim = ''; setAnim(p, 'idle'); p.str = null; p.clDone = true; } }   // về bơi đứng (khung cuối cgrab chạy ngược khớp đầu bơi đứng), rồi mới quay / bơi đi   // setCling tự bỏ rev SAU khi lưu hình cũ (đang chạy ngược: khung hiện = count-1-frame)
+        if (p.sheet !== 'cling' || !p.clR || p.jprep || p.state === 'dead') { p.clOut = false; p.clJump = false; }
+        else { p.cling = p.clR; p.x = raftEdgeX(p.clR, p.clingSd) - p.clingSd * clGrab(); p.vx = 0; adv(p, dt * (p.clJump ? CLG.jout : CLG.out)); p.clA = clingPos(p);
+          if (p.done) { p.clOut = false; setCling(p, false); p.anim = ''; setAnim(p, 'idle'); p.str = null; p.clDone = true; cl = 0;   // vừa buông: khung này không bám lại
+            if (p.clJump) { p.clJump = false; p.ghost = null; p.wj = { sh: 'namwj', f: 0, up: false, fx: 0, toR: p.clingSd }; } } }   // nhảy từ bè: bật khỏi nước ngay (khung đầu namwj trùng dáng vừa buông)   // về bơi đứng (khung cuối cgrab chạy ngược khớp đầu bơi đứng), rồi mới quay / bơi đi   // setCling tự bỏ rev SAU khi lưu hình cũ (đang chạy ngược: khung hiện = count-1-frame)
       }
       if (!p.clOut) setCling(p, !!cl);
       if (p.clOut) { /* đang buông */ }
@@ -2174,7 +2179,9 @@ function updPlayer(dt) {
     if (!p.airAtk) { p.airAtk = true; p.vz = Math.max(p.vz, 140); startAttack('jattack'); return; } }
   const spd = SPEED * (1 - KH_SLOW * (p.gw || 0));   // lách qua khóm cỏ: đi chậm lại
   namJTurn(p, dt, mv, onG);
-  if (mv) { p.face = mv; p.vx = mv * spd; } else p.vx = p.anim === 'run' && onG && !p.wasAir ? p.face * spd : 0;
+  if (onG || mv) p.clVault = false;
+  if (mv) { p.face = mv; p.vx = mv * spd; } else if (p.clVault) p.vx = p.clVault;   // nhảy từ bè không bấm hướng: giữ đà về phía bè tới lúc đáp
+  else p.vx = p.anim === 'run' && onG && !p.wasAir ? p.face * spd : 0;
   if (pressed.jump && onG) { p.vz = JUMPV; sfx('jump'); if (dusty(p.x)) fx(jumpFx(), p.x, 1, 26, p.vx); else if ((p.base || 0) > 0) raftKick(p.x, -420); }
   // giữ nút nhảy khi đang rơi: Nam lơ lửng lâu hơn rồi rơi chậm dần (tối đa GLIDE_MAX giây, chạm đất mới dùng lại)
   if (onG) { p.glideT = 0; p.wjm = 0; }
@@ -2191,7 +2198,7 @@ function updPlayer(dt) {
   if (p.z > 0 || p.wet) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), p.wjm || 0, n - 1);
     if (p.gLand) p.frame = Math.max(p.frame, Math.round(n - 1 - 3 * clamp(p.z / GLIDE_LAND, 0, 1)));   // lượn xuống chậm: theo độ cao còn lại mà vào khung chuẩn bị đáp
     p.wasAir = true; }   // vừa rơi xuống nước: giữ dáng nhảy, không lộ 1 khung tiếp đất
-  else if (p.wasAir && !mv && S[p.sheet].anims.land) { p.wasAir = false; p.state = 'land'; setAnim(p, 'land'); }
+  else if (p.wasAir && !mv && S[p.sheet].anims.land) { p.wasAir = false; p.state = 'land'; setAnim(p, 'land'); if (p.clVault) { p.clVault = false; p.vx = 0; } }
   else if (!mv && p.anim === 'run') {   // thả nút chạy: chạy nốt (nhanh gấp đôi) tới khung 0/10 rồi nối t6/t7 về thủ thế
     p.wasAir = false; adv(p, dt); if (p.frame % 10) adv(p, dt);
     if (p.frame % 10 === 0) { const a = p.frame ? 't7' : 't6'; setCarrySheet(true); p.anim = ''; setAnim(p, a); p.state = 'rstop'; } }
