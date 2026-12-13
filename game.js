@@ -3362,13 +3362,11 @@ function drawEntity(e) {
   }
   if (e === P && P.state === 'attack' && P.atk && P.atk.gl) {   // chém khi lướt: hoà nhanh từ dáng lướt sang sheet gslash
     const m = Math.min(1, P.gsT / 0.07);
-    if (m < 1) drawSprite('glide', 'glide', 6, x, y, e.face, s, e.flash, alpha * (1 - m), null);
-    drawSprite('gslash', 'gslash', P.gsF, x, y, e.face, s, e.flash, alpha * m, null); return;
+    xfade((a) => drawSprite('glide', 'glide', 6, x, y, e.face, s, e.flash, a, null), (a) => drawSprite('gslash', 'gslash', P.gsF, x, y, e.face, s, e.flash, a, null), m, alpha); return;
   }
   if (e === P && P.gO > 0 && S.glide && P.state !== 'dead') {   // đang lơ lửng: vẽ sheet glide, hoà với khung nhảy lúc mới mở áo
     const n = S.glide.anims.glide.count, f = P.gO < 6 ? Math.floor(P.gO) : 6 + Math.floor(P.gL * GLIDE_FPS) % (n - 6), m = Math.min(1, P.gO / 1.5);
-    if (m < 1) drawSprite(e.sheet, e.anim, e.frame, x, y, e.face, s, e.flash, alpha * (1 - m), null);
-    drawSprite('glide', 'glide', f, x, y, e.face, s, e.flash, alpha * m, null); return;
+    xfade((a) => drawSprite(e.sheet, e.anim, e.frame, x, y, e.face, s, e.flash, a, null), (a) => drawSprite('glide', 'glide', f, x, y, e.face, s, e.flash, a, null), m, alpha); return;
   }
   if (e.wn && e.rf && S[e.rf.sh]) { const R = e.rf, g = R.gh;   // ninja nước ngã khỏi bè; dáng cũ mờ dần tại chỗ
     if (g && S[g.sheet] && S[g.sheet].anims[g.anim]) drawSprite(g.sheet, g.anim, g.frame, g.at[0] - camX, g.at[1], g.face, s, 0, alpha * g.t / WNF.gh, null);
@@ -3385,6 +3383,10 @@ function drawEntity(e) {
   if (e === P && P.str && clock - P.strC < 0.1 && P.sheet === 'swim' && S[P.str.sh]) { drawSprite(P.str.sh, 'a', Math.min(S[P.str.sh].anims.a.count - 1, Math.floor(P.str.f)), x, y, e.face, s, e.flash, alpha, null); return; }   // dáng chuyển đứng bơi <-> bơi
   drawSprite(e.sheet, e.anim, e.rev ? S[e.sheet].anims[e.anim].count - 1 - e.frame : e.frame, x, y, e.face, s, e.flash, alpha, e === P ? heroTf(e) : null);   // hình mới luôn rõ; hình cũ (ghost) mờ dần phía sau
   if (e.boss && e.state !== 'dead') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 + 0.08 * Math.sin(clock * 6); const g = ctx.createRadialGradient(x, y - 110, 10, x, y - 110, 150); g.addColorStop(0, 'rgba(255,80,60,1)'); g.addColorStop(1, 'rgba(255,40,40,0)'); ctx.fillStyle = g; ctx.fillRect(x - 150, y - 260, 300, 300); ctx.restore(); }
+}
+function xfade(A, B, m, alpha) {   // hoà hình A -> B (m: 0..1) không nhìn xuyên: nửa đầu A đậm, B hiện dần lên trên; nửa sau B đậm, A mờ dần trên cùng
+  if (m <= 0) return A(alpha); if (m >= 1) return B(alpha);
+  if (m < 0.5) { A(alpha); B(alpha * m * 2); } else { B(alpha); A(alpha * (1 - m) * 2); }
 }
 function drawParts(back) {   // back=true: chỉ đất đá văng của đòn bổ (sau nhân vật); 'water': chỉ té nước (sau đá phía trước); không có: phần còn lại
   const mode = back === true ? 'back' : back || '';
