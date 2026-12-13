@@ -1,10 +1,10 @@
 """Ninja nước trên bè bị chém: wnraftfall (nn_raftfall: ngã khỏi bè xuống nước, trồi lên bơi đứng), wnraftdie (nn_raftdie: chết, rơi xuống nước, nổi xác úp mặt).
 Ảnh gốc 6x4, không kẻ ô. Họa sĩ vẽ cú rơi trong ô nhưng không đúng độ cao bè -> nước của game:
   - khung TRƯỚC lúc rơi (f <= fall[0]) đặt theo khung 0 dáng đứng trên bè (wninja2 idle, neo = chân trên mặt bè)
-  - khung SAU lúc rơi (f >= fall[1]; wnraftfall: từ khung 10 họa sĩ đã cắt chân ngang mặt nước) đặt theo khung đích dưới nước (wninja idle 0 / wninja death khung cuối, neo = điểm mặt nước trên người)
+  - khung SAU lúc rơi (f >= fall[1]) đặt theo khung đích dưới nước (wninja idle 0 / wninja death khung cuối, neo = điểm mặt nước trên người)
   - giữa: nội suy theo u = smoothstep (lưu meta fall), game dời neo từ mặt bè xuống mặt nước theo đúng u đó.
 Khớp: đỉnh đầu + giữa ngang của phần trên người (45% trên của khung bao: đầu, vai, tay; tránh chân bị nước che / dạng chân).
-Cỡ: khung đầu theo khung bao đứng (trung bình nhân rộng/cao); wnraftfall khung cuối bị cắt ngang ở mặt nước -> giữ cùng cỡ khung đầu;
+Cỡ: khung đầu theo khung bao đứng (trung bình nhân rộng/cao); khung cuối theo khung bao khung đích (ảnh gốc bản 2 vẽ đủ chân);
 wnraftdie khung cuối (xác nằm ngang, đủ người) đo theo khung bao. Phóng một lần từ ảnh gốc.
   python build_wn_raft.py [assets_dir ...]"""
 import json, os, sys
@@ -17,7 +17,7 @@ exec(_src[_src.index("ROOT ="):_src.index("GRID = {")].replace("OUT = sys.argv[1
 RAW = os.path.join(ROOT, "art", "raw")
 OUT = sys.argv[1:] or [os.path.join(ROOT, "game", "assets")]
 # (tên sheet, ảnh gốc, khung đích (sheet, anim, khung: -1 = cuối), cỡ khung cuối theo khung bao?, fall [bắt đầu rơi, chạm nước])
-TR = [("wnraftfall", "nn_raftfall", ("wninja", "idle", 0), False, [5, 10]),
+TR = [("wnraftfall", "nn_raftfall", ("wninja", "idle", 0), True, [5, 12]),
       ("wnraftdie", "nn_raftdie", ("wninja", "death", -1), True, [5, 10])]
 db = json.loads(open(os.path.join(OUT[0], "sprites.js")).read().split("=", 1)[1].strip().rstrip(";"))
 def ref(sh, an, k):   # khung trong game: ảnh RGBA trong ô + vị trí góc trái trên so với neo
@@ -34,7 +34,7 @@ for nm, raw, (bs, ban, bk), bbox_end, FL in TR:
     A, lA, tA = ref("wninja2", "idle", 0); B, lB, tB = ref(bs, ban, bk if bk >= 0 else db[bs]["anims"][ban]["count"] - 1)
     cA, yA, wA, hA = key_pts(A); cB, yB, wB, hB = key_pts(B)
     f0, f1 = fr[0], fr[-1]; c0, y0, w0, h0 = key_pts(f0["im"]); c1, y1, w1, h1 = key_pts(f1["im"])
-    sA = (wA / w0 * hA / h0) ** .5; sB = (wB / w1 * hB / h1) ** .5 if bbox_end else sA
+    sA = min(1, (wA / w0 * hA / h0) ** .5); sB = min(1, (wB / w1 * hB / h1) ** .5) if bbox_end else sA   # không phóng to hơn ảnh gốc
     ims = []
     for i, f in enumerate(fr):
         u = sm((i - FL[0]) / (FL[1] - FL[0])); s = sA + (sB - sA) * u
