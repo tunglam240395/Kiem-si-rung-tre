@@ -24,9 +24,9 @@ header p{margin:0;color:var(--mute);max-width:62ch}
 .frame{position:relative;border-radius:12px;padding:8px;background:linear-gradient(160deg,#3a1d16,#1c0f0c 40%,#2a1510);box-shadow:0 20px 60px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,210,170,.12)}
 .screen{position:relative;aspect-ratio:16/9;width:100%;border-radius:6px;overflow:hidden;background:#20352f}
 canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
-.touch{position:absolute;inset:auto 0 0 0;display:none;justify-content:space-between;padding:0 3% 3%;pointer-events:none}
-.touch .grp{display:flex;gap:10px;pointer-events:auto}
-.touch button{width:clamp(48px,9vw,74px);height:clamp(48px,9vw,74px);border-radius:50%;border:1.5px solid rgba(255,240,220,.45);background:rgba(15,25,20,.45);color:#fff3e0;font:700 14px "Be Vietnam Pro",sans-serif;backdrop-filter:blur(3px);-webkit-user-select:none;user-select:none;touch-action:none}
+.touch{display:none;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}   /* nút cảm ứng: hàng riêng dưới khung game, không đè lên màn hình */
+.touch .grp{display:flex;gap:clamp(5px,1.6vw,10px)}
+.touch button{width:clamp(44px,12vw,74px);height:clamp(44px,12vw,74px);border-radius:50%;border:1.5px solid rgba(255,240,220,.45);background:var(--panel);color:#fff3e0;font:700 clamp(11px,3.2vw,14px) "Be Vietnam Pro",sans-serif;padding:0;backdrop-filter:blur(3px);-webkit-user-select:none;user-select:none;touch-action:none}
 .touch button:active,.touch button.on{background:rgba(212,70,47,.6)}
 @media (pointer:coarse){.touch{display:flex}}
 .keys{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:16px;color:var(--mute);font-size:15px}
@@ -47,11 +47,11 @@ kbd{display:inline-block;min-width:30px;padding:3px 8px;border-radius:6px;backgr
   <div class="frame">
     <div class="screen">
       <canvas id="game" width="1280" height="720" tabindex="0" aria-label="Màn hình game"></canvas>
-      <div class="touch" id="touch">
-        <div class="grp"><button data-k="left" aria-label="Sang trái">◀</button><button data-k="right" aria-label="Sang phải">▶</button><button data-k="down" aria-label="Cúi">Cúi</button></div>
-        <div class="grp"><button data-k="carry">Bê</button><button data-k="block">Đỡ</button><button data-k="jump">Nhảy</button><button data-k="attack">Chém</button></div>
-      </div>
     </div>
+  </div>
+  <div class="touch" id="touch">
+    <div class="grp"><button data-k="left" aria-label="Sang trái">◀</button><button data-k="right" aria-label="Sang phải">▶</button><button data-k="down" aria-label="Cúi">Cúi</button></div>
+    <div class="grp"><button data-k="carry">Bê</button><button data-k="block">Đỡ</button><button data-k="jump">Nhảy</button><button data-k="attack">Chém</button></div>
   </div>
   <div class="keys">
     <div><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Di chuyển</div>
@@ -67,8 +67,8 @@ kbd{display:inline-block;min-width:30px;padding:3px 8px;border-radius:6px;backgr
   <p class="tips"><b>Hoá giải:</b> bấm đỡ ngay trước khi đòn chém tới để làm ninja choáng. <b>Phi tiêu:</b> nhảy qua, đỡ, hoặc chém trúng để đánh bật ngược lại kẻ ném.</p>
   <p class="note">Nhân vật được dựng 3D và tạo animation trong Blender, sau đó render thành sprite 2D cel-shading.</p>
 </div>
-<script>window.GV = "1797163221";   // phiên bản: đổi mỗi lần cập nhật -> trình duyệt tải lại game.js, sprites.js và ảnh (không dùng bản cũ trong cache)</script>
-<script src="assets/sprites.js?v=1797163221"></script>
-<script src="game.js?v=1797163221"></script>
+<script>window.GV = "1797163485";   // phiên bản: đổi mỗi lần cập nhật -> trình duyệt tải lại game.js, sprites.js và ảnh (không dùng bản cũ trong cache)</script>
+<script src="assets/sprites.js?v=1797163485"></script>
+<script src="game.js?v=1797163485"></script>
 </body>
 </html>
