@@ -172,7 +172,7 @@ def pack_fx(As, only=None):
     print('TỔNG hiệu ứng: bộ nhớ %.0f -> %.0f MB, file %.1f -> %.1f MB' % (tot[0], tot[1], tot[2] / 1e6, tot[3] / 1e6))
 
 
-FX_RAW = {'fxblood', 'fxblood2', 'fxbloodwater'}
+FX_RAW = {'fxblood', 'fxblood2', 'fxbloodwater'} | {'fxbw' + s for s in ('S1', 'S2', 'M1', 'M2', 'L1', 'L2', 'R1', 'R2')}
 
 if __name__ == '__main__':
     if 'fx' in OPT: pack_fx(OUTS_FX, ONLY); sys.exit()

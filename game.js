@@ -1500,7 +1500,7 @@ function updDust(dt) {
 }
 const JUMP_FX = ['fxjump', 'fxjump2', 'fxjump3']; let lastJumpFx = '';   // khói bật nhảy: chỉ dùng cho nhảy, chọn ngẫu nhiên, không lặp lại kiểu vừa dùng
 function jumpFx() { const a = JUMP_FX.filter(n => S[n] && n !== lastJumpFx); lastJumpFx = a.length ? a[Math.floor(Math.random() * a.length)] : lastJumpFx; return lastJumpFx; }
-const WFX_RE = /^fx(splash|stompw|wfall|wjump|wstroke|wwake|raftlap|wsmall|wbig|wring|wmid|wstrike|wspray|bloodwater|foam[A-Z]?)\d*$/;   // té nước / sóng: vẽ ở lớp nước (sau đá phía trước)
+const WFX_RE = /^fx(splash|stompw|wfall|wjump|wstroke|wwake|raftlap|wsmall|wbig|wring|wmid|wstrike|wspray|bloodwater|bw[SMLR]|foam[A-Z]?)\d*$/;   // té nước / sóng: vẽ ở lớp nước (sau đá phía trước)
 const fxDrawn = (nm) => FX_DRAWN[nm] || (nm !== 'fxsplash' && WFX_RE.test(nm));
 const FX_DRAWN = { fxblood: 1, fxblood2: 1, fxdmid1: 1, fxdmid2: 1, fxdbig1: 1, fxdbig2: 1, fxdsmall: 1, fxdsmall2: 1, fxdsmall3: 1, fxgwind: 1, fxgdust: 1, fxstomp: 1, fxstompw: 1, fxwfall: 1, fxwjump: 1, fxwstroke: 1, fxwwake: 1, fxraftlap: 1, fxwsmall: 1, fxwbig: 1, fxwsmall2: 1, fxwsmall3: 1, fxwmid1: 1, fxwmid2: 1, fxwmid3: 1, fxwbig2: 1 };   // sheet tự vẽ đoạn tan + đá vụn: không thêm bụi/sỏi rời, chỉ mờ nhẹ ở cuối
 function fx(nm, x, sc = 1, fps = 15, vx = 0, fl = 1) {   // fl = -1: lật ngang (bụi bay sang trái)
@@ -2473,14 +2473,29 @@ function krEatStart(e, o, t) {
   e.edy = 0; e.edy = by - (krY(e) + S[sh].corpse[1]);   // độ cao xác trong sheet -> trùng xác thật lúc đầu
   o.eaten = true; o.eatT = 0; o.vx = 0;
 }
-function bloodBurst(x, I) {   // máu loang trên sông: nhiều mảnh to nhỏ chồng lên nhau (mảnh fx_bw*: vẽ thêm; chưa có thì dùng fxbloodwater thu nhỏ)
-  if (I <= 0) return; const y = GROUND - wnZ() + 18, L = ['fxbwS1', 'fxbwS2', 'fxbwM1', 'fxbwM2', 'fxbwL1', 'fxbwL2'].filter((n) => S[n]);
-  const n = Math.round(2 + I * 4);
+// mảnh máu fx_bw*: cỡ lớn nhất so với chiều dài xác ninja (~210px), thời gian sống (giây). Không phóng to hơn ảnh gốc.
+const BWP = { len: 210, S1: [0.25, 4, 6], S2: [0.33, 4, 6], M1: [0.67, 6, 8], M2: [1, 6, 8], L1: [1.5, 8, 11], L2: [2, 8, 11], R1: [1, 4.5, 6], R2: [0.67, 4, 5.5] };
+function bwPiece(nm, x, y, k) {   // k: hệ số cỡ ngẫu nhiên (<= 1)
+  const m = S[nm], P = BWP[nm.slice(4)], sc = Math.min(1, P[0] * BWP.len / m.bw) * k;
+  parts.push({ k: 'fx', nm, x, y, vx: 0, vy: 0, l: 0, m: rand(P[1], P[2]), sc, fl: Math.random() < 0.5 ? 1 : -1, still: 1, a: 0.7 });
+}
+function bloodBurst(x, I, up) {   // máu loang trên sông: nhiều mảnh to nhỏ chồng lên nhau thành vũng (up: máu cuộn lên từ dưới nước)
+  if (I <= 0) return; const y = GROUND - wnZ() + 18;
+  const Sm = ['fxbwS1', 'fxbwS2'].filter((n) => S[n]), Md = ['fxbwM1', 'fxbwM2'].filter((n) => S[n]), Lg = ['fxbwL1', 'fxbwL2'].filter((n) => S[n]), Rs = ['fxbwR1', 'fxbwR2'].filter((n) => S[n]);
+  const pick = (L) => L[Math.floor(Math.random() * L.length)];
+  if (Sm.length || Md.length || Lg.length) {
+    const n = Math.round(2 + I * 4);
+    for (let k = 0; k < n; k++) {   // nhiều mảnh nhỏ, ít mảnh vừa, mảnh to chỉ khi mạnh
+      const r = Math.random(), L = r < I * 0.25 && Lg.length ? Lg : r < 0.25 + I * 0.3 && Md.length ? Md : Sm.length ? Sm : Md;
+      bwPiece(pick(L), x + rand(-1, 1) * (30 + I * 80), y, rand(0.75, 1));
+    }
+    if (up && Rs.length) for (let k = 0, c = I > 0.8 ? 2 : 1; k < c; k++) bwPiece(pick(Rs), x + rand(-1, 1) * 40, y, rand(0.8, 1));
+    return;
+  }
+  const n = Math.round(2 + I * 4);   // chưa có sheet mảnh: dùng fxbloodwater thu nhỏ
   for (let k = 0; k < n; k++) {
     const big = Math.random() < I * 0.35, dx = rand(-1, 1) * (40 + I * 90);
-    if (L.length) { const nm = L[Math.min(L.length - 1, Math.floor((big ? 0.6 + Math.random() * 0.4 : Math.random() * 0.6) * L.length))];
-      parts.push({ k: 'fx', nm, x: x + dx, y, vx: 0, vy: 0, l: 0, m: S[nm].count / 12, sc: rand(0.6, 1), fl: Math.random() < 0.5 ? 1 : -1, still: 1, a: 0.7 }); }
-    else if (S.fxbloodwater) parts.push({ k: 'fx', nm: 'fxbloodwater', x: x + dx, y, vx: 0, vy: 0, l: rand(0, 0.15) * BWT.life, m: BWT.life * rand(0.35, 0.6), sc: (big ? rand(0.8, 1.3) : rand(0.3, 0.6)) * (0.6 + I * 0.4), fl: Math.random() < 0.5 ? 1 : -1, still: 1, a: 0.6 });
+    if (S.fxbloodwater) parts.push({ k: 'fx', nm: 'fxbloodwater', x: x + dx, y, vx: 0, vy: 0, l: rand(0, 0.15) * BWT.life, m: BWT.life * rand(0.35, 0.6), sc: (big ? rand(0.8, 1.3) : rand(0.3, 0.6)) * (0.6 + I * 0.4), fl: Math.random() < 0.5 ? 1 : -1, still: 1, a: 0.6 });
   }
 }
 function krEat(e, dt) {
@@ -2490,12 +2505,12 @@ function krEat(e, dt) {
   for (const k in K.ev) if (p < +k && e.cf >= +k) { const [I, t] = K.ev[k];
     if (t === 'clamp') { krSplash(x, false, 0.55, e.face); waveBit(x, 0.6, e.face); sfx('hit'); bloodBurst(x, I); }
     else if (t === 'shake') { krSplash(x + rand(-30, 30), true, 0.45, Math.random() < 0.5 ? 1 : -1); waveBit(x, 0.6, -e.face); waterDisturb(x, 0.45, 1); bloodBurst(x, I); shake = Math.max(shake, 3); }
-    else if (t === 'gulp') { waveBit(x, 0.45, 0, 'radial'); bloodBurst(x, I); }
+    else if (t === 'gulp') { waveBit(x, 0.45, 0, 'radial'); bloodBurst(x, I, true); }
     else if (t === 'calm') { waveBit(e.x, 0.35, 0, 'radial'); bloodBurst(x, I); }
     else if (t === 'sink') { waveBit(e.x, 0.4, 0, 'radial'); waterDisturb(e.x, 0.3, 1); }
     else if (t === 'surge') { krSplash(x, true, 0.9, e.face); waterForce(x, 0.5); waveBit(x, 0.8, 0, 'radial'); sfx('swoosh'); }
     else if (t === 'slam') { krSplash(x, false, 1.2, e.face); krSplash(e.x, false, 0.8, -e.face); waterForce(x, 0.8); waterDisturb(x, 0.8, 1.6); waveBit(x - 80, 0.9, -1); waveBit(x + 80, 0.9, 1); shake = Math.max(shake, 8); sfx('heavy'); bloodBurst(x, I); }
-    else if (t === 'under') { waveBit(x, 0.6, 0, 'radial'); waterDisturb(x, 0.5, 1.4); bloodBurst(x, I); }
+    else if (t === 'under') { waveBit(x, 0.6, 0, 'radial'); waterDisturb(x, 0.5, 1.4); bloodBurst(x, I, true); }
     else if (t === 'rise') { for (const q of [-0.6, 0, 0.6]) waveBit(e.x + q * KR.half, 0.45, 0, 'radial'); bloodBurst(x, I); } }
   if (e.done) { krSet(e, 'swim', 'krtread', 0); e.gh = null; e.pickT = KR.pickT; e.cd = rand(KR.cd[0], KR.cd[1]); e.tt = 0.5; }
   krWater(e, dt);
@@ -3007,20 +3022,21 @@ function updWaves(dt) {
 function saveBest() { if (score > best) { best = score; try { localStorage.setItem('ksrt-best', String(best)); } catch (e) { /* bỏ qua */ } } }
 // máu loang trên sông: tự mờ chậm (BWT.life giây); sóng đi qua vùng máu làm máu mờ nhanh hơn và sóng đó nhuốm màu máu trộn màu nước;
 // mỗi đợt sóng sau qua cùng vệt máu nhuốm ít hơn đợt trước (máu bị rửa dần) -> sóng về dần màu nước
+const BW_RE = /^fx(bloodwater|bw[SMLR]\d)$/;   // các mảnh máu trên sông
 const BWT = { life: 16, hit: 0.35, fade: 0.35, mix: 0.8, wash: 0.88, hw: 0.4 };
 function bloodWash(dt) {
-  const B = parts.filter((q) => q.nm === 'fxbloodwater'); if (!B.length) return;
+  const B = parts.filter((q) => q.k === 'fx' && BW_RE.test(q.nm)); if (!B.length) return;
   for (const b of B) { b.age = (b.age || 0) + dt; b.ov = false; }
   for (const w of parts) {
-    if (w.k !== 'fx' || w.nm === 'fxbloodwater' || !WFX_RE.test(w.nm)) continue;
+    if (w.k !== 'fx' || BW_RE.test(w.nm) || !WFX_RE.test(w.nm)) continue;
     for (const b of B) {
-      if (w.l >= b.age || Math.abs(w.x - b.x) > S.fxbloodwater.cell * b.sc * BWT.hw) continue;   // chỉ sóng đến sau khi máu loang
+      if (w.l >= b.age || Math.abs(w.x - b.x) > S[b.nm].cell * b.sc * BWT.hw) continue;   // chỉ sóng đến sau khi máu loang
       b.ov = true;
-      if (w.bwB !== b) { w.bwB = b; b.wash = (b.wash || 0) + 1;   // đợt sóng mới gặp vệt máu này: nhuốm màu máu (ít dần theo số đợt đã qua), máu tan bớt
-        w.bt = Math.max(w.bt || 0, BWT.mix * Math.max(0, 1 - b.l / b.m) * Math.pow(BWT.wash, b.wash - 1)); b.l += BWT.hit; }
+      if (!(w.bwS || (w.bwS = new Set())).has(b)) { w.bwS.add(b); b.wash = (b.wash || 0) + 1;   // đợt sóng mới gặp vệt máu này: nhuốm màu máu (ít dần theo số đợt đã qua), máu tan bớt
+        w.bt = Math.max(w.bt || 0, BWT.mix * Math.max(0, 1 - b.l / b.m) * Math.pow(BWT.wash, b.wash - 1)); b.l += BWT.hit * b.m / BWT.life; }   // mảnh máu đời ngắn: tan bớt theo tỉ lệ đời
     }
   }
-  for (const b of B) if (b.ov) b.l += dt * BWT.fade;               // đang có sóng trên vệt máu: tan nhanh hơn (không cộng dồn theo số sóng)
+  for (const b of B) if (b.ov) b.l += dt * BWT.fade * b.m / BWT.life;               // đang có sóng trên vệt máu: tan nhanh hơn (không cộng dồn theo số sóng)
 }
 let BWC = null;   // canvas nhỏ dùng lại để nhuộm màu máu cho 1 ô sóng (không giữ bản sheet nhuộm sẵn -> không tốn bộ nhớ)
 // vùng ảnh của khung f trong sheet hiệu ứng: [x, y, w, h, ox, oy] (ox, oy = vị trí trong ô); sheet xếp gọn: khung trống -> null
@@ -3523,14 +3539,14 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get foot() { return { foot: FOOT, gsh: GSH }; }, get cnj() { return CNJ; }, get croc() { return CROC; }, get debris() { return DEBRIS; }, get bits() { return BITS; }, get IMG() { return IMG; }, get S() { return S; }, cellBlit: (...a) => cellBlit(...a), fxRect: (...a) => fxRect(...a), blit: (...a) => blit(...a), get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; if (LATE.hall) enterHall(); else HALL_PEND = true; }, get late() { return LATE; }, get ready() { return BOOTED; }, get idle() { return LATE.hall && !WARMQ.length; }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get parts() { return parts; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, wf: (x, F) => waterForce(x, F), wb: (x, I, d) => waveBit(x, I, d), set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get foot() { return { foot: FOOT, gsh: GSH }; }, get cnj() { return CNJ; }, get croc() { return CROC; }, get debris() { return DEBRIS; }, get bits() { return BITS; }, get IMG() { return IMG; }, get S() { return S; }, cellBlit: (...a) => cellBlit(...a), fxRect: (...a) => fxRect(...a), blit: (...a) => blit(...a), get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; if (LATE.hall) enterHall(); else HALL_PEND = true; }, get late() { return LATE; }, get ready() { return BOOTED; }, get idle() { return LATE.hall && !WARMQ.length; }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get parts() { return parts; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, wf: (x, F) => waterForce(x, F), wb: (x, I, d) => waveBit(x, I, d), bb: (x, I, u) => bloodBurst(x, I, u), set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 // Tải theo đợt: đợt đầu chỉ những gì rừng + cầu cần (vào game sớm, ~1/2 dung lượng). Sông (Nam bơi / bám bè, ninja nước, cá sấu, 3 ninja kéo bè)
 // và đại sảnh tải ngầm ngay sau khi vào game, giải mã ngoài luồng chính (img.decode) rồi đẩy lên GPU từng sheet một mỗi khung hình.
 // Nếu người chơi tới gần sông / vào sảnh mà chưa tải xong: dừng cảnh, hiện "Đang tải…" (chọn màn Sông / Đại sảnh ngay từ đầu).
 const RIVER_LATE = new Set(['swim', 'cling', 'wninja', 'wninja2', 'prhit', 'nngo', 'nnstop', 'nnturn', 'wndeath2', 'wndeath3', 'wndeath4']);   // krxe / krngam: theo regex kr[a-z]+
-const lateOf = (nm) => (HALL_ONLY.has(nm) ? 'hall' : RIVER_LATE.has(nm) || /^(kr[a-z]+|cn[A-C][a-z]+)$/.test(nm) ? 'river' : null);
+const lateOf = (nm) => (HALL_ONLY.has(nm) ? 'hall' : RIVER_LATE.has(nm) || /^(kr[a-z]+|cn[A-C][a-z]+|fxbw[SMLR]\d)$/.test(nm) ? 'river' : null);
 const LATE = { river: false, hall: false }, WARMQ = []; let HALL_PEND = false, BOOTED = false;
 async function loadSheet(nm) {
   if (nm.startsWith('tuft')) { IMG[nm] = { img: await loadImg(`assets/${nm}.png`) }; return; }
