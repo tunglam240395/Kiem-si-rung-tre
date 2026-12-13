@@ -2447,7 +2447,8 @@ function krStrokeFx(e, p) {
 // Xác vẽ sẵn trong sheet (meta corpse: giữa x, đáy y, rộng so với neo, cá sấu quay trái): cá sấu dừng đúng chỗ xác trong sheet trùng xác thật,
 // xác thật mờ đi nhanh. Đầu xác trong sheet hướng về cá sấu -> ưu tiên tới từ phía đầu xác. Khung (theo sheet): bite = khung ngoạm.
 const smooth01 = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
-const KE = { see: 650, near: 45, wait: 4, give: 12, hide: 0.25,   // near: tới gần chỗ ăn trong khoảng này là ăn (trượt nốt cho khớp); wait: lâu chưa tới đúng chỗ -> ăn luôn nếu đã gần (< 150); give: quá lâu -> tạm bỏ xác
+const KE = { see: 650, namGo: 600, namBack: 450, near: 45,   // namGo: Nam cách xa hơn mới bỏ Nam đi ăn xác; đang tới xác mà Nam lại gần hơn namBack -> quay lại cắn Nam
+  wait: 4, give: 12, hide: 0.25,   // near: tới gần chỗ ăn trong khoảng này là ăn (trượt nốt cho khớp); wait: lâu chưa tới đúng chỗ -> ăn luôn nếu đã gần (< 150); give: quá lâu -> tạm bỏ xác
   krxe: { bite: 6, ev: { 6: [0.6, 'clamp'], 9: [0.8, 'shake'], 11: [0.9, 'shake'], 13: [0.8, 'shake'], 15: [1, 'gulp'], 18: [0.5, 'gulp'], 21: [0.3, 'calm'] } },
   krngam: { bite: 8, ev: { 3: [0, 'sink'], 7: [0.9, 'surge'], 8: [0.7, 'clamp'], 12: [1.3, 'slam'], 15: [0.7, 'shake'], 18: [0.6, 'shake'], 21: [1, 'under'], 25: [0.3, 'rise'] } } };
 function wnCorpseDone(o) { return o.dsh ? WND[o.dsh] && !WND[o.dsh].sink && o.df >= WND[o.dsh].d.length - 1 : o.done && o.anim === 'death'; }
@@ -2633,7 +2634,8 @@ function updCroc(e, dt) {
       canBite = Math.abs(P.x - (left ? rf.x : rf.x + rf.w)) < KR.edgeHit && Math.abs(tx - e.x) < 40;
     } else { want = P.x >= e.x ? 1 : -1; tx = clamp(P.x, RV.pierEnd + KR.half + 60, RV.bank.solid - KR.half - 60); }
   }
-  const ec = krCorpse(e);
+  const dN = Math.abs(P.x - e.x), namFar = P.state === 'dead' || dN > (e.eatGo ? KE.namBack : KE.namGo);   // ưu tiên cắn Nam; Nam ở xa mới đi ăn xác
+  const ec = namFar ? krCorpse(e) : null; e.eatGo = !!ec;
   const et = ec && krEatSpot(e, ec); if (ec && !et) ec.noEat = clock + 2;
   if (et) { const t = et; tx = t.tx; want = t.f; canBite = false; smashR = ramR = null;   // gặp xác ninja nổi: bơi tới ăn
     if (e.eatC !== ec) { e.eatC = ec; e.eatW = 0; } e.eatW = (e.eatW || 0) + dt; const d = Math.abs(tx - e.x), calm = !e.turnTo && !e.turnQ && !e.dive && want === e.face && e.sheet !== 'krturn';
