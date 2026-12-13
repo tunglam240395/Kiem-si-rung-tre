@@ -205,3 +205,31 @@ Animation (plays once): a strong slash to the shoulder SPINS him around, and he 
 - Frames 21-24: he floats limp on his side, almost still: only a very small rise and fall, the sash ends and fingers drifting a little. The legs stay straight and loose. Frame 24 is almost the same as frame 21.
 The water surface is at his CHEST height in frame 1 (do not draw it): when he lies on his side, his shoulder, hip and the side of his head are at that same height; the hanging arms and the feet are a little below it. Draw the WHOLE body (the game hides the part under water itself). His chest stays near the same place in the cell, he does not travel across the cell, nothing cropped. Same size (same scale) in every frame as in the treading-water sheet.
 ```
+
+## W19. Đang đứng trên bè bị chém, ngã văng xuống nước rồi trồi lên bơi đứng (nn_raftfall, 6x4 = 24 khung, không lặp)
+Đính kèm: mau_ninja_nuoc.jpg -> wninja_stand.jpg -> wninja_idle.jpg
+```
+The FIRST attached image is my 2D game enemy: a WATER NINJA (black hood and mask, bare muscular torso, black arm wraps, red belt with long red sash ends, baggy black pants, black leg wraps, short sword in his right hand). Use it as the EXACT reference for design, colors, outline style, proportions and size. The SECOND attached image is his STANDING sprite sheet (fighting stance on a wooden raft). The THIRD is his TREADING-WATER sprite sheet (upright in the water, sword ready in front of his chest). Keep exactly the same size and look as these sheets.
+Create a 2D game sprite sheet of this ONE ninja: a grid of 6 columns x 4 rows = 24 frames, equal-size cells (cells about as wide as tall), read left-to-right, top-to-bottom. Side view, he FACES RIGHT in every frame. Plain flat solid #00FF00 green background, no raft, no water, no splashes, no blood, no shadow, no ground, no text, no numbers, no UI.
+Animation (plays once): he is standing on the edge of a raft, gets slashed from the right (he SURVIVES), is knocked backward off the raft, falls into the river, then comes back up treading water, ready to fight again.
+- Frame 1: EXACTLY frame 1 of the standing sheet.
+- Frames 2-6: the hit snaps his head and chest back, he stumbles backward to the LEFT, arms flailing for balance, one foot slipping off the edge, the sash ends whip forward.
+- Frames 7-11: he tips over backward and drops DOWN feet first, knees bent, arms thrown up, still holding his sword.
+- Frames 12-16: he plunges into the water: he sinks down to his chin, his arms come down, head ducks for a moment.
+- Frames 17-24: he shakes his head, pops back up to chest depth and settles into treading water, bringing the sword up in front of his chest; frame 24 is EXACTLY frame 1 of the treading-water sheet so it flows straight into it.
+Where things are (do not draw them): in frames 1-6 his feet stand on the raft deck; the water surface is a little LOWER than his feet (about one sixth of his body height lower). When he is treading water the surface is at his CHEST height, exactly like in the treading-water sheet. So during the fall he moves DOWN in the cell (about half his height) and a little to the LEFT (about one body width): draw that movement inside the cell, starting in the upper right part of the cell and ending lower and more to the left. Draw the WHOLE body (the game hides the part under water itself). Nothing cropped. Same size (same scale) in every frame as in the two sheets.
+```
+
+## W20. Đang đứng trên bè bị chém chết, ngã văng xuống nước, nổi xác úp mặt (nn_raftdie, 6x4 = 24 khung, không lặp)
+Đính kèm: mau_ninja_nuoc.jpg -> wninja_stand.jpg -> xac_ninja.png
+```
+The FIRST attached image is my 2D game enemy: a WATER NINJA (black hood and mask, bare muscular torso, black arm wraps, red belt with long red sash ends, baggy black pants, black leg wraps, short sword in his right hand). Use it as the EXACT reference for design, colors, outline style, proportions and size. The SECOND attached image is his STANDING sprite sheet (fighting stance on a wooden raft). The THIRD image is his DEAD BODY floating FACE DOWN in the river (lying horizontal, head to the right, limp). Keep exactly the same size and look as these images.
+Create a 2D game sprite sheet of this ONE ninja: a grid of 6 columns x 4 rows = 24 frames, equal-size cells (cells about as wide as tall), read left-to-right, top-to-bottom. Side view, at the start he FACES RIGHT. Plain flat solid #00FF00 green background, no raft, no water, no splashes, no blood, no shadow, no ground, no text, no numbers, no UI.
+Animation (plays once): he is standing on the edge of a raft, is slashed from the right and KILLED, staggers backward off the raft, falls dead into the river and ends floating face down, limp.
+- Frame 1: EXACTLY frame 1 of the standing sheet.
+- Frames 2-6: the fatal hit throws his head and chest back, his sword drops from his hand and falls away (gone from frame 8 on, it sank), he staggers backward to the LEFT, knees buckling.
+- Frames 7-12: he topples off the edge, his body goes limp and rolls over in the air so that he falls FACE DOWN, arms hanging, the sash ends trailing.
+- Frames 13-17: he slaps flat into the water face down, body horizontal, head to the RIGHT, his body bobs down a little and comes back up.
+- Frames 18-24: he floats limp face down, almost still, only a very small rise and fall, fingers and sash ends drifting a little; frame 24 is EXACTLY the floating body of the third image.
+Where things are (do not draw them): in frames 1-6 his feet stand on the raft deck; the water surface is a little LOWER than his feet (about one sixth of his body height lower). When he floats, his back is at the water surface, exactly like in the third image. So during the fall he moves DOWN in the cell and a little to the LEFT (about one body width): draw that movement inside the cell, starting in the upper right part of the cell and ending lower and more to the left. Draw the WHOLE body (the game hides the part under water itself). Nothing cropped. Same size (same scale) in every frame as in the reference images.
+```
