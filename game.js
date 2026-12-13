@@ -2480,7 +2480,13 @@ const KE = { see: 650, namGo: 600, namBack: 450, near: 45,   // namGo: Nam cách
   krcang: { bite: 6, ev: { 3: [0, 'lunge'], 6: [0.8, 'clamp'], 8: [0.8, 'shake'], 10: [0.9, 'shake'], 13: [0.8, 'shake'], 16: [1, 'under'], 19: [0.4, 'sink'], 24: [0.3, 'rise'] } },
   krcand: { bite: 8, ev: { 2: [0, 'sink'], 8: [0.9, 'surge'], 9: [0.8, 'clamp'], 11: [0.9, 'shake'], 13: [0.8, 'shake'], 15: [0.7, 'shake'], 18: [0.9, 'under'], 24: [0.3, 'rise'] } },
   krnuot: { bite: 7, ev: { 4: [0, 'lunge'], 7: [0.8, 'clamp'], 9: [0.9, 'shake'], 11: [0.8, 'shake'], 14: [0.9, 'gulp'], 17: [0.6, 'gulp'], 22: [0.3, 'calm'] } } };
-const KEL = ['krcang', 'krcand', 'krnuot'], KED = ['krxe', 'krngam'];   // KEL: cắn ninja sống; KED: ăn xác
+const KEL = ['krcang', 'krcand', 'krnuot'], KED = ['krxe', 'krngam'];
+KE.preyKeep = 120;
+function krPrey(e) {   // ninja nước sống gần nhất trong tầm nhìn
+  if (!KEL.some((n) => S[n])) return null; let best = null, bd = KE.see;
+  for (const o of enemies) if (wnPrey(o) && !(o.noEat > clock)) { const d = Math.abs(o.x - e.x); if (d < bd) { bd = d; best = o; } }
+  return best;
+}   // KEL: cắn ninja sống; KED: ăn xác
 const wnPrey = (o) => o.wn && !o.onRaft && !o.rf && !o.latched && !o.eaten && !o.fade && (o.state === 'idle' || o.state === 'hurt' || o.state === 'attack');   // ninja nước đang bơi dưới sông
 function wnCorpseDone(o) { const D = wnD(o.dsh); return o.dsh ? D && !D.sink && o.df >= D.d.length - 1 : o.done && o.anim === 'death'; }
 function krCorpse(e) {
@@ -2685,7 +2691,8 @@ function updCroc(e, dt) {
     } else { want = P.x >= e.x ? 1 : -1; tx = clamp(P.x, RV.pierEnd + KR.half + 60, RV.bank.solid - KR.half - 60); }
   }
   const dN = Math.abs(P.x - e.x), namFar = P.state === 'dead' || dN > (e.eatGo ? KE.namBack : KE.namGo);   // ưu tiên cắn Nam; Nam ở xa mới đi ăn xác
-  const ec = namFar ? krCorpse(e) : null; e.eatGo = !!ec;
+  const lp = krPrey(e), lpd = lp ? Math.abs(lp.x - e.x) : 1e9;   // ninja nước sống: ngang hàng với Nam, ai gần hơn cắn trước (đang đuổi ninja thì Nam phải gần hơn hẳn KE.preyKeep mới đổi)
+  const ec = lp && (namFar || lpd < dN + (e.eatC === lp ? KE.preyKeep : 0)) ? lp : namFar ? krCorpse(e) : null; e.eatGo = !!ec;
   const et = ec && krEatSpot(e, ec); if (ec && !et) ec.noEat = clock + 2;
   if (et) { const t = et; tx = t.tx; want = t.f; canBite = false; smashR = ramR = null;   // gặp xác ninja nổi: bơi tới ăn
     if (e.eatC !== ec) { e.eatC = ec; e.eatW = 0; } e.eatW = (e.eatW || 0) + dt; const d = Math.abs(tx - e.x), calm = !e.turnTo && !e.turnQ && !e.dive && want === e.face && e.sheet !== 'krturn';
