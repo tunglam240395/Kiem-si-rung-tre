@@ -2447,7 +2447,7 @@ function krStrokeFx(e, p) {
 // Xác vẽ sẵn trong sheet (meta corpse: giữa x, đáy y, rộng so với neo, cá sấu quay trái): cá sấu dừng đúng chỗ xác trong sheet trùng xác thật,
 // xác thật mờ đi nhanh. Đầu xác trong sheet hướng về cá sấu -> ưu tiên tới từ phía đầu xác. Khung (theo sheet): bite = khung ngoạm.
 const smooth01 = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
-const KE = { see: 650, near: 22, hide: 0.25,
+const KE = { see: 650, near: 45, wait: 4, give: 12, hide: 0.25,   // near: tới gần chỗ ăn trong khoảng này là ăn (trượt nốt cho khớp); wait: lâu chưa tới đúng chỗ -> ăn luôn nếu đã gần (< 150); give: quá lâu -> tạm bỏ xác
   krxe: { bite: 6, ev: { 6: [0.6, 'clamp'], 9: [0.8, 'shake'], 11: [0.9, 'shake'], 13: [0.8, 'shake'], 15: [1, 'gulp'], 18: [0.5, 'gulp'], 21: [0.3, 'calm'] } },
   krngam: { bite: 8, ev: { 3: [0, 'sink'], 7: [0.9, 'surge'], 8: [0.7, 'clamp'], 12: [1.3, 'slam'], 15: [0.7, 'shake'], 18: [0.6, 'shake'], 21: [1, 'under'], 25: [0.3, 'rise'] } } };
 function wnCorpseDone(o) { return o.dsh ? WND[o.dsh] && !WND[o.dsh].sink && o.df >= WND[o.dsh].d.length - 1 : o.done && o.anim === 'death'; }
@@ -2465,11 +2465,14 @@ function krEatSpot(e, o) {
   if (!e.ish) { const L = ['krxe', 'krngam'].filter((n) => S[n]); e.ish = L[Math.floor(Math.random() * L.length)]; }   // chọn ngẫu nhiên 1 trong 2 cách ăn
   const sh = e.ish;
   const [cx, , hd] = wnCorpseBox(o), c = S[sh].corpse, at = (f) => cx + f * c[0];   // vẽ với mặt f: x thế giới = e.x - f * corpse.x
-  let f = -hd; if (!crocOk(at(f))) { if (!crocOk(at(-f))) return null; f = -f; }   // xác sát bè / bờ, cá sấu không chen vào được: bỏ qua
+  // chọn phía đứng ăn: gần nhất, ít phải quay đầu nhất (không bơi vòng qua xác); khớp hướng đầu xác trong sheet chỉ là ưu tiên nhẹ
+  const cost = (f) => Math.abs(at(f) - e.x) + (f !== e.face ? KR.turnCost : 0) + (f !== -hd ? 120 : 0);
+  const F = [1, -1].filter((f) => crocOk(at(f))); if (!F.length) return null;   // xác sát bè / bờ, cá sấu không chen vào được: bỏ qua
+  const f = F.length > 1 && cost(F[1]) < cost(F[0]) ? F[1] : F[0];
   return { tx: at(f), f, sh };
 }
 function krEatStart(e, o, t) {
-  const sh = t.sh, [cx, by] = wnCorpseBox(o); e.x = t.tx; krSet(e, 'eat', sh, 0.15); e.vx = 0; e.ec = o; e.ecx = cx; e.ish = null;
+  const sh = t.sh, [cx, by] = wnCorpseBox(o); e.etx = t.tx; krSet(e, 'eat', sh, 0.15); e.vx = 0; e.ec = o; e.ecx = cx; e.ish = null;   // e.etx: trượt nốt tới chỗ ăn (krEat), không giật
   e.edy = 0; e.edy = by - (krY(e) + S[sh].corpse[1]);   // độ cao xác trong sheet -> trùng xác thật lúc đầu
   o.eaten = true; o.eatT = 0; o.vx = 0;
 }
@@ -2500,6 +2503,7 @@ function bloodBurst(x, I, up) {   // máu loang trên sông: nhiều mảnh to n
 }
 function krEat(e, dt) {
   const K = KE[e.sheet], p = e.cf; krStep(e, dt);
+  if (e.etx != null) { e.x += (e.etx - e.x) * Math.min(1, dt * 12); if (Math.abs(e.etx - e.x) < 0.5) { e.x = e.etx; e.etx = null; } }
   const o = e.ec; if (o) { o.eatT += dt; if (o.eatT > KE.hide + 0.05 && !o.fade) { o.fade = 1.01; e.ec = null; } }   // xác thật: mờ nhanh rồi bỏ (xác trong sheet thay chỗ)
   const x = e.ecx, sn = e.x + e.face * KR.half;
   for (const k in K.ev) if (p < +k && e.cf >= +k) { const [I, t] = K.ev[k];
@@ -2632,7 +2636,10 @@ function updCroc(e, dt) {
   const ec = krCorpse(e);
   const et = ec && krEatSpot(e, ec); if (ec && !et) ec.noEat = clock + 2;
   if (et) { const t = et; tx = t.tx; want = t.f; canBite = false; smashR = ramR = null;   // gặp xác ninja nổi: bơi tới ăn
-    if (Math.abs(tx - e.x) < KE.near && want === e.face && e.sheet === 'krtread' && !e.turnTo && !e.turnQ && !e.dive) { krEatStart(e, ec, t); return; } }
+    if (e.eatC !== ec) { e.eatC = ec; e.eatW = 0; } e.eatW = (e.eatW || 0) + dt; const d = Math.abs(tx - e.x), calm = !e.turnTo && !e.turnQ && !e.dive && want === e.face && e.sheet !== 'krturn';
+    if (calm && ((d < KE.near && (e.sheet === 'krtread' || Math.abs(e.vx) < 70)) || (e.eatW > KE.wait && d < 150))) { e.eatW = 0; krEatStart(e, ec, t); return; }
+    if (e.eatW > KE.give) { ec.noEat = clock + 4; e.eatW = 0; } }   // mãi không tới được chỗ ăn: tạm bỏ xác này
+  else e.eatW = 0;
   if (Math.abs(tx - e.x) > (Math.sign(tx - e.x) === e.face ? 140 : KR.backMax)) want = Math.sign(tx - e.x);   // đang bơi xa: quay đầu theo hướng bơi (gần thì lùi)
   if (P.wet || !raftAt(P.x)) e.lurk = Math.max(0, (e.lurk || 0) - dt * 0.5);
   if (ramR) { e.lurk = 0; e.rr = ramR; e.rmT = 0; e.rx0 = e.x; e.vx = 0; krSet(e, 'ram', S.krram ? 'krram' : 'krtread', 0.15); return; }
@@ -2645,7 +2652,7 @@ function updCroc(e, dt) {
   else if (want !== e.face && e.tt <= 0 && !e.turnTo && !busy) { e.gh = { sheet: e.sheet, f: Math.floor(e.cf), face: e.face, y: krY(e), x: e.x, t: 0.3, T: 0.3 }; e.face = want; e.tt = KR.turn;   // quay đầu: hoà hình cũ; đầu, đuôi quét ngang đẩy nước 2 phía
     waveBit(e.x + e.face * KR.half * 0.6, 0.5, e.face); waveBit(e.x - e.face * KR.half * 0.6, 0.5, -e.face); waveBit(e.x, 0.35, 0, 'radial'); }
   if (canBite && e.cd <= 0 && want === e.face && !e.turnTo) { krSet(e, 'bite', krBitePick(), 0.12); e.hi = -1; e.vx *= 0.3; parts.push({ k: 'warn', x: e.x + e.face * KR.half, y: krWL() - 70, l: 0, m: 0.35 }); return; }
-  const gap = tx - e.x, go = (e.turnTo || e.turnQ) && !e.dive ? 0 : e.dive || (Math.abs(gap) > 25 ? Math.sign(gap) : 0);   // đang xoay người: chậm lại, xoay gần như tại chỗ
+  const gap = tx - e.x, go = (e.turnTo || e.turnQ) && !e.dive ? 0 : e.dive || (Math.abs(gap) > (et ? 6 : 25) ? Math.sign(gap) : 0);   // đang xoay người: chậm lại, xoay gần như tại chỗ
   const far = P.state !== 'dead' && Math.abs(P.x - e.x) > KR.far, sp = e.dive ? (e.sub > 110 ? KR.chase : 40) : go && go !== e.face ? KR.back : far ? KR.chase : KR.speed;   // Nam ở xa: đuổi nhanh hơn Nam bơi; lùi: chậm
   e.vx += (go * sp - e.vx) * Math.min(1, dt * (far || e.dive ? 3 : 2.2));
   const nx = e.x + e.vx * dt;
@@ -3539,7 +3546,7 @@ for (const b of document.querySelectorAll('#touch button')) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get foot() { return { foot: FOOT, gsh: GSH }; }, get cnj() { return CNJ; }, get croc() { return CROC; }, get debris() { return DEBRIS; }, get bits() { return BITS; }, get IMG() { return IMG; }, get S() { return S; }, cellBlit: (...a) => cellBlit(...a), fxRect: (...a) => fxRect(...a), blit: (...a) => blit(...a), get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; if (LATE.hall) enterHall(); else HALL_PEND = true; }, get late() { return LATE; }, get ready() { return BOOTED; }, get idle() { return LATE.hall && !WARMQ.length; }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get parts() { return parts; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, wf: (x, F) => waterForce(x, F), wb: (x, I, d) => waveBit(x, I, d), bb: (x, I, u) => bloodBurst(x, I, u), set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
+if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get foot() { return { foot: FOOT, gsh: GSH }; }, get cnj() { return CNJ; }, get croc() { return CROC; }, get debris() { return DEBRIS; }, get bits() { return BITS; }, get IMG() { return IMG; }, get S() { return S; }, cellBlit: (...a) => cellBlit(...a), fxRect: (...a) => fxRect(...a), blit: (...a) => blit(...a), get BI() { return BI; }, get latch() { return latch; }, get BIX() { return BIX; }, get pullDone() { return pullDone; }, hall() { trans = null; if (LATE.hall) enterHall(); else HALL_PEND = true; }, get late() { return LATE; }, get ready() { return BOOTED; }, get idle() { return LATE.hall && !WARMQ.length; }, get scene() { return scene; }, spawn: (t, s) => spawnEnemy(t, s), hit: (d) => damagePlayer(d, { x: P.x + P.face * 80, face: -P.face }, true), get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get waveIdx() { return waveIdx; }, get shots() { return shots; }, get parts() { return parts; }, get tufts() { return TUFTS; }, get socs() { return SOCS; }, get leaves() { return LEAVES; }, get crows() { return CROWS; }, get feathers() { return FEATHERS; }, feather: (x, y, vx) => dropFeather(x, y, vx), star(i) { starKill(enemies[i], 1); }, kill(i) { hitEnemy(enemies[i], 99, 1, 300, true); }, wf: (x, F) => waterForce(x, F), wb: (x, I, d) => waveBit(x, I, d), bb: (x, I, u) => bloodBurst(x, I, u), wnNear: (x, f) => wnNear(x, f), krc() { const e = CROC, o = e && krCorpse(e); return o ? { ox: o.x, box: wnCorpseBox(o), spot: krEatSpot(e, o), ok: [crocOk(wnCorpseBox(o)[0] - 352), crocOk(wnCorpseBox(o)[0] + 352)] } : null; }, set spots(v) { SOC_SPOTS = v; SOCS = []; }, get spots() { return SOC_SPOTS; }, soc(x) { const s = mkSoc(x); SOCS.push(s); return s; }, get cam() { return camX; }, set cam(v) { camX = v; }, go(x) { P.x = x; camX = clamp(x - W * 0.42, 0, WORLD_END - W); enemies = []; wave = null; lock = null; waveIdx = WAVES.findIndex(w => w.at > x + 200); if (waveIdx < 0) waveIdx = WAVES.length; } };
 
 /* ============================================================ boot */
 // Tải theo đợt: đợt đầu chỉ những gì rừng + cầu cần (vào game sớm, ~1/2 dung lượng). Sông (Nam bơi / bám bè, ninja nước, cá sấu, 3 ninja kéo bè)
