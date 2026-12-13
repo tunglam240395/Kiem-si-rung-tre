@@ -1681,7 +1681,7 @@ const DIP_C = 170;
 const JPREP = 0.11, GHOST_T = 0.13;
 // bật khỏi nước (namwj: từ đứng bơi, namwj2: đang bơi): fps [lấy đà dưới nước, đang bay lên]; go: khung bật (đổi sang nhảy); kick: khung quạt tay lấy đà;
 // mvV: bơi nhanh hơn thì dùng namwj2; gh: thời gian hoà từ khung bơi đang vẽ; x: thời gian hoà khung cuối sang khung nhảy theo vận tốc
-const WJ = { fps: [36, 46], go: 4, kick: 2, mvV: 60, gh: 0.08, x: 0.07, keep: 0.3 };
+const WJ = { fps: [36, 46], go: 4, kick: 2, mvV: 60, gh: 0.08, x: 0.07, keep: 0.3, end: { namwj: 7, namwj2: 3 } };   // end: khung jump giống khung cuối (build_nam_wjump.py)
 // khung lấy đà vẽ thụp người xuống (đầu thấp hơn khung 0): dưới nước gần như chìm mất đầu -> nâng lên, chỉ giữ lại keep phần độ thụp
 const wjTop = (sh, f) => { const m = S[sh], r = m.fr[String(m.anims.a.frames[f])]; return r[5] - m.anchor[1]; };
 const wjLift = (sh, f) => -Math.max(0, wjTop(sh, f) - wjTop(sh, 0)) * (1 - WJ.keep);
@@ -1763,7 +1763,7 @@ function updSwim(p, dt) {
   if (p.wj && !p.wj.up) {   // lấy đà dưới nước (khung 0 .. WJ.go): đứng tại chỗ, té nước nhẹ theo nhịp quạt tay
     const W0 = p.wj.f; p.wj.f += dt * WJ.fps[0]; p.vx *= Math.pow(0.2, dt);
     if (W0 < WJ.kick && p.wj.f >= WJ.kick) { waveBit(p.x, 0.45, 0, 'radial'); waterDisturb(p.x, 0.3, 1); }
-    if (p.wj.f >= WJ.go) { p.wj.up = true; p.dip = true; p.wjm = 1; p.tab = p.sheet = 'hero'; p.anim = ''; p.rev = false; p.z -= DIP_C; p.ghost = null;   // bật: đổi sang sheet nhảy (anim chuyển tiếp vẽ chồng tới hết)
+    if (p.wj.f >= WJ.go) { p.wj.up = true; p.dip = true; p.wjm = WJ.end[p.wj.sh] || 1; p.tab = p.sheet = 'hero'; p.anim = ''; p.rev = false; p.z -= DIP_C; p.ghost = null;   // bật: đổi sang sheet nhảy (anim chuyển tiếp vẽ chồng tới hết)
       p.vz = Math.sqrt(2 * G * (-p.z + 120)); if (mv) p.vx = mv * SPEED; else if (p.wj.sh === 'namwj2') p.vx = p.face * SPEED * 0.6; wjumpFx(p.x); sfx('jump'); }
   }
   if (p.jprep) {
