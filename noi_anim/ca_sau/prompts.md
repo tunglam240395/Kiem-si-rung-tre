@@ -464,3 +464,57 @@ Animation (plays once): the crocodile shoots up from deep water STRAIGHT UP, VER
 Water line (the game hides the part under water itself, so draw the WHOLE crocodile): it is at about 45% of the cell height from the top. In frames 1-4 the whole crocodile is below it; at the top of the bite (frames 10-18) the head, neck and front legs are above it; from frame 26 the top of the head and back lie just AT the water line, as in the treading-water sheet. Never sink below the water line again after frame 26.
 Keep it centered left-right in frames 1-21 (the topple then moves the head to the left side of the cell). Same size (same scale) in every frame, nothing cropped: the crocodile's length is about 85% of the cell height in the vertical frames.
 ```
+
+## K15. Ăn xác: đớp, lắc xé rồi nuốt (k15_xexac, 3x10 = 30 khung, không lặp)
+Cá sấu gặp xác ninja nổi trên sông: bơi tới đớp, lắc đầu xé, nuốt. Xác vẽ trong sheet (game ẩn xác thật khi cá sấu tới). Máu do game thêm.
+Đính kèm theo thứ tự: k0_chuan.jpg → mau_ca_sau.jpg → k8b_boidung.jpg → xac_ninja.png. Tên lưu: k15_xexac.
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the ninjas, water or scenery. The THIRD attached image is its TREADING-WATER sprite sheet (floating in place, body sloped, tail hanging down, legs spread out): it is ALWAYS in deep water, floating, exactly like in that sheet. Keep exactly the same size and look. The FOURTH attached image is the CORPSE of a ninja floating face down in the river: use it as the EXACT reference for the corpse.
+Create a 2D game sprite sheet of this crocodile EATING that corpse: a grid of 3 columns x 10 rows = 30 frames, equal-size cells (cells 2 times wider than tall), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT in every frame. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no bubbles, NO blood, no shadow, no ground line, no text, no numbers, no UI. Stylised cartoon action, not gory: no wounds, no torn body parts, no bones.
+Size: the corpse is about ONE THIRD as long as the crocodile (about as long as its head and neck together), lying horizontally, its back at the height of the top of the crocodile's head in frame 1.
+Animation (plays once):
+- It is FLOATING the whole time, NEVER standing: the legs are NEVER under the body, NEVER pointing straight down, NEVER supporting anything.
+- Frame 1: EXACTLY the pose of frame 1 of the treading-water sheet; the corpse floats in front of its snout to the LEFT, a small gap between them, exactly like the fourth image (head of the corpse to the right).
+- Frames 2-6: it glides forward a little toward the corpse, eyes fixed on it, the jaws slowly open wide.
+- Frames 7-9: SNAP: the jaws clamp down on the middle of the corpse (around the red belt), the corpse folds limp over the snout.
+- Frames 10-18: it SHAKES its head violently from side to side and up and down, lifting the corpse partly up, the corpse flopping limp like a rag (arms and legs swinging), the tail thrashing, the front legs paddling.
+- Frames 19-24: it tosses its head up and gulps: the corpse slides deeper into its jaws, first the body, then only the legs hang out of the mouth, then they are gone.
+- Frames 25-30: it swallows (the throat bulges and moves down), the jaws close, it settles; frame 30 is EXACTLY the pose of frame 1 of the treading-water sheet, with NO corpse, so it flows straight back into it.
+The corpse is drawn IN the crocodile's jaws (the upper jaw in front of it). Draw the WHOLE crocodile and the whole corpse (the game hides the part under water itself: the water line is at the top of its head and back). Keep the middle of the crocodile's body at about the same height in every frame, nothing cropped (leave room for the hanging tail and the lifted corpse). Same size (same scale) in every frame as in the treading-water sheet.
+```
+
+## K16. Ăn xác: ngoạm, lăn tử thần kéo xuống nước (k16_lanxac, 3x10 = 30 khung, không lặp)
+Đính kèm theo thứ tự: k0_chuan.jpg → mau_ca_sau.jpg → k8b_boidung.jpg → xac_ninja.png. Tên lưu: k16_lanxac.
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the ninjas, water or scenery. The THIRD attached image is its TREADING-WATER sprite sheet (floating in place, body sloped, tail hanging down, legs spread out): it is ALWAYS in deep water, floating, exactly like in that sheet. Keep exactly the same size and look. The FOURTH attached image is the CORPSE of a ninja floating face down in the river: use it as the EXACT reference for the corpse.
+Create a 2D game sprite sheet of this crocodile EATING that corpse with a DEATH ROLL: a grid of 3 columns x 10 rows = 30 frames, equal-size cells (cells about 1.6 times wider than tall, with extra empty room at the BOTTOM), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT in every frame. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no bubbles, NO blood, no shadow, no ground line, no text, no numbers, no UI. Stylised cartoon action, not gory: no wounds, no torn body parts, no bones.
+Size: the corpse is about ONE THIRD as long as the crocodile (about as long as its head and neck together), lying horizontally, its back at the height of the top of the crocodile's head in frame 1.
+Animation (plays once):
+- It is FLOATING / SWIMMING the whole time, NEVER standing: the legs are NEVER under the body supporting anything.
+- Frame 1: EXACTLY the pose of frame 1 of the treading-water sheet; the corpse floats in front of its snout to the LEFT, a small gap between them, exactly like the fourth image (head of the corpse to the right).
+- Frames 2-6: it sinks a little lower and creeps forward, only eyes and nostrils level with the corpse, then the jaws open.
+- Frames 7-9: it lunges and clamps its jaws on the corpse (around the chest), pulling it against its snout.
+- Frames 10-21: the DEATH ROLL: the crocodile spins its whole body around its own length, TWO full turns: back up, side, BELLY UP (pale belly and legs in the air), side, back up, and again; the tail whips around, the corpse is twisted round with it, limp, held tight in the jaws.
+- Frames 22-25: still holding the corpse, it dives DOWN: the crocodile and the corpse move down the cell until both are fully below the height of the crocodile's back in frame 1.
+- Frames 26-30: it comes back up ALONE (the corpse is gone, eaten under water), chewing, jaws closing, and settles; frame 30 is EXACTLY the pose of frame 1 of the treading-water sheet, with NO corpse, so it flows straight back into it.
+The corpse is drawn IN the crocodile's jaws (the upper jaw in front of it). Draw the WHOLE crocodile and the whole corpse in every frame (the game hides and tints the part under water itself: the water line is at the top of the crocodile's head and back in frame 1). The crocodile does not travel sideways across the cell, only down and back up, nothing cropped. Same size (same scale) in every frame as in the treading-water sheet.
+```
+
+## K16b. Ăn xác: rình dưới nước, trồi lên đớp từ dưới, ngả người nặng nề kéo xác xuống (k16b_ngamxac, 3x10 = 30 khung, không lặp)
+(Thay K16 lăn tử thần: cá sấu nặng nề, lăn xoay không hợp.)
+Đính kèm theo thứ tự: k0_chuan.jpg → mau_ca_sau.jpg → k8b_boidung.jpg → xac_ninja.png. Tên lưu: k16b_ngamxac.
+```
+The FIRST attached image is the giant CROCODILE of my 2D game (free, without ropes). Use it as the EXACT reference for design, colors, scales, spikes, outline style and proportions. The SECOND attached image shows the same crocodile in the scene, only for extra detail; do NOT draw any ropes, the muzzle, the ninjas, water or scenery. The THIRD attached image is its TREADING-WATER sprite sheet (floating in place, body sloped, tail hanging down, legs spread out): it is ALWAYS in deep water, floating, exactly like in that sheet. Keep exactly the same size and look. The FOURTH attached image is the CORPSE of a ninja floating face down in the river: use it as the EXACT reference for the corpse.
+Create a 2D game sprite sheet of this crocodile EATING that corpse with a HEAVY AMBUSH FROM BELOW: a grid of 3 columns x 10 rows = 30 frames, equal-size cells (cells about 1.5 times wider than tall, with extra empty room at the BOTTOM and at the TOP), read left-to-right, top-to-bottom. Side view, the crocodile FACES LEFT in every frame. Plain flat solid #00FF00 green background, NO water drawn, no splashes, no bubbles, NO blood, no shadow, no ground line, no text, no numbers, no UI. Stylised cartoon action, not gory: no wounds, no torn body parts, no bones.
+Size: the corpse is about ONE THIRD as long as the crocodile (about as long as its head and neck together), lying horizontally, its back at the height of the top of the crocodile's head in frame 1.
+The crocodile is HUGE and HEAVY: every move is slow and powerful, with weight and momentum, like a real crocodile. It NEVER rolls, spins or flips over; its back stays up the whole time.
+Animation (plays once):
+- It is FLOATING / SWIMMING the whole time, NEVER standing: the legs are NEVER under the body supporting anything.
+- Frame 1: EXACTLY the pose of frame 1 of the treading-water sheet; the corpse floats in front of its snout to the LEFT, a small gap between them, exactly like the fourth image (head of the corpse to the right). The corpse stays at that same height until it is grabbed.
+- Frames 2-7: it slowly sinks DOWN and glides forward until its head is right BELOW the corpse, legs folded against the body, tail sweeping slowly.
+- Frames 8-12: with a strong tail stroke it SURGES UP under the corpse: the head and front of the body rise steeply (head up, about 40 degrees), the jaws open wide from below and close around the middle of the corpse, lifting it a little up; the front legs hang loose.
+- Frames 13-18: its own WEIGHT brings it down: the heavy front of the body falls back and slams down forward onto the water level, the corpse held across the jaws, limp, arms and legs dangling; then it shakes its head slowly twice, heavy and short.
+- Frames 19-24: still holding the corpse, it sinks slowly and heavily DOWN until the crocodile and the corpse are fully below the height of the crocodile's back in frame 1.
+- Frames 25-30: it rises back slowly ALONE (the corpse is gone, eaten under water), jaws closing, a slow swallow (the throat bulges and moves down), and settles; frame 30 is EXACTLY the pose of frame 1 of the treading-water sheet, with NO corpse, so it flows straight back into it.
+The corpse is drawn IN the crocodile's jaws (the upper jaw in front of it). Draw the WHOLE crocodile and the whole corpse in every frame (the game hides and tints the part under water itself: the water line is at the top of the crocodile's head and back in frame 1). It does not travel sideways across the cell, only down, up and back, nothing cropped. Same size (same scale) in every frame as in the treading-water sheet.
+```

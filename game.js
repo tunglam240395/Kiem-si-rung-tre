@@ -2246,6 +2246,7 @@ function updWN(e, dt) {
   e.flash = Math.max(0, e.flash - dt * 5); e.wet = true; e.base = 0;
   if (e.state !== 'idle') wnTrCut(e);
   e.z = wnZ() + Math.sin(clock * 1.7 + e.ph) * (e.state === 'dead' ? 2.5 : 1.5);   // nhấp nhô theo sóng
+  if (e.state === 'dead' && e.eaten) return;   // cá sấu đang ngoạm (krEat lo mờ / bỏ xác)
   if (e.state === 'dead') {   // xác nổi: trôi theo lực sóng, nặng nề (hãm nhanh hơn bè), chạm bè / bến / bờ thì dừng
     const D = e.dsh && WND[e.dsh];
     if (!e.bw && S.fxbloodwater && e.sheet === 'wninja' && (D ? e.df >= D.blood : e.frame >= 4)) { e.bw = true;   // máu loang ra sông quanh xác, trôi theo xác (chìm: loang tại chỗ)
@@ -2341,7 +2342,7 @@ function wnTrCut(e) {   // bị cắt ngang (trúng đòn, chém, chết, nhảy
 // Chỉ ở dưới nước, không chui qua bè (thân dài KR.half mỗi bên). Nam đứng trên bè: cá sấu rình ở mép bè gần Nam, đớp lên mép bè (trúng nếu Nam đứng sát mép).
 // Mọi sheet cá sấu quay mặt sang TRÁI (krturn: từ trái xoay sang phải), cùng điểm neo (giữa thân, đáy bụng khi nằm thẳng; sheet vẽ lại krswim / krtread / krturn: đỉnh lưng cao hơn neo 143px như krswim cũ). (Có 3 ninja: cởi trói theo lượt ninja, xem CN.)
 const KR = { hp: 10, speed: 165, dmg: 2, reach: [60, 380], cd: [0.9, 1.8], trig: 700, half: 262, edgeHit: 175, fade: 0.22, turn: 0.7, depth: 66, deadDepth: 52,
-  fps: { krtied: 10, krfree: 13, krleap: 20, krswim: 13, krbite: 20, krbite2: 22, krbite3: 20, krdive: 22, krsmash: 18, krgo: 18, krstop: 18, krhurt: 22, krdeath: 12, krtread: 12, krturn: 20, krram: 20 }, lungeV: 230,
+  fps: { krtied: 10, krfree: 13, krleap: 20, krswim: 13, krbite: 20, krbite2: 22, krbite3: 20, krdive: 22, krsmash: 18, krgo: 18, krstop: 18, krhurt: 22, krdeath: 12, krtread: 12, krturn: 20, krram: 20, krxe: 14, krngam: 13 }, lungeV: 230,
   chase: 250, far: 420, diveSub: 150, diveV: 170, hideSub: 80,   // đuổi: Nam xa > far -> bơi nhanh (Nam bơi 165); bè chắn đường -> lặn sâu diveSub chui qua rồi nổi lên
   tread: [45, 75], pickT: 0.35,   // |vx| < 45 -> bơi đứng (krtread, chân quạt giữ mình), > 75 -> bơi (krswim, quẫy đuôi); giữa: giữ sheet đang dùng; đổi sheet cách nhau >= pickT s
   back: 85, backMax: 320, turnCost: 280,   // chỗ cần tới ở sau lưng, gần hơn backMax: lùi (chân quạt ngược, tối đa back px/s), xa hơn mới quay đầu (krturn); chọn phía đớp: quay đầu tính như thêm turnCost px
@@ -2380,7 +2381,8 @@ function krY(e) {   // y điểm neo khi vẽ
   const r = KRAFT();
   if (e.sheet === 'krsmash') return krWL() + Math.sin(clock * 1.5 + (e.ph || 0)) * 2;   // thân dọc: neo = mặt nước
   if (e.onR && r) return GROUND + rDrop(r) + bobOf(r) + (r.tilt || 0) * (e.x - r.x - r.w / 2) + (e.ly || 0);
-  return krWL() + (e.state === 'dead' ? KR.depth + (KR.deadDepth - KR.depth) * clamp((e.cf - 11) / 6, 0, 1) : KR.depth) + (e.sub || 0) + Math.sin(clock * 1.5 + (e.ph || 0)) * 2;
+  const ey = e.state === 'eat' && KE[e.sheet] ? (e.edy || 0) * (1 - smooth01(e.cf / KE[e.sheet].bite)) : 0;   // ăn xác: khớp độ cao xác trong sheet với xác thật, hết dần tới lúc ngoạm
+  return ey + krWL() + (e.state === 'dead' ? KR.depth + (KR.deadDepth - KR.depth) * clamp((e.cf - 11) / 6, 0, 1) : KR.depth) + (e.sub || 0) + Math.sin(clock * 1.5 + (e.ph || 0)) * 2;
 }
 function crocOk(x) {   // thân cá sấu nằm gọn trong nước, không đè lên bè nào
   return crocWater(x) && !RV.rafts.some((r) => x + KR.half > r.x - 10 && x - KR.half < r.x + r.w + 10);
@@ -2393,7 +2395,7 @@ function crocTick() {   // tạo cá sấu trên bè khi camera tới gần (gi�
       hp: KR.hp, maxhp: KR.hp, flash: 0, state: 'tied', scale: 1, deadT: 0, onR: true, ph: rand(0, 6), cd: 1 }; if (S.cnAkeo) cnInit(r); }
   if (!enemies.includes(CROC) && !(CROC.fade > 0)) enemies.push(CROC);
 }
-function crocVuln(e) { return ((e.state === 'swim' || e.state === 'bite' || e.state === 'hurt' || e.state === 'ram') && (e.sub || 0) < KR.hideSub) || (e.state === 'smash' && e.smP === 'up' && e.cf >= 9); }   // ngoi lên cắn bè: đầu trên mặt nước thì chém được   // lặn sâu dưới bè: chém không tới
+function crocVuln(e) { return ((e.state === 'swim' || e.state === 'bite' || e.state === 'hurt' || e.state === 'ram' || e.state === 'eat') && (e.sub || 0) < KR.hideSub) || (e.state === 'smash' && e.smP === 'up' && e.cf >= 9); }   // ngoi lên cắn bè: đầu trên mặt nước thì chém được   // lặn sâu dưới bè: chém không tới
 function crocHit(e, dmg, dir, heavy) {
   if (!crocVuln(e)) return false;
   e.hp -= dmg; e.flash = 1;
@@ -2406,7 +2408,7 @@ function crocHit(e, dmg, dir, heavy) {
     if (enemies.filter((o) => o.state !== 'dead').length === 0) { slow = 0.25; slowT = 0.8; }
     return true;
   }
-  if ((e.state === 'bite' && KB[e.sheet] && krIn(e.cf, KB[e.sheet].lunge, 3)) || e.state === 'smash' || e.state === 'ram') return true;   // đang lao lên đớp: trúng vẫn mất máu nhưng không khựng
+  if ((e.state === 'bite' && KB[e.sheet] && krIn(e.cf, KB[e.sheet].lunge, 3)) || e.state === 'smash' || e.state === 'ram' || e.state === 'eat') return true;   // đang lao lên đớp: trúng vẫn mất máu nhưng không khựng
   krSet(e, 'hurt', 'krhurt', 0.1); e.vx = dir * 70; e.cd = Math.max(e.cd, 0.5);
   return true;
 }
@@ -2441,6 +2443,63 @@ function krStrokeFx(e, p) {
 }
 // nước theo từng động tác cá sấu (thư viện sóng ghép + sheet té nước của Nam, cỡ theo lực): ngóc đầu khỏi nước -> nước kéo lên (fxwjump);
 // đầu / đuôi / thân đập xuống -> nước té (fxwfall); đẩy nước ngang -> sóng chạy (waveBit push); nhấn tại chỗ -> vòng loang (radial)
+// ----- cá sấu ăn xác ninja nước (build_croc_eat.py): krxe đớp lắc xé nuốt; krngam rình dưới nước trồi lên đớp, đổ ập, ngậm xác chìm.
+// Xác vẽ sẵn trong sheet (meta corpse: giữa x, đáy y, rộng so với neo, cá sấu quay trái): cá sấu dừng đúng chỗ xác trong sheet trùng xác thật,
+// xác thật mờ đi nhanh. Đầu xác trong sheet hướng về cá sấu -> ưu tiên tới từ phía đầu xác. Khung (theo sheet): bite = khung ngoạm.
+const smooth01 = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+const KE = { see: 650, near: 22, hide: 0.25,
+  krxe: { bite: 6, ev: { 6: [0.6, 'clamp'], 9: [0.8, 'shake'], 11: [0.9, 'shake'], 13: [0.8, 'shake'], 15: [1, 'gulp'], 18: [0.5, 'gulp'], 21: [0.3, 'calm'] } },
+  krngam: { bite: 8, ev: { 3: [0, 'sink'], 7: [0.9, 'surge'], 8: [0.7, 'clamp'], 12: [1.3, 'slam'], 15: [0.7, 'shake'], 18: [0.6, 'shake'], 21: [1, 'under'], 25: [0.3, 'rise'] } } };
+function wnCorpseDone(o) { return o.dsh ? WND[o.dsh] && !WND[o.dsh].sink && o.df >= WND[o.dsh].d.length - 1 : o.done && o.anim === 'death'; }
+function krCorpse(e) {
+  if (!S.krxe && !S.krngam) return null; let best = null, bd = KE.see;
+  for (const o of enemies) if (o.wn && o.state === 'dead' && !o.onRaft && !o.falling && !o.eaten && !o.fade && !(o.noEat > clock) && wnCorpseDone(o)) { const d = Math.abs(o.x - e.x); if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+function wnCorpseBox(o) {   // xác thật đang vẽ: [giữa x, đáy y, hướng đầu]
+  const sh = o.dsh || 'wninja', m = S[sh], an = o.dsh ? 'a' : 'death', f = o.dsh ? o.df : o.frame, idx = m.anims[an].frames[Math.min(f, m.anims[an].count - 1)];
+  const r = m.fr[String(idx)], cx = r[4] - m.anchor[0] + r[2] / 2, by = r[5] - m.anchor[1] + r[3];
+  return [o.x + o.face * cx, GROUND + bobAt(o.x) - hz(o) + by, o.dsh === 'wndeath2' ? -o.face : o.face];   // dáng cũ / nghiêng: đầu về phía mặt; ngửa: ngược lại
+}
+function krEatSpot(e, o) {
+  if (!e.ish) { const L = ['krxe', 'krngam'].filter((n) => S[n]); e.ish = L[Math.floor(Math.random() * L.length)]; }   // chọn ngẫu nhiên 1 trong 2 cách ăn
+  const sh = e.ish;
+  const [cx, , hd] = wnCorpseBox(o), c = S[sh].corpse, at = (f) => cx + f * c[0];   // vẽ với mặt f: x thế giới = e.x - f * corpse.x
+  let f = -hd; if (!crocOk(at(f))) { if (!crocOk(at(-f))) return null; f = -f; }   // xác sát bè / bờ, cá sấu không chen vào được: bỏ qua
+  return { tx: at(f), f, sh };
+}
+function krEatStart(e, o, t) {
+  const sh = t.sh, [cx, by] = wnCorpseBox(o); e.x = t.tx; krSet(e, 'eat', sh, 0.15); e.vx = 0; e.ec = o; e.ecx = cx; e.ish = null;
+  e.edy = 0; e.edy = by - (krY(e) + S[sh].corpse[1]);   // độ cao xác trong sheet -> trùng xác thật lúc đầu
+  o.eaten = true; o.eatT = 0; o.vx = 0;
+}
+function bloodBurst(x, I) {   // máu loang trên sông: nhiều mảnh to nhỏ chồng lên nhau (mảnh fx_bw*: vẽ thêm; chưa có thì dùng fxbloodwater thu nhỏ)
+  if (I <= 0) return; const y = GROUND - wnZ() + 18, L = ['fxbwS1', 'fxbwS2', 'fxbwM1', 'fxbwM2', 'fxbwL1', 'fxbwL2'].filter((n) => S[n]);
+  const n = Math.round(2 + I * 4);
+  for (let k = 0; k < n; k++) {
+    const big = Math.random() < I * 0.35, dx = rand(-1, 1) * (40 + I * 90);
+    if (L.length) { const nm = L[Math.min(L.length - 1, Math.floor((big ? 0.6 + Math.random() * 0.4 : Math.random() * 0.6) * L.length))];
+      parts.push({ k: 'fx', nm, x: x + dx, y, vx: 0, vy: 0, l: 0, m: S[nm].count / 12, sc: rand(0.6, 1), fl: Math.random() < 0.5 ? 1 : -1, still: 1, a: 0.7 }); }
+    else if (S.fxbloodwater) parts.push({ k: 'fx', nm: 'fxbloodwater', x: x + dx, y, vx: 0, vy: 0, l: rand(0, 0.15) * BWT.life, m: BWT.life * rand(0.35, 0.6), sc: (big ? rand(0.8, 1.3) : rand(0.3, 0.6)) * (0.6 + I * 0.4), fl: Math.random() < 0.5 ? 1 : -1, still: 1, a: 0.6 });
+  }
+}
+function krEat(e, dt) {
+  const K = KE[e.sheet], p = e.cf; krStep(e, dt);
+  const o = e.ec; if (o) { o.eatT += dt; if (o.eatT > KE.hide + 0.05 && !o.fade) { o.fade = 1.01; e.ec = null; } }   // xác thật: mờ nhanh rồi bỏ (xác trong sheet thay chỗ)
+  const x = e.ecx, sn = e.x + e.face * KR.half;
+  for (const k in K.ev) if (p < +k && e.cf >= +k) { const [I, t] = K.ev[k];
+    if (t === 'clamp') { krSplash(x, false, 0.55, e.face); waveBit(x, 0.6, e.face); sfx('hit'); bloodBurst(x, I); }
+    else if (t === 'shake') { krSplash(x + rand(-30, 30), true, 0.45, Math.random() < 0.5 ? 1 : -1); waveBit(x, 0.6, -e.face); waterDisturb(x, 0.45, 1); bloodBurst(x, I); shake = Math.max(shake, 3); }
+    else if (t === 'gulp') { waveBit(x, 0.45, 0, 'radial'); bloodBurst(x, I); }
+    else if (t === 'calm') { waveBit(e.x, 0.35, 0, 'radial'); bloodBurst(x, I); }
+    else if (t === 'sink') { waveBit(e.x, 0.4, 0, 'radial'); waterDisturb(e.x, 0.3, 1); }
+    else if (t === 'surge') { krSplash(x, true, 0.9, e.face); waterForce(x, 0.5); waveBit(x, 0.8, 0, 'radial'); sfx('swoosh'); }
+    else if (t === 'slam') { krSplash(x, false, 1.2, e.face); krSplash(e.x, false, 0.8, -e.face); waterForce(x, 0.8); waterDisturb(x, 0.8, 1.6); waveBit(x - 80, 0.9, -1); waveBit(x + 80, 0.9, 1); shake = Math.max(shake, 8); sfx('heavy'); bloodBurst(x, I); }
+    else if (t === 'under') { waveBit(x, 0.6, 0, 'radial'); waterDisturb(x, 0.5, 1.4); bloodBurst(x, I); }
+    else if (t === 'rise') { for (const q of [-0.6, 0, 0.6]) waveBit(e.x + q * KR.half, 0.45, 0, 'radial'); bloodBurst(x, I); } }
+  if (e.done) { krSet(e, 'swim', 'krtread', 0); e.gh = null; e.pickT = KR.pickT; e.cd = rand(KR.cd[0], KR.cd[1]); e.tt = 0.5; }
+  krWater(e, dt);
+}
 function krSplash(x, up, s, fl) {
   const nm = mainVar(up ? 'fxwjump' : 'fxwfall'); if (!nm) { waveBit(x, s, fl); return; }
   parts.push({ k: 'fx', nm, x, y: GROUND + RV.waterTop + 8, vx: 0, vy: 0, l: 0, m: S[nm].count / 24, sc: s * mainK(nm), still: 1, fl: fl || (Math.random() < 0.5 ? 1 : -1) });
@@ -2513,6 +2572,7 @@ function updCroc(e, dt) {
     if (e.done) { krSet(e, 'swim', 'krswim', 0.12); e.pickT = KR.pickT + 0.2; } return; }   // khung cuối = dáng bơi: về bơi trước, rồi mới phanh (krstop) sang bơi đứng
   if (e.state === 'smash') { krSmash(e, dt); return; }
   if (e.state === 'ram') { krRam(e, dt); return; }
+  if (e.state === 'eat') { krEat(e, dt); return; }
   if (e.state === 'bite') {
     const B = KB[e.sheet], p = e.cf; krStep(e, dt); const ev = (k) => p < k && e.cf >= k;
     const ln = B.lunge.findIndex(([a, b]) => e.cf >= a && e.cf < b);
@@ -2554,6 +2614,10 @@ function updCroc(e, dt) {
       canBite = Math.abs(P.x - (left ? rf.x : rf.x + rf.w)) < KR.edgeHit && Math.abs(tx - e.x) < 40;
     } else { want = P.x >= e.x ? 1 : -1; tx = clamp(P.x, RV.pierEnd + KR.half + 60, RV.bank.solid - KR.half - 60); }
   }
+  const ec = krCorpse(e);
+  const et = ec && krEatSpot(e, ec); if (ec && !et) ec.noEat = clock + 2;
+  if (et) { const t = et; tx = t.tx; want = t.f; canBite = false; smashR = ramR = null;   // gặp xác ninja nổi: bơi tới ăn
+    if (Math.abs(tx - e.x) < KE.near && want === e.face && e.sheet === 'krtread' && !e.turnTo && !e.turnQ && !e.dive) { krEatStart(e, ec, t); return; } }
   if (Math.abs(tx - e.x) > (Math.sign(tx - e.x) === e.face ? 140 : KR.backMax)) want = Math.sign(tx - e.x);   // đang bơi xa: quay đầu theo hướng bơi (gần thì lùi)
   if (P.wet || !raftAt(P.x)) e.lurk = Math.max(0, (e.lurk || 0) - dt * 0.5);
   if (ramR) { e.lurk = 0; e.rr = ramR; e.rmT = 0; e.rx0 = e.x; e.vx = 0; krSet(e, 'ram', S.krram ? 'krram' : 'krtread', 0.15); return; }
@@ -3156,6 +3220,7 @@ function drawEntity(e) {
   if (e === P && P.sheet === 'cling' && P.clA) { x = P.clA[0] - camX; y = P.clA[1]; }   // bám bè: neo vào góc mép bè
   let alpha = 1;
   if (e.fade) alpha = Math.max(0, 1 - e.fade);
+  if (e.eaten) alpha *= clamp(1 - e.eatT / KE.hide, 0, 1);
   if (e === P && P.inv > 0 && P.state !== 'dead' && Math.floor(P.inv * 14) % 2) alpha = 0.55;
   if (e.chu) { drawSprite('chu', e.anim, e.frame, x, y, e.face, s, e.flash, alpha, null); return; }
   if (e.latched) return;
@@ -3464,7 +3529,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
 // Tải theo đợt: đợt đầu chỉ những gì rừng + cầu cần (vào game sớm, ~1/2 dung lượng). Sông (Nam bơi / bám bè, ninja nước, cá sấu, 3 ninja kéo bè)
 // và đại sảnh tải ngầm ngay sau khi vào game, giải mã ngoài luồng chính (img.decode) rồi đẩy lên GPU từng sheet một mỗi khung hình.
 // Nếu người chơi tới gần sông / vào sảnh mà chưa tải xong: dừng cảnh, hiện "Đang tải…" (chọn màn Sông / Đại sảnh ngay từ đầu).
-const RIVER_LATE = new Set(['swim', 'cling', 'wninja', 'wninja2', 'prhit', 'nngo', 'nnstop', 'nnturn', 'wndeath2', 'wndeath3', 'wndeath4']);
+const RIVER_LATE = new Set(['swim', 'cling', 'wninja', 'wninja2', 'prhit', 'nngo', 'nnstop', 'nnturn', 'wndeath2', 'wndeath3', 'wndeath4']);   // krxe / krngam: theo regex kr[a-z]+
 const lateOf = (nm) => (HALL_ONLY.has(nm) ? 'hall' : RIVER_LATE.has(nm) || /^(kr[a-z]+|cn[A-C][a-z]+)$/.test(nm) ? 'river' : null);
 const LATE = { river: false, hall: false }, WARMQ = []; let HALL_PEND = false, BOOTED = false;
 async function loadSheet(nm) {
