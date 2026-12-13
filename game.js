@@ -1755,7 +1755,7 @@ function updSwim(p, dt) {
   }
   let turning = p.sheet === 'swim' && /^turn/.test(p.anim) && !p.done;
   if (!turning && mv && mv !== p.face && SA && SA.turn && p.sheet === 'swim' && !p.dip && !p.wj) { p.anim = ''; setAnim(p, SA.turn2 && Math.random() < 0.5 ? 'turn2' : 'turn'); turning = true; }   // quay qua mặt trước hoặc qua lưng (ngẫu nhiên)   // quay người dưới nước
-  else if (mv && !turning && !p.wj) p.face = mv;
+  else if (mv && !turning && !p.wj && p.sheet !== 'cling') p.face = mv;   // đang bám / buông bè: giữ mặt hướng vào bè (buông xong mới quay người bơi đi)
   p.vx += ((turning ? 0 : mv) * SPEED * SWIM_K - p.vx) * Math.min(1, dt * 4);
   if (pressed.jump && p.vz === 0 && !p.dip && !p.jprep && !p.wj) {   // bấm nhảy: có anim bật khỏi nước thì dùng (namwj / namwj2), chưa có thì nhún một nhịp rồi bật
     if (S.namwj && S.namwj2 && p.sheet === 'swim' && !turning) { ghostHere(p, WJ.gh); p.str = null; p.wj = { sh: p.anim === 'swim' && Math.abs(p.vx) > WJ.mvV ? 'namwj2' : 'namwj', f: 0, up: false, fx: 0 }; }
@@ -1784,7 +1784,7 @@ function updSwim(p, dt) {
       }
       if (p.clOut) {
         if (p.sheet !== 'cling' || !p.clR || p.jprep || p.state === 'dead') p.clOut = false;
-        else { p.cling = p.clR; p.x = raftEdgeX(p.clR, p.clingSd) - p.clingSd * clGrab(); p.vx = 0; adv(p, dt * CLG.out); p.clA = clingPos(p); if (p.done) { p.clOut = false; p.rev = false; setCling(p, false); } }
+        else { p.cling = p.clR; p.x = raftEdgeX(p.clR, p.clingSd) - p.clingSd * clGrab(); p.vx = 0; adv(p, dt * CLG.out); p.clA = clingPos(p); if (p.done) { p.clOut = false; setCling(p, false); p.anim = ''; setAnim(p, 'idle'); p.str = null; p.clDone = true; } }   // về bơi đứng (khung cuối cgrab chạy ngược khớp đầu bơi đứng), rồi mới quay / bơi đi   // setCling tự bỏ rev SAU khi lưu hình cũ (đang chạy ngược: khung hiện = count-1-frame)
       }
       if (!p.clOut) setCling(p, !!cl);
       if (p.clOut) { /* đang buông */ }
@@ -1795,7 +1795,8 @@ function updSwim(p, dt) {
         if (!p.clG && p.anim !== want) { ghostHere(p, CLG.fade); p.anim = ''; setAnim(p, want); }   // đổi dáng bám <-> đẩy: hình cũ mờ dần
         adv(p, dt); p.clA = clingPos(p);
         if (cl === 2) { const sd = p.clingSd; waveEmit(p, 'wKick', 0.35, dt, () => [p.x - sd * rand(10, 60), -sd]); }   // đạp chân đẩy bè: sóng sau chân (bè trôi tự có sóng mũi / đuôi)
-      } else namSwim(p, dt, mv);
+      } else if (p.clDone) p.clDone = false;   // vừa buông xong: khung này đứng yên ở dáng bơi đứng (khung sau mới quay người / bơi đi)
+      else namSwim(p, dt, mv);
     } else { setAnim(p, cl === 2 ? 'swim' : cl === 1 ? 'idle' : mv ? 'swim' : 'idle'); const pf = p.frame; adv(p, dt); swimWater(p, dt, cl === 1 ? 0 : mv, pf, false); }
   }      // bấm di chuyển: sải tay bơi; đứng yên: bơi đứng      // bấm di chuyển: sải tay bơi; đứng yên: bơi đứng
   else { setAnim(p, S.swim ? 'swim' : 'idle'); adv(p, mv ? dt : dt * 0.35); }
