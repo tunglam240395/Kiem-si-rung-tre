@@ -3677,11 +3677,14 @@ cv.addEventListener('pointerdown', (e) => { if (state === 'title' || state === '
     if (state === 'title') { const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width, py = (e.clientY - r.top) * H / r.height;
       for (let i = 0; i < MAPS.length; i++) { const b = MAPBTN(i); if (px > b.x && px < b.x + b.w && py > b.y && py < b.y + b.h) mapSel = i; } }
     start(); } else if (state === 'play' && e.pointerType === 'mouse') { pressed.attack = true; } });
+// điện thoại nằm ngang: chạm lần đầu -> xin toàn màn hình (Android/Chrome ẩn thanh trình duyệt; iPhone Safari không hỗ trợ -> bỏ qua)
+function fullLand() { const d = document.documentElement; if (!TOUCH || document.fullscreenElement || !d.requestFullscreen || !matchMedia('(orientation:landscape)').matches) return; d.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); }
+cv.addEventListener('pointerdown', fullLand);
 const BTN_CARRY = document.querySelector('#touch [data-k="carry"]'), TOUCH = matchMedia('(pointer:coarse)').matches;
 if (BTN_CARRY) BTN_CARRY.style.display = 'none';
 for (const b of document.querySelectorAll('#touch button')) {
   const k = b.dataset.k;
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); if (state !== 'play' && state !== 'pause') start(); press(k); });
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); fullLand(); b.classList.add('on'); if (state !== 'play' && state !== 'pause') start(); press(k); });
   const up = (e) => { e.preventDefault(); b.classList.remove('on'); keys[k] = false; };
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', (e) => e.preventDefault());
 }

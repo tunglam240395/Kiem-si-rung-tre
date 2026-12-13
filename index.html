@@ -2,7 +2,10 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Kiếm Sĩ Rừng Tre</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,700;0,900;1,700&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
@@ -36,6 +39,26 @@ kbd{display:inline-block;min-width:30px;padding:3px 8px;border-radius:6px;backgr
 .tips b{color:var(--ink)}
 .note{margin-top:10px;font-size:13px;color:#7f8a7c}
 @media (max-width:600px){header{flex-direction:column;gap:4px}.keys{font-size:14px}}
+.rot{display:none;margin:12px 0 0;color:var(--mute);font-size:14px;text-align:center}
+@media (pointer:coarse) and (orientation:portrait){.rot{display:block}}
+/* ĐIỆN THOẠI NẰM NGANG: khung game phủ kín màn hình (giữ 16:9, chừa tai thỏ), nút bấm nổi mờ ở 2 góc dưới; ẩn chữ giới thiệu / bảng phím */
+@media (pointer:coarse) and (orientation:landscape){
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none}
+  body{background:#000;min-height:0}
+  .wrap{max-width:none;padding:0}
+  header,.keys,.tips,.note,.rot{display:none}
+  .frame{position:fixed;inset:0;padding:0;border-radius:0;background:#000;box-shadow:none;display:flex;align-items:center;justify-content:center}
+  .screen{width:min(100vw - env(safe-area-inset-left) - env(safe-area-inset-right),100dvh * 16 / 9);height:auto;border-radius:0}
+  .touch{position:fixed;inset:auto 0 0 0;margin:0;align-items:flex-end;pointer-events:none;z-index:2;
+    padding:0 max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  .touch .grp{pointer-events:auto;display:grid;grid-template-columns:repeat(2,auto);gap:clamp(6px,2vh,12px)}
+  .touch [data-k="down"]{grid-area:1/1/2/3;justify-self:center}.touch [data-k="left"]{grid-area:2/1}.touch [data-k="right"]{grid-area:2/2}
+  .touch [data-k="block"]{grid-area:1/1;justify-self:end;align-self:end}.touch [data-k="carry"]{grid-area:1/2;justify-self:center;align-self:end}
+  .touch [data-k="attack"]{grid-area:2/1}.touch [data-k="jump"]{grid-area:2/2}
+  .touch button{width:clamp(44px,15vh,72px);height:clamp(44px,15vh,72px);background:rgba(18,32,25,.38);border-color:rgba(255,240,220,.38);font-size:clamp(11px,3.4vh,14px)}
+  .touch button[data-k="jump"],.touch button[data-k="attack"]{width:clamp(50px,18vh,84px);height:clamp(50px,18vh,84px)}
+  .touch button:active,.touch button.on{background:rgba(212,70,47,.55)}
+}
 </style>
 </head>
 <body>
@@ -53,6 +76,7 @@ kbd{display:inline-block;min-width:30px;padding:3px 8px;border-radius:6px;backgr
     <div class="grp"><button data-k="left" aria-label="Sang trái">◀</button><button data-k="right" aria-label="Sang phải">▶</button><button data-k="down" aria-label="Cúi">Cúi</button></div>
     <div class="grp"><button data-k="carry">Bê</button><button data-k="block">Đỡ</button><button data-k="jump">Nhảy</button><button data-k="attack">Chém</button></div>
   </div>
+  <p class="rot">Xoay ngang điện thoại để chơi toàn màn hình.</p>
   <div class="keys">
     <div><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Di chuyển</div>
     <div><kbd>W</kbd> / <kbd>Space</kbd> Nhảy</div>
@@ -67,8 +91,8 @@ kbd{display:inline-block;min-width:30px;padding:3px 8px;border-radius:6px;backgr
   <p class="tips"><b>Hoá giải:</b> bấm đỡ ngay trước khi đòn chém tới để làm ninja choáng. <b>Phi tiêu:</b> nhảy qua, đỡ, hoặc chém trúng để đánh bật ngược lại kẻ ném.</p>
   <p class="note">Nhân vật được dựng 3D và tạo animation trong Blender, sau đó render thành sprite 2D cel-shading.</p>
 </div>
-<script>window.GV = "1797181885";   // phiên bản: đổi mỗi lần cập nhật -> trình duyệt tải lại game.js, sprites.js và ảnh (không dùng bản cũ trong cache)</script>
-<script src="assets/sprites.js?v=1797181885"></script>
-<script src="game.js?v=1797181885"></script>
+<script>window.GV = "1797182094";   // phiên bản: đổi mỗi lần cập nhật -> trình duyệt tải lại game.js, sprites.js và ảnh (không dùng bản cũ trong cache)</script>
+<script src="assets/sprites.js?v=1797182094"></script>
+<script src="game.js?v=1797182094"></script>
 </body>
 </html>
