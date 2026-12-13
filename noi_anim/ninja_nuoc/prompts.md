@@ -162,3 +162,46 @@ Animation (plays once): treading water upright, the ninja TURNS AROUND IN PLACE 
 - Frame 18: EXACTLY frame 1 of the treading-water sheet but MIRRORED, facing LEFT (the sword in the hand toward the left, ready in front of his chest).
 The motion is smooth and continuous. Draw the WHOLE body including the legs (the game hides the part under water itself: the water surface is at his chest). Keep his CHEST at the same height and the same place in every frame, nothing cropped. Same size (same scale) in every frame as in the treading-water sheet.
 ```
+
+## W16. Chết ngửa mặt (nn_death2, 6x4 = 24 khung, không lặp)
+Đính kèm: mau_ninja_nuoc.jpg -> wninja_idle.jpg -> wninja_death.jpg
+```
+The FIRST attached image is my 2D game enemy: a WATER NINJA (black hood and mask, bare muscular torso, black arm wraps, red belt with long red sash ends, baggy black pants, black leg wraps, short sword in his right hand). Use it as the EXACT reference for design, colors, outline style, proportions and size. The SECOND attached image is his TREADING-WATER sprite sheet (upright, sword ready in front of his chest). The THIRD is his existing death sheet (he falls forward and floats FACE DOWN): this new death must look DIFFERENT from it.
+Create a 2D game sprite sheet of this ONE ninja: a grid of 6 columns x 4 rows = 24 frames, equal-size cells (cells wider than tall, about 3:2), read left-to-right, top-to-bottom. Side view, at the start he FACES RIGHT. Plain flat solid #00FF00 green background, no water, no splashes, no blood, no shadow, no ground, no text, no numbers, no UI.
+Animation (plays once): he is slashed across the chest from the right and dies falling BACKWARD, ending floating FACE UP.
+- Frame 1: EXACTLY frame 1 of the treading-water sheet.
+- Frames 2-6: the hit snaps his head and chest back, his arms fly up and out, the short sword slips out of his hand and tumbles away to the left (it stays inside the cell, then is gone from frame 8 on, it sank).
+- Frames 7-12: he arches back and tips over backward to the left, his legs swing up in front, the red sash ends whip up.
+- Frames 13-18: he lands lying on his back, body horizontal, head to the LEFT, feet to the right, face and chest turned UP to the sky, arms spread out to the sides, the sash ends spread loosely.
+- Frames 19-24: he floats limp on his back, almost still: only a very small rise and fall of the body, fingers and sash ends drifting a little. Frame 24 is almost the same as frame 19.
+The water surface is at his CHEST height in frame 1 (do not draw it): when he lies on his back his chest, face and knees are at that same height. Draw the WHOLE body (the game hides the part under water itself). His chest stays near the same place in the cell, he does not travel across the cell, nothing cropped. Same size (same scale) in every frame as in the treading-water sheet.
+```
+
+## W17. Chết chìm (nn_death3, 6x4 = 24 khung, không lặp)
+Đính kèm: mau_ninja_nuoc.jpg -> wninja_idle.jpg -> wninja_death.jpg
+```
+The FIRST attached image is my 2D game enemy: a WATER NINJA (black hood and mask, bare muscular torso, black arm wraps, red belt with long red sash ends, baggy black pants, black leg wraps, short sword in his right hand). Use it as the EXACT reference for design, colors, outline style, proportions and size. The SECOND attached image is his TREADING-WATER sprite sheet (upright, sword ready in front of his chest). The THIRD is his existing death sheet (he falls forward and floats FACE DOWN): this new death must look DIFFERENT from it.
+Create a 2D game sprite sheet of this ONE ninja: a grid of 6 columns x 4 rows = 24 frames, equal-size cells (cells TALLER than wide, about 2:3, with lots of empty room at the BOTTOM), read left-to-right, top-to-bottom. Side view, the ninja FACES RIGHT. Plain flat solid #00FF00 green background, no water, no bubbles, no blood, no shadow, no ground, no text, no numbers, no UI.
+Animation (plays once): he is stabbed in the stomach and SINKS straight down under the water.
+- Frame 1: EXACTLY frame 1 of the treading-water sheet, placed in the UPPER part of the cell.
+- Frames 2-7: he doubles over, both hands clutch his stomach, the short sword drops from his hand and falls straight down (it keeps falling below him and leaves the bottom of the cell by frame 10), his head bows forward.
+- Frames 8-16: his legs stop kicking and hang limp, the whole body goes slack and slowly moves DOWN the cell, slightly curled, head bowed, the red sash ends float UP above him.
+- Frames 17-22: he keeps sinking slowly, his body tilts limp, one arm drifts up above his head, the hand last.
+- Frames 23-24: he is deep at the bottom part of the cell, small slow drift, the arm still up.
+IMPORTANT: the water surface is at his CHEST height in frame 1 (do not draw it). He sinks straight DOWN (no sideways travel): by frame 12 his hood is below that height, by frame 18 even his raised hand is below it. Draw the WHOLE body in every frame (the game hides and tints the part under water itself), nothing cropped. Same size (same scale) in every frame as in the treading-water sheet.
+```
+
+## W18. Chết xoay người, nổi nghiêng duỗi người (nn_death4, 6x4 = 24 khung, không lặp)
+Đính kèm: mau_ninja_nuoc.jpg -> wninja_idle.jpg -> wninja_death.jpg
+```
+The FIRST attached image is my 2D game enemy: a WATER NINJA (black hood and mask, bare muscular torso, black arm wraps, red belt with long red sash ends, baggy black pants, black leg wraps, short sword in his right hand). Use it as the EXACT reference for design, colors, outline style, proportions and size. The SECOND attached image is his TREADING-WATER sprite sheet (upright, sword ready in front of his chest). The THIRD is his existing death sheet (he falls forward and floats FACE DOWN): this new death must look DIFFERENT from it.
+Create a 2D game sprite sheet of this ONE ninja: a grid of 6 columns x 4 rows = 24 frames, equal-size cells (cells wider than tall, about 3:2), read left-to-right, top-to-bottom. Side view, at the start he FACES RIGHT. Plain flat solid #00FF00 green background, no water, no splashes, no blood, no shadow, no ground, no text, no numbers, no UI.
+Animation (plays once): a strong slash to the shoulder SPINS him around, and he collapses sideways, ending floating ON HIS SIDE like a dead body: stretched out and completely limp.
+- Frame 1: EXACTLY frame 1 of the treading-water sheet.
+- Frames 2-5: the hit jerks his right shoulder back, the short sword flies out of his hand up and away to the right (it leaves the cell by frame 6).
+- Frames 6-11: the blow spins him round TOWARD THE VIEWER and past, a full half turn, arms flung loose, the red sash ends swirling around him, his legs going limp.
+- Frames 12-16: he slumps and topples sideways to the right, his upper body falling onto the water.
+- Frames 17-20: he lies on his side, body horizontal and STRETCHED OUT, head to the RIGHT, legs straight and loose (NOT bent, NOT drawn up), feet slightly lower than the hips as if sinking a little, both arms hanging limp and heavy down into the water, the head lolling down, the side of his masked face visible, eyes closed. No muscle tension anywhere, like a lifeless body drifting.
+- Frames 21-24: he floats limp on his side, almost still: only a very small rise and fall, the sash ends and fingers drifting a little. The legs stay straight and loose. Frame 24 is almost the same as frame 21.
+The water surface is at his CHEST height in frame 1 (do not draw it): when he lies on his side, his shoulder, hip and the side of his head are at that same height; the hanging arms and the feet are a little below it. Draw the WHOLE body (the game hides the part under water itself). His chest stays near the same place in the cell, he does not travel across the cell, nothing cropped. Same size (same scale) in every frame as in the treading-water sheet.
+```
