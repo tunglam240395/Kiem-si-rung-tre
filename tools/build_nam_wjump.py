@@ -28,7 +28,7 @@ def place(ref):   # đầu khung ref như game vẽ (namScale co giãn quanh neo
     return (ox - m["anchor"][0] + hc) * s, (oy - m["anchor"][1] + ht) * s
 def qref(ref):   # cỡ đầu khung ref như game vẽ
     sh, an, k = ref; ns = db.get("namScale", {}).get(sh, {}).get(an); return REF.q(game_frame(db, OUT[0], sh, an, k)[0]) * (ns[k] if ns else 1)
-def build(nm, raw, C, R, a_ref, b_ref, dyA=0, mirB=False):
+def build(nm, raw, C, R, a_ref, b_ref, dyA=0, mirB=False, ease=False):   # ease: vị trí đầu A -> B đi nhanh lúc đầu, chậm dần (1-(1-u)^2)
     fr = frames_of(raw, C, R); n = len(fr)
     (cA, tA), (cB, tB) = place(a_ref), place(b_ref); tA -= dyA
     if mirB: cB = -cB
@@ -38,6 +38,7 @@ def build(nm, raw, C, R, a_ref, b_ref, dyA=0, mirB=False):
     ims = []
     for i, f in enumerate(fr):
         u = i / (n - 1); s = S[i]
+        if ease: u = 1 - (1 - u) ** 2
         xa, ya = (f["x"] - fa["x"] - hca) * s + cA, (f["y"] - fa["y"] - hta) * s + tA
         xb, yb = (f["x"] - fb["x"] - hcb) * s + cB, (f["y"] - fb["y"] - htb) * s + tB
         im = Image.fromarray(f["im"]).resize((round(f["im"].shape[1] * s), round(f["im"].shape[0] * s)), Image.LANCZOS)

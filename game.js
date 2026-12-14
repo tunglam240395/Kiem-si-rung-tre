@@ -1071,7 +1071,7 @@ function enterHall() {
   warm((nm) => HALL_ONLY.has(nm) || nm === 'hall');
   scene = 'hall'; cine = null; latch = null; bixDone = {}; pullDone = false; enemies = []; shots = []; parts = []; arcs = []; wave = null; waveIdx = WAVES.length;
   lock = { min: HX, max: HX + W }; camX = HX;
-  P.x = HX + 230; P.z = 0; P.vz = 0; P.vx = 0; P.face = 1; P.wet = false; P.dip = false; P.ghost = null; P.gO = 0; P.gw = 0; P.base = 0; P.carryE = null; P.state = 'idle'; P.anim = ''; P.tab = P.sheet = 'hero'; setAnim(P, 'idle');
+  P.x = HX + 230; P.z = 0; P.vz = 0; P.vx = 0; P.face = 1; P.wet = false; P.dip = false; P.ghost = null; P.wf = null; P.gO = 0; P.gw = 0; P.base = 0; P.carryE = null; P.state = 'idle'; P.anim = ''; P.tab = P.sheet = 'hero'; setAnim(P, 'idle');
   if (S.chu) enemies.push({ tab: 'chu', sheet: 'chu', type: 'chu', T: { name: 'Chú' }, x: HX + 930, z: 0, vz: 0, vx: 0, face: -1, anim: 'idle', frame: 0, ft: 0,
     hp: 20, maxhp: 20, flash: 0, state: 'idle', scale: 1, deadT: 0, boss: true, chu: true });
 }
@@ -1679,6 +1679,9 @@ function physP(e, ox) {          // Nam: đất (0) / mặt bè (thấp hơn) / 
 // rồi mới đổi sang sheet bơi (neo ở cằm) -> đầu không nhảy vọt 170px khi đổi sheet
 const DIP_C = 170;
 const JPREP = 0.11, GHOST_T = 0.13;
+// rơi xuống nước rồi bơi đi (namwf, build_nam_wfall.py): chân chạm mặt nước thì đổi ngay sang sheet bơi (nổi ở z = swimZ) và chạy anim này
+// (đã tự chìm từ dáng nhảy khung 15 xuống dáng bơi khung 0); hết anim thì bơi / dừng bơi như thường (namSwim nối namstop nếu không bấm hướng)
+const WF = { fps: 30, from: 15 };
 // bật khỏi nước (namwj: từ đứng bơi, namwj2: đang bơi): fps [lấy đà dưới nước, đang bay lên]; go: khung bật (đổi sang nhảy); kick: khung quạt tay lấy đà;
 // mvV: bơi nhanh hơn thì dùng namwj2; gh: thời gian hoà từ khung bơi đang vẽ; x: thời gian hoà khung cuối sang khung nhảy theo vận tốc
 const WJ = { fps: [36, 46], go: 4, kick: 2, mvV: 60, gh: 0.08, x: 0.07, keep: 0.3, end: { namwj: 7, namwj2: 3 } };   // end: khung jump giống khung cuối (build_nam_wjump.py)
@@ -1696,7 +1699,8 @@ function ghostOf(p, dz) { const rf = p.state === 'rfall' && S.prhit; if (rf) p.s
 function swimPhys(p, ox) {
   const zs = swimZ();
   if (!p.wet) { p.wet = true; p.dip = true; p.splashed = false; p.vz = Math.max(p.vz, -520); }
-  if (p.dip && !p.splashed && p.vz <= 0 && p.z <= -RV.waterTop) { p.splashed = true; if (p.stompW && mainVar('fxstompw')) stompWater(p.x); else splash(p.x, 1.2); p.stompW = false; }   // té nước đúng lúc chân chạm mặt nước
+  if (p.dip && !p.splashed && p.vz <= 0 && p.z <= -RV.waterTop) { p.splashed = true; if (p.stompW && mainVar('fxstompw')) stompWater(p.x); else splash(p.x, 1.2); p.stompW = false;   // té nước đúng lúc chân chạm mặt nước
+    if (p === P && S.namwf && S.swim && p.sheet === 'hero' && p.state !== 'dead' && p.state !== 'rfall' && !p.wj) { p.dip = false; p.z = zs; p.vz = 0; p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; setAnim(p, 'swim'); p.wf = { f: 0 }; p.ghost = null; p.str = null; } }
   if (p.dip) { if (p.vz <= 0) { p.vz = Math.max(p.vz, -520); if (p.z <= zs - DIP_C) { p.dip = false; p.z += DIP_C; p.vz = 0; if (S.swim) { ghostOf(p, -DIP_C); p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; setAnim(p, (keys.right || keys.left) ? 'swim' : 'idle'); } } } }
   else if (p.vz <= 0) { p.vz = Math.max(p.vz, -340); if (p.z <= zs + 6) { p.z = zs + Math.sin(clock * 2.4) * 5 - (p.jo || 0); p.vz = 0; } }
   if (solidAt(p.x) && p.z < -30) p.x = ox;      // không luồn xuống dưới bè / bến: phải nhảy lên
@@ -1735,8 +1739,12 @@ function updSwim(p, dt) {
   if (p.qc) dropHeld(true);
   if (p.sheet === 'carry') setCarrySheet(false);
   p.inv = Math.max(0, p.inv - dt); p.flash = Math.max(0, p.flash - dt * 5);
-  if (p.state === 'dead') { adv(p, dt); p.vx *= Math.pow(0.05, dt); phys(p, dt); p.deadT += dt; return; }
-  p.state = 'swim'; p.cling = null;   // bám bè: updCling đặt lại mỗi khung
+  if (p.state === 'dead') { p.wf = null; adv(p, dt); p.vx *= Math.pow(0.05, dt); phys(p, dt); p.deadT += dt; return; }
+  p.state = 'swim'; p.cling = null;
+  if (p.wf) {   // đang chìm xuống rồi chuyển sang bơi (namwf): không nhận lệnh, trôi chậm lại
+    p.wf.f += dt * WF.fps; p.vx *= Math.pow(0.25, dt); phys(p, dt);
+    if (p.wf && (p.wf.f >= S.namwf.anims.a.count - 1 || !p.wet || p.sheet !== 'swim')) p.wf = null;
+    return; }   // bám bè: updCling đặt lại mỗi khung
   if (S.swim && p.sheet !== 'swim' && p.sheet !== 'cling' && !p.dip) { p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; }
   const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), SA = S.swim && S.swim.anims;
   if (!p.swS && pressed.attack && SA && SA.slash && p.sheet === 'swim' && !p.dip && !p.jprep && !(/^turn/.test(p.anim) && !p.done)) {   // chém khi bơi: rút kiếm chém ngang trước ngực
@@ -1777,7 +1785,7 @@ function updSwim(p, dt) {
       p.vz = Math.sqrt(2 * G * (-p.z + 120)); if (mv) p.vx = mv * SPEED; wjumpFx(p.x); sfx('jump');
     }
   }
-  if (p.dip) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), p.wjm || 0, n - 1); }
+  if (p.dip) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), p.wjm || 0, n - 1); if (S.namwf && p.vz <= 0 && !p.wj && p.state !== 'rfall') p.frame = WF.from; }   // rơi tới mặt nước: giữ khung đầu namwf
   else if (turning) { adv(p, dt); swimWater(p, dt, mv, p.frame, !p.done); if (p.done) { p.face = -p.face; setAnim(p, mv ? 'swim' : 'idle'); } }   // quay xong: lật hướng (khung cuối đã quay mặt sang bên kia)
   else if (SA && SA.idle) {
     let cl = updCling(p, dt, mv);   // bám bè: sheet 'cling' nếu có, chưa có thì tạm dùng khung bơi
@@ -2097,6 +2105,7 @@ function updPlayer(dt) {
   // bấm xuống lúc nào khi đang ở trên không cũng dậm (kể cả lúc đang chém trên không: nhớ lệnh tới khi chém xong, nếu còn ở trên không)
   p.stBuf = onG ? 0 : pressed.down ? 0.6 : Math.max(0, (p.stBuf || 0) - dt);
   if (p.state === 'swim') p.state = 'idle';
+  p.wf = null;   // anim rơi xuống nước chỉ chạy khi đang ở dưới nước
   p.inv = Math.max(0, p.inv - dt); p.flash = Math.max(0, p.flash - dt * 5);
   p.comboT -= dt; if (p.comboT <= 0) p.combo = 0;
   if (p.state === 'dead') { adv(p, dt); p.vx *= Math.pow(0.05, dt); phys(p, dt); p.deadT += dt; return; }
@@ -3420,6 +3429,7 @@ function drawEntity(e) {
     const J = (a) => drawSprite(e.sheet, e.anim, e.frame, x, y, f < (n - 1) / 2 ? P.jt.from : e.face, s, e.flash, a, heroTf(e)), T = (a) => drawSprite('namjturn', 'a', Math.min(n - 1, Math.floor(f)), x, y, P.jt.from, s, e.flash, a, null);
     if (f < (n - 1) / 2) { if (k < 1) J(alpha); T(alpha * k); } else { T(alpha); if (k < 1) J(alpha * (1 - k)); }   // hình dưới luôn đậm (không nhìn xuyên), hình trên hiện / mờ dần
     return; }
+  if (e === P && P.wf && S.namwf && P.sheet === 'swim') { drawSprite('namwf', 'a', Math.min(S.namwf.anims.a.count - 1, Math.floor(P.wf.f)), x, y, e.face, s, e.flash, alpha, null); return; }   // rơi xuống nước rồi bơi
   if (e === P && P.wj && S[P.wj.sh]) {   // bật khỏi nước: neo sheet = neo hero; chưa bật (còn sheet bơi) thì neo hero thấp hơn DIP_C
     const w = P.wj, f = Math.min(S[w.sh].anims.a.count - 1, Math.floor(w.f)); drawSprite(w.sh, 'a', f, x, y + (w.up ? 0 : DIP_C) + wjLift(w.sh, f), e.face, s, e.flash, alpha, null); return; }
   if (e === P && P.wjx > 0 && S[P.wjl] && P.sheet === 'hero' && P.anim === 'jump' && P.state === 'idle' && !(P.gO > 0)) {   // khung cuối bật khỏi nước -> khung nhảy theo vận tốc
@@ -3706,7 +3716,7 @@ if (new URLSearchParams(location.search).has('debug')) window.DBG = { ts: 1, get
 // Tải theo đợt: đợt đầu chỉ những gì rừng + cầu cần (vào game sớm, ~1/2 dung lượng). Sông (Nam bơi / bám bè, ninja nước, cá sấu, 3 ninja kéo bè)
 // và đại sảnh tải ngầm ngay sau khi vào game, giải mã ngoài luồng chính (img.decode) rồi đẩy lên GPU từng sheet một mỗi khung hình.
 // Nếu người chơi tới gần sông / vào sảnh mà chưa tải xong: dừng cảnh, hiện "Đang tải…" (chọn màn Sông / Đại sảnh ngay từ đầu).
-const RIVER_LATE = new Set(['swim', 'cling', 'namgo', 'namstop', 'wninja', 'wninja2', 'prhit', 'nngo', 'nnstop', 'nnturn', 'wndeath2', 'wndeath3', 'wndeath4', 'wnraftfall', 'wnraftdie', 'namwj', 'namwj2']);   // krxe / krngam: theo regex kr[a-z]+
+const RIVER_LATE = new Set(['swim', 'cling', 'namgo', 'namstop', 'wninja', 'wninja2', 'prhit', 'nngo', 'nnstop', 'nnturn', 'wndeath2', 'wndeath3', 'wndeath4', 'wnraftfall', 'wnraftdie', 'namwj', 'namwj2', 'namwf']);   // krxe / krngam: theo regex kr[a-z]+
 const lateOf = (nm) => (HALL_ONLY.has(nm) ? 'hall' : RIVER_LATE.has(nm) || /^(kr[a-z]+|cn[A-C][a-z]+|fxbw[SMLR]\d)$/.test(nm) ? 'river' : null);
 const LATE = { river: false, hall: false }, WARMQ = []; let HALL_PEND = false, BOOTED = false;
 async function loadSheet(nm) {
