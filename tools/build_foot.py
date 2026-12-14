@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = sys.argv[1:] or [os.path.join(ROOT, "game", "assets")]
-FOOT_NM = ['hero', 'ninja', 'elite', 'cqua', 'bi', 'bigbi', 'chu']
+FOOT_NM = ['hero', 'ninja', 'elite', 'cqua', 'namqw', 'namqh', 'namqt', 'bi', 'bigbi', 'chu']
 GSH_NM = ['bi', 'bigbi']
 
 def alpha(A, nm, m):

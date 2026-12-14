@@ -39,3 +39,16 @@ Animation (plays once, an EXPLOSIVE, very powerful overhand throw, like a javeli
 - Frames 11-16: he recovers: back foot comes down, he brings the katana in front with both hands and settles into his fighting stance; frame 16 is EXACTLY frame 1 of the second sheet (the fighting stance) so it flows straight into it.
 Every frame clearly different from the one before (big, clear steps, because the game plays these 16 frames in about 0.5 seconds). Draw the WHOLE body in every frame, never cut or cropped. Keep his FEET on the same ground line, and keep his body around the same place in the cell (he lunges forward a little but nothing is cropped). Same size (same scale) in every frame as in the two sheets.
 ```
+
+## Q4. Nối giơ quạ -> gồng giữ (nam_qbridge, 4x3 = 12 khung, không lặp)
+Vì sao cần: khung cuối Q1 (quạ giơ cao trên đầu, người ngả ra sau) và khung 1 Q2 (quạ thõng sau vai, người đứng thẳng hơn) hoạ sĩ vẽ khác dáng nhau, game đang hoà chuyển 0.12s nên vẫn thấy hai hình chồng một chút. Sheet này nối thẳng hai dáng đó.
+Đính kèm theo thứ tự: 1 = 3_qwind_khung_cuoi.png, 2 = 4_qhold_khung_dau.png.
+```
+The FIRST attached image is one frame of my 2D game hero, a chubby smiling samurai (short black hair, dark brown kimono with a small gold crest, white belt, grey patterned hakama, sandals) in a wide stance, holding a DEAD CROW high over his head in his back hand, body leaning back, katana in his front hand pointing forward and down. The SECOND attached image is the same samurai a moment later: same wide stance, the crow now lowered and hanging behind his shoulder, body more upright, ready to throw. Use these two images as the EXACT reference for his design, the crow, colors, outline style, proportions and size.
+Create a 2D game sprite sheet of this ONE samurai with the dead crow: a grid of 4 columns x 3 rows = 12 frames, equal-size cells (cells about as wide as tall), read left-to-right, top-to-bottom. Side view, he FACES RIGHT in every frame. Plain flat solid #00FF00 green background, no shadow, no ground, no motion lines, no text, no numbers, no UI.
+Animation (plays once, a smooth in-between from the first image to the second):
+- Frame 1: EXACTLY the first attached image.
+- Frames 2-11: the crow swings down from over his head to behind his shoulder in an even arc, his throwing arm bends and lowers, his body straightens up from leaning back, his feet stay planted, the crow's wings and head sway with the motion.
+- Frame 12: EXACTLY the second attached image.
+Each frame is a small even step between the two images (no extra poses, no overshoot). Draw the WHOLE body and the whole crow in every frame, never cut or cropped. FEET stay exactly on the same ground line and in the same place in every frame. Same size (same scale) in every frame as in the two images.
+```

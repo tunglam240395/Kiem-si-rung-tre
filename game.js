@@ -85,6 +85,7 @@ const ANIM = {
   gslash: { gslash: { fps: 22 } },
   pcharge: { charge: { fps: 20 }, strike: { fps: 22 } },
   cqua: { qpick: { fps: 20 }, qidle: { fps: 10, loop: 1 }, qrun: { fps: 25, loop: 1 }, qthrow: { fps: 22 } },   // Nam cầm xác quạ
+  namqw: { a: { fps: 20 } }, namqh: { a: { fps: 12, loop: 1 } }, namqt: { a: { fps: 24 } },   // ném quạ kiểu giữ nút: giơ lấy đà / gồng giữ / ném (build_nam_qua.py)
   chu: { idle: { fps: 12, loop: 1 }, walk: { fps: 13, loop: 1 },
     slash: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
     slash2: { d: [.05, .05, .05, .06, .06, .06, .07, .08, .035, .03, .03, .04, .04, .05, .06, .06, .06, .06, .06, .06] },
@@ -650,8 +651,9 @@ function updDeadCrow(c, dt) {
   if (c.st === 'dead') { if (c.sink && (c.sink -= dt * 0.5) <= 0) c.dead = true; return; }
   if (c.thrown) for (const e of enemies) {          // quạ bị ném: trúng ninja đầu tiên thì ninja mất máu, quạ bật ngược rơi xuống
     if (e.state === 'dead' || e.carried) continue; const ey = GROUND + bobAt(e.x) - hz(e);
-    if (Math.abs(e.x - c.x) < 55 && c.y > ey - 230 && c.y < ey + 10) { c.thrown = false; hitEnemy(e, 1, c.dir, 220, false); featherBurst(c.x, c.y, c.dir); c.vx *= -0.25; c.vy = Math.min(c.vy, -60); break; }
+    if (Math.abs(e.x - c.x) < 55 && c.y > ey - (c.pw ? 262 : 230) && c.y < ey + 10) { const hv = c.pw >= 0.999; c.thrown = false; hitEnemy(e, hv ? QH.dmg : 1, c.dir, 220 + (QH.kb - 220) * (c.pw || 0), hv); if (hv) { hitstop = 0.08; shake = Math.max(shake, 8); } featherBurst(c.x, c.y, c.dir); c.vx *= -0.25; c.vy = Math.min(c.vy, -60); break; }
   }
+  if (c.thrown && c.pw) { c.wd = (c.wd || 0) + dt * 60 * c.pw; while (c.wd >= 1) { c.wd -= 1; const sp = Math.hypot(c.vx, c.vy); if (sp > 500) parts.push({ k: 'wind', x: c.x + rand(-10, 10), y: c.y - 25 + rand(-22, 22), vx: c.vx * 0.12, vy: c.vy * 0.12, dx: -c.vx / sp, dy: -c.vy / sp, len: rand(30, 70) * c.pw * sp / 1350, l: 0, m: rand(0.12, 0.22) }); } }   // vệt gió sau quạ bị ném mạnh
   c.dt = (c.dt || 0) + dt; c.vy += 1100 * dt; c.vx *= Math.exp(-0.8 * dt); c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt;
   if (!c.gy) c.gy = deckY(c.x) + rand(-12, 10);
   if (c.vy > 0 && c.y >= c.gy) {
@@ -1071,7 +1073,7 @@ function enterHall() {
   warm((nm) => HALL_ONLY.has(nm) || nm === 'hall');
   scene = 'hall'; cine = null; latch = null; bixDone = {}; pullDone = false; enemies = []; shots = []; parts = []; arcs = []; wave = null; waveIdx = WAVES.length;
   lock = { min: HX, max: HX + W }; camX = HX;
-  P.x = HX + 230; P.z = 0; P.vz = 0; P.vx = 0; P.face = 1; P.wet = false; P.dip = false; P.ghost = null; P.wf = null; P.gO = 0; P.gw = 0; P.base = 0; P.carryE = null; P.state = 'idle'; P.anim = ''; P.tab = P.sheet = 'hero'; setAnim(P, 'idle');
+  P.x = HX + 230; P.z = 0; P.vz = 0; P.vx = 0; P.face = 1; P.wet = false; P.dip = false; P.ghost = null; P.wf = null; P.qx = null; P.gO = 0; P.gw = 0; P.base = 0; P.carryE = null; P.state = 'idle'; P.anim = ''; P.tab = P.sheet = 'hero'; setAnim(P, 'idle');
   if (S.chu) enemies.push({ tab: 'chu', sheet: 'chu', type: 'chu', T: { name: 'Chú' }, x: HX + 930, z: 0, vz: 0, vx: 0, face: -1, anim: 'idle', frame: 0, ft: 0,
     hp: 20, maxhp: 20, flash: 0, state: 'idle', scale: 1, deadT: 0, boss: true, chu: true });
 }
@@ -1623,6 +1625,7 @@ function damagePlayer(dmg, src, proj) {
   if (P.inv > 0 || P.state === 'dead' || P.state === 'pierce' || cine || latch) return false;
   if (P.carryE && !P.carryE.carried) releaseCarry();     // đang đi tới xác: huỷ
   if (P.qc) dropHeld(true);                              // đang cầm quạ: buông rơi
+  if (QSH.has(P.sheet)) { setQuaSheet(false); P.state = 'idle'; setAnim(P, 'idle'); }   // vừa ném xong (quạ đã rời tay)
   if (P.state === 'rstop') { setCarrySheet(false); P.state = 'idle'; setAnim(P, 'idle'); }
   const facing = (src.x - P.x) * P.face > 0;
   if (P.state === 'block' && facing) {
@@ -1737,6 +1740,7 @@ function setCling(p, on) {   // đổi sheet bơi <-> bám (hình cũ mờ dần
 function updSwim(p, dt) {
   if (p.carryE) releaseCarry();
   if (p.qc) dropHeld(true);
+  if (QSH.has(p.sheet)) setQuaSheet(false);
   if (p.sheet === 'carry') setCarrySheet(false);
   p.inv = Math.max(0, p.inv - dt); p.flash = Math.max(0, p.flash - dt * 5);
   if (p.state === 'dead') { p.wf = null; adv(p, dt); p.vx *= Math.pow(0.05, dt); phys(p, dt); p.deadT += dt; return; }
@@ -1846,34 +1850,50 @@ function drown(e) {
 /* ---- nhặt xác quạ (sheet 'cqua'): đi tới chỗ đứng -> qpick -> qidle/qrun; E: đặt xuống (qpick chạy ngược);
    chém: ném (qthrow, quạ rời tay ở khung QREL) trúng địch thì địch mất máu; nhảy / bị đánh / rơi sông: buông quạ rơi xuống */
 const QREL = 7, QTHROW_V = [650, -260];
+/* giữ nút chém lúc cầm quạ (có sheet namqw/namqh/namqt): namqw giơ quạ lấy đà -> namqh gồng giữ (lặp) -> nhả nút: namqt ném, quạ rời tay ở khung S.namqt.qrel.
+   Lực ném theo thời gian giữ: bấm nhả nhanh = lo, giữ hết namqw (vào namqh) = mạnh nhất. Nhả sớm lúc đang giơ: namqw chạy nhanh (x fast) tới khung cuối rồi mới ném (khung đầu namqt khớp khung cuối namqw).
+   mix: thời gian hoà (xfade) chỗ nối namqw -> namqh / namqt (hoạ sĩ vẽ dáng lệch nhau); mix0: qidle (khung bất kỳ) -> namqw
+   v0 / v: vận tốc quạ bay [ngang, đứng] lúc nhẹ nhất (lo) / mạnh nhất (tay ném cao ngang đầu nên bay gần như thẳng); mạnh nhất thì trúng địch mất dmg máu, bị hất kb (ngã nặng) */
+const QH = { mix: 0.12, mix0: 0.08, lo: 0.55, fast: 2.5, v0: [900, -110], v: [1350, -50], dmg: 2, kb: 480, wind: 0.6 };
+const QSH = new Set(['cqua', 'namqw', 'namqh', 'namqt']);
 function crowCorpseNear() {
   if (!S.cqua || P.carryE || P.qc || P.z > 0 || P.wet || !(P.state === 'idle' || P.state === 'run' || P.state === 'land')) return null;
   let best = null, bd = 140;
   for (const c of CROWS) { if (c.st !== 'dead' || c.sink || !solidAt(c.x)) continue; const d = Math.abs(c.x - P.x); if (d < bd) { bd = d; best = c; } }
   return best;
 }
-function setQuaSheet(on) { P.tab = P.sheet = on ? 'cqua' : 'hero'; P.rev = false; P.anim = ''; }
+function setQuaSheet(on, mix) {   // mix: hoà từ khung đang vẽ sang sheet mới trong mix giây
+  P.qx = mix && S[P.sheet] && S[P.sheet].anims[P.anim] ? { sh: P.sheet, an: P.anim, f: P.frame, t: mix, T: mix } : null;
+  P.tab = P.sheet = on === true ? 'cqua' : on || 'hero'; P.rev = false; P.anim = ''; }   // on: true = cqua, tên sheet, false = hero
 function pickCrow(c) {
   const f = Math.sign(c.x - P.x) || P.face, tx = c.x - f * S.cqua.dxPick;
   if (!solidAt(tx)) return false;
   P.qc = c; P.qf = f; P.goX = tx; P.state = 'qgo'; P.vx = 0; return true;
 }
-function quaHand() { const r = S.cqua.rel || [60, -120]; return [P.x + P.face * r[0], GROUND + bobAt(P.x) - hz(P) + r[1]]; }
+function quaHand() { const r = (P.sheet === 'namqt' && S.namqt.rel) || S.cqua.rel || [60, -120]; return [P.x + P.face * r[0], GROUND + bobAt(P.x) - hz(P) + r[1]]; }
 function dropHeld(fall) {      // fall: buông tay, quạ rơi từ tay xuống; không: đặt xuống đất (cuối anim đặt)
   const c = P.qc; if (!c) return; P.qc = null;
   if (c.st === 'held') {
     if (fall) { const [hx, hy] = quaHand(); Object.assign(c, { st: 'die', x: hx, y: hy, vx: P.vx * 0.5, vy: -40, gy: 0, kf: 5, kt: 0, dir: P.face, face: P.face, thrown: false }); }
     else { c.x = P.x + P.face * S.cqua.dxPick; c.y = c.gy = deckY(c.x); c.dy = 0; c.st = 'dead'; c.kf = 11; c.face = P.face; }
   }
-  if (P.sheet === 'cqua') { setQuaSheet(false); setAnim(P, 'idle'); if (P.state !== 'dead' && P.state !== 'hurt') P.state = 'idle'; }
+  if (QSH.has(P.sheet)) { setQuaSheet(false); setAnim(P, 'idle'); if (P.state !== 'dead' && P.state !== 'hurt') P.state = 'idle'; }
 }
-function throwHeld() {
+function throwHeld(pw) {   // pw: lực ném 0..1 (kiểu giữ nút); không có = ném thường
   const c = P.qc; if (!c) return; P.qc = null;
-  const [hx, hy] = quaHand();
-  Object.assign(c, { st: 'die', x: hx, y: hy, vx: P.face * QTHROW_V[0], vy: QTHROW_V[1], gy: 0, kf: 4, kt: 0, dir: P.face, face: -P.face, thrown: true });
+  const [hx, hy] = quaHand(), u = pw == null ? 0 : clamp((pw - QH.lo) / (1 - QH.lo), 0, 1), v = pw == null ? QTHROW_V : [QH.v0[0] + (QH.v[0] - QH.v0[0]) * u, QH.v0[1] + (QH.v[1] - QH.v0[1]) * u];
+  Object.assign(c, { st: 'die', x: hx, y: hy, vx: P.face * v[0], vy: v[1], gy: 0, kf: 4, kt: 0, dir: P.face, face: -P.face, thrown: true, pw: pw || 0 });
   sfx('swoosh');
+  if (pw != null) {   // gió quất theo tay + bụi dưới chân trụ, mạnh dần theo lực
+    if (pw > 0.5) sfx('swoosh');
+    arc(hx - P.face * 30, hy + 20, P.face, [-1.3, 0.5, 70 + 50 * pw, 10 + 10 * pw], '235,240,255', 0.5);
+    dustBit(P.x - P.face * 30, 0.25 + 0.6 * pw, -P.face); dustBit(P.x + P.face * 40, 0.15 + 0.5 * pw, P.face);
+  }
 }
+function qhurl(p) { p.state = 'qhurl'; setQuaSheet('namqt', p.sheet === 'namqw' ? QH.mix : 0); setAnim(p, 'a'); p.qPw = QH.lo + (1 - QH.lo) * clamp(p.qT / qwindDur(), 0, 1); }
+const qwindDur = () => S.namqw.anims.a.count / ANIM.namqw.a.fps;
 function updQua(p, dt) {
+  if (p.qx && (p.qx.t -= dt) <= 0) p.qx = null;
   const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), c = p.qc;
   if (p.state === 'qgo') {
     if (c.st !== 'dead') { p.qc = null; p.state = 'idle'; return false; }
@@ -1888,6 +1908,18 @@ function updQua(p, dt) {
     if (p.done) { if (p.state === 'qdrop') dropHeld(false); else { p.state = 'qhold'; setAnim(p, 'qidle'); } }
     phys(p, dt); return true;
   }
+  if (p.state === 'qwind' || p.state === 'qcock') {   // giữ nút chém: giơ quạ lấy đà rồi gồng giữ; nhả nút: ném
+    p.vx = 0; if (keys.attack && !p.qGo) p.qT += dt; else p.qGo = true;
+    if (p.state === 'qwind') { adv(p, p.qGo ? dt * QH.fast : dt); if (p.done) { if (p.qGo) qhurl(p); else { p.state = 'qcock'; setQuaSheet('namqh', QH.mix); setAnim(p, 'a'); } } }
+    else if (p.qGo) qhurl(p); else adv(p, dt);
+    phys(p, dt); return true;
+  }
+  if (p.state === 'qhurl') {
+    p.vx = 0; adv(p, dt);
+    if (p.qc && p.frame >= (S.namqt.qrel || 5)) throwHeld(p.qPw);
+    if (p.done) { if (p.qc) throwHeld(p.qPw); setQuaSheet(false); setAnim(p, 'idle'); p.state = 'idle'; }
+    phys(p, dt); return true;
+  }
   if (p.state === 'qthrow') {
     p.vx = 0; adv(p, dt);
     if (p.qc && p.frame >= QREL) throwHeld();
@@ -1898,7 +1930,8 @@ function updQua(p, dt) {
   if (pressed.jump) { dropHeld(true); return false; }                      // nhảy: buông quạ, nhảy như thường
   if (pressed.carry) { p.state = 'qdrop'; p.anim = ''; setAnim(p, 'qpick'); p.rev = true; p.vx = 0; phys(p, dt); return true; }
   if (pressed.attack) {
-    if (S.cqua.anims.qthrow) { p.state = 'qthrow'; setAnim(p, 'qthrow'); p.vx = 0; }
+    if (S.namqw && S.namqh && S.namqt) { p.state = 'qwind'; p.qT = 0; p.qGo = false; setQuaSheet('namqw', QH.mix0); setAnim(p, 'a'); p.vx = 0; }
+    else if (S.cqua.anims.qthrow) { p.state = 'qthrow'; setAnim(p, 'qthrow'); p.vx = 0; }
     else { throwHeld(); setQuaSheet(false); setAnim(p, 'idle'); p.state = 'idle'; }
     phys(p, dt); return true;
   }
@@ -2120,7 +2153,7 @@ function updPlayer(dt) {
     phys(p, dt); if (p.rfGo && !p.wet && p.z <= 0 && p.vz === 0) { p.state = 'idle'; setAnim(p, 'idle'); } return; }
   if (p.state === 'hurt') { adv(p, dt); p.hurtT -= dt; p.vx *= Math.pow(0.02, dt); if (p.hurtT <= 0) { p.state = 'idle'; } phys(p, dt); return; }
   if (p.carryE) { updCarry(p, dt, onG); return; }
-  if ((p.qc || p.state === 'qthrow') && updQua(p, dt)) return;
+  if ((p.qc || p.state === 'qthrow' || p.state === 'qhurl') && updQua(p, dt)) return;
   if (p.state === 'rstop' && updStop(p, dt)) return;
   if ((p.state === 'prep' || p.state === 'charge' || p.state === 'strike') && updCharge(p, dt, onG)) return;
   if (pressed.carry && onG) { const q = crowCorpseNear(), c = corpseNear(); if (q && (!c || Math.abs(q.x - p.x) < Math.abs(c.x - p.x)) && pickCrow(q)) { phys(p, dt); return; } if (c && pickCorpse(c)) { phys(p, dt); return; } }
@@ -3422,6 +3455,8 @@ function drawEntity(e) {
     drawSprite(R.sh, 'a', Math.floor(R.f), x, y, e.face, s, e.flash, alpha, null); return; }
   if (e.wn && e.dsh && e.state === 'dead' && S[e.dsh]) { drawSprite(e.dsh, 'a', e.df, x, y, e.face, s, e.flash, alpha, null); return; }   // ninja nước: dáng chết thêm
   if (e.wn && e.tr && S[e.tr.sh] && !e.onRaft) { drawSprite(e.tr.sh, 'a', Math.floor(e.tr.f), x, y, e.face, s, e.flash, alpha, null); return; }   // ninja nước: anim chuyển tiếp bơi đứng / bơi / xoay
+  if (e === P && P.qx && S[P.qx.sh] && S[P.sheet].anims[P.anim]) { const q = P.qx;   // ném quạ: hoà khung cũ -> khung mới (không nhìn xuyên)
+    xfade((a) => drawSprite(q.sh, q.an, q.f, x, y, e.face, s, e.flash, a, null), (a) => drawSprite(e.sheet, e.anim, e.frame, x, y, e.face, s, e.flash, a, null), 1 - q.t / q.T, alpha); return; }
   const g = e.ghost, k = g ? g.t / (g.T || GHOST_T) : 0;
   if (g && S[g.sheet].anims[g.anim]) drawSprite(g.sheet, g.anim, g.frame, g.at ? g.at[0] - camX : x, g.at ? g.at[1] : y - g.dz, g.face, s, 0, alpha * k, null);
   if (e === P && P.jt && S.namjturn && P.anim === 'jump' && P.state === 'idle') {   // xoay người giữa không trung; vẽ theo hướng cũ (sheet xoay từ hướng đó)
@@ -3447,6 +3482,7 @@ function drawParts(back) {   // back=true: chỉ đất đá văng của đòn b
   for (const q of parts) {
     if ((q.k === 'fxd' ? 'back' : q.k === 'drop' || q.k === 'ripple' || (q.k === 'fx' && WFX_RE.test(q.nm)) ? 'water' : '') !== mode) continue;
     const u = q.l / q.m, x = q.x - camX;
+    if (q.k === 'wind') { ctx.strokeStyle = '#eef4ff'; ctx.globalAlpha = QH.wind * (1 - u); ctx.lineWidth = 2.5 * (1 - u) + 0.5; ctx.beginPath(); ctx.moveTo(x, q.y); ctx.lineTo(x + q.dx * q.len, q.y + q.dy * q.len); ctx.stroke(); }
     if (q.k === 'spark') { ctx.strokeStyle = q.c; ctx.globalAlpha = 1 - u; ctx.lineWidth = 3 * (1 - u) + 1; ctx.beginPath(); ctx.moveTo(x, q.y); ctx.lineTo(x - q.vx * 0.025, q.y - q.vy * 0.025); ctx.stroke(); }
     else if (q.k === 'blood') {   // giọt máu đang bay: kéo dài theo hướng bay
       const m = S.blooddrop, im = IMG.blooddrop && IMG.blooddrop.img, ang = Math.atan2(q.vy, q.vx);
