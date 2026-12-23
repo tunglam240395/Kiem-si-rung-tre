@@ -59,8 +59,13 @@ function addScript(path,ok) {
 addScript(compact?'mobile/play.js':'high/play.js');
 </script></body></html>'''
 html=re.sub(r'fonts/([0125])\.ttf',r'fonts/vi\1.ttf',html)
+lite=(base/'sprites.js').read_text()+';\n'+script
+full=(base/'sprites.js').read_text()+';\n'+script.replace((base/'map.json').read_text(),(base/'hd.json').read_text())
+# Số phiên bản theo nội dung: có thay đổi là trình duyệt tải lại, không giữ bản cũ trong bộ nhớ đệm.
+import hashlib
+version=lambda t:hashlib.sha256(t.encode()).hexdigest()[:10]
+html=html.replace("'lite-104':'1797218521'",f"'lite-{version(lite)}':'{version(full)}'")
+assert version(lite) in html
 (web/'index.html').write_text(html)
-(web/'mobile/play.js').write_text((base/'sprites.js').read_text()+';\n'+script)
-
-
-(web/'high/play.js').write_text((base/'sprites.js').read_text()+';\n'+script.replace((base/'map.json').read_text(),(base/'hd.json').read_text()))
+(web/'mobile/play.js').write_text(lite)
+(web/'high/play.js').write_text(full)
