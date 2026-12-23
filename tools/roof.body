@@ -1,0 +1,101 @@
+(async()=>{
+ initPetals();newGame();AU.muted=true;
+ await loadExtra('room66');
+ for(const k of ['catch96','swat94','rush94','guard94','roof94','pivot97','front94','rear94','counter93','ncrouch','pcharge','nampain','namrear','qguard48','black52','quang55','qcombo','troop55','stride72','nam55','jaw78','tail77','pin76','guard74','hug71','run70','bite70','chu62p0','airbi69','qhit69','thit69','rhit69','ninja','quang','qfall','duel44','bi66p0','bi66p1','namair','ride68','hall67','fxjump','fxjump2','fxjump3','gslash','fxblood','fxblood2','bloodsplat','blooddrop','fxstrike','fxsmash','namprone','namfall','back48','prone48','fxgdust','fxland','bigbi','bi','hero','chu','fxgwind','giant63p6','giant63p0','giant63p1','giant63p2','giant63p3','giant63p4','giant63p5'])if(S[k])await loadSheet(k);
+function setup(d,local=820,gap=261){
+ newGame();enterHall();let b=enemies.find(o=>o.bi);
+ hitstop=slowT=0;slow=1;for(let k in keys)keys[k]=false;for(let k in pressed)pressed[k]=false;
+ b.x=HX+(d===1?local:W-local);b.face=-d;b.state='giant';b.hp=b.maxhp=16;b.cd=b.roarT=99;b.z=0;setAnim(b,'idle');
+ P.x=b.x-d*gap;P.face=d;P.hp=P.maxhp=12;P.inv=P.flash=P.z=P.vz=P.vx=0;P.tumble=null;P.state='idle';setAnim(P,'idle');
+ return b
+}
+// Measured nose coordinates relative to Bi in the left-facing artwork.
+// Probe the ink in the actually rendered sprites, including changes of page.
+const marks=[[53,286],[22,311],[5,316],[1,320],[45,304],[115,272],[120,247],[141,232],[166,224],[166,218],[164,206],[161,194],[162,190],[162,190],[165,171],[174,144],[175,141],[182,125],[174,122],[179,112],[185,94],[175,94],[166,90],[162,76],[149,78],[136,66],[147,69]]
+const inspect=require('./continuity.cjs'),hash=require('node:crypto')
+for(let d of [-1,1]){
+ const b=setup(d,690,255)
+ const samples=[];camX=HX
+ for(let i=0;i<30;i++){
+  ctx.clearRect(0,0,W,H);P.x=b.x-d*roofGap103[i]
+  roofDraw103({b,d,f:i,t:0});
+  const x=Math.round(b.x-camX),y=GROUND
+  const strip=ctx.getImageData(x-158,y-11,316,10).data;
+  let l=1e5,r=-1e5
+  for(let j=0;j<strip.length;j+=4){
+   const u=((j/4)%316-158)*d
+   if(u>54&&strip[j+3]>128){l=Math.min(l,u);r=Math.max(r,u)}
+  }
+  assert(l<r)
+  let headY=null
+  if(i<marks.length){
+   const [u,v]=marks[i],p=ctx.getImageData(x-d*u-10,y-v-8,21,17).data
+   let n=0,sy=0
+   for(let j=0;j<p.length;j+=4)if(p[j+3]>200&&p[j]+p[j+1]+p[j+2]<212){n++;sy+=(j/84|0)-8-v}
+   assert(n>10,'Check nose in pose '+i)
+   headY=sy/n
+  }
+  const digest=hash.createHash('sha256').update(ctx.getImageData(x-455,y-370,910,371).data).digest('hex')
+  samples.push({index:i,digest,headY,maxStep:i<=6?36:28,down:i>=3&&i<=24,foot:(l+r)/2,planted:i<=21,duration:1/30})
+ }
+ console.log(samples.map(s=>[s.index,s.foot,Math.round(s.headY)].join(':')).join(' '));console.log('Measured',d,inspect(samples))
+}
+let tests=0,maxRun=0
+for(let hz of [30,60,120])for(let d of [-1,1])for(let gap of [90,209,255,277])for(let wall of [false,true])for(let late of [false,true]){
+ const b=setup(d,wall?gap+65:725,gap)
+ startGiant63(b,'g_slam');keys.block=!late;
+ let last=-1,seen=0,run=0,root
+ for(let j=0;j<5*hz;j++){
+  if(late&&b.frame>=14&&!b.join66)keys.block=true
+  update(1/hz)
+  if(!latch){if(seen)break;continue}
+  assert.equal(latch.art,'roof94')
+  root??=b.x;assert(Math.abs(b.x-root)<.0001)
+  assert(P.x>=HX+40&&P.x<=HX+W-40)
+  if(latch.f!==last){
+   if(last>=0)assert.equal(latch.f,last+1)
+   seen++;run=0;last=latch.f;
+  }
+  run++;maxRun=Math.max(maxRun,run/hz)
+  assert(run<=hz/30)
+ }
+ assert(last===29&&seen>=25&&!latch&&P.tumble?.roof103&&P.hp===12&&b.hp===16,JSON.stringify({hz,d,gap,wall,late,last,seen}))
+ tests++
+}
+console.log({tests,maxRun})
+// Cross the actual gameplay cut. Isolate each actor, including the detached
+// torso/weapon drawing on the shared atlas, so a moving camera cannot mask drift.
+const seam=require('./seam.cjs')
+for(const rate of [30,60,120])for(const d of [1,-1]){
+ const b=setup(d,740,255)
+ keys.block=true;startGiant63(b,'g_slam')
+ const rows=[]
+ for(let j=0;j<3*rate;j++){
+  update(1/rate);camX=HX
+  const phase=latch?latch.f:P.tumble?.roof103?P.tumble.i+19:-1
+  if(phase<24||rows.at(-1)?.phase===phase)continue
+  const both={phase}
+  for(const [name,actor] of [['Bi',b],['Nam',P]]){
+   ctx.clearRect(0,0,1280,720)
+   if(latch){
+    let original=drawSprite
+    drawSprite=(sheet,anim,i,...args)=>{
+     if((name==='Nam')===(sheet==='roof94'&&i>=36))original(sheet,anim,i,...args)
+    }
+    try{drawEntity(P)}finally{drawSprite=original}
+   }else drawEntity(actor)
+   both[name]=seam.measure(ctx,Math.round(actor.x-HX),GROUND,d)
+  }
+  rows.push(both)
+  if(phase===35)break
+ }
+ assert.equal(rows.length,12)
+ for(let k=1;k<rows.length;k++){
+  const a=rows[k-1],v=rows[k],i=v.phase,tag=rate+'/'+d+' '+i
+  const bd=seam.check(a.Bi,v.Bi,{size:.05,width:15,height:17,x:10,y:9,bottom:3,...(i<30?{paw:3}:i===30?{paw:11}:{})},tag+' Bi')
+  const nd=seam.check(a.Nam,v.Nam,{size:.075,width:27,height:24,x:21,y:12,bottom:3},tag+' Nam')
+  if(rate===60&&d===1)console.log('end',i, ...[bd.width,bd.height,bd.paw,bd.size*100,nd.width,nd.height,nd.size*100,nd.x].map(n=>n==null?'-':+n.toFixed(1)))
+ }
+}
+console.log('End poses and both sheet transitions passed at 30, 60, 120 Hz')
+})().catch(e=>{console.error(e.stack);process.exitCode=1})

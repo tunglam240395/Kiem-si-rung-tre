@@ -1,0 +1,11 @@
+{
+  "name": "kiem-si-rung-tre",
+  "version": "104.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node tools/check-continuity.cjs && node tools/render.cjs && node tools/verify.cjs"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.100"
+  }
+}

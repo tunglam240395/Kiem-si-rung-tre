@@ -1,0 +1,90 @@
+(async()=>{
+ initPetals();newGame();AU.muted=true;
+ await loadExtra('room66');
+ for(const k of ['catch96','swat94','rush94','guard94','roof94','pivot97','front94','rear94','counter93','ncrouch','pcharge','nampain','namrear','qguard48','black52','quang55','qcombo','troop55','stride72','nam55','jaw78','tail77','pin76','guard74','hug71','run70','bite70','chu62p0','airbi69','qhit69','thit69','rhit69','ninja','quang','qfall','duel44','bi66p0','bi66p1','namair','ride68','hall67','fxjump','fxjump2','fxjump3','gslash','fxblood','fxblood2','bloodsplat','blooddrop','fxstrike','fxsmash','namprone','namfall','back48','prone48','fxgdust','fxland','bigbi','bi','hero','chu','fxgwind','giant63p6','giant63p0','giant63p1','giant63p2','giant63p3','giant63p4','giant63p5'])if(S[k])await loadSheet(k);
+function setup(d,local=820,gap=261){
+ newGame();enterHall();let b=enemies.find(o=>o.bi);
+ hitstop=slowT=0;slow=1;for(let k in keys)keys[k]=false;for(let k in pressed)pressed[k]=false;
+ b.x=HX+(d===1?local:W-local);b.face=-d;b.state='giant';b.hp=b.maxhp=16;b.cd=b.roarT=99;b.z=0;setAnim(b,'idle');
+ P.x=b.x-d*gap;P.face=d;P.hp=P.maxhp=12;P.inv=P.flash=P.z=P.vz=P.vx=0;P.tumble=null;P.state='idle';setAnim(P,'idle');
+ return b
+}
+const original=Math.random;
+globalThis.rolls=0;globalThis.choice=.199999;
+function connect(b,A){
+ const r=rolls;doPlayerHits(A);doPlayerHits(A);doPlayerHits(A);
+ return rolls-r
+}
+let count=0;
+for(let roll of [.02,.075,.16])for(let freq of [30,60,120])for(let d of [1,-1])for(let local of [261,820,1090])for(let life of [1,12]){
+ const b=setup(d,local,175),dt=1/freq;
+ choice=roll;P.hp=life;startAttack('slash',0);
+ for(let i=0;i<freq&&!latch;i++)update(dt);
+ assert(latch?.counter93,JSON.stringify([P.state,P.anim,P.x-HX,b.x-HX,P.hp,b.hp,local,life,freq,d]));
+ let frames=new Set();
+ for(let i=0;i<freq*4&&(latch||P.tumble&&!P.tumble.done);i++){
+  if(latch)frames.add(latch.f);
+  update(dt);
+  assert(P.x>=HX&&P.x<=HX+W&&b.x>=HX&&b.x<=HX+W)
+ }
+ assert(!latch&&!b.latched&&b.hp===16&&P.hp===Math.max(0,life-2)&&P.state===(life===1?'dead':'idle')&&frames.size===(roll===.02?beat96.length:31),JSON.stringify([frames.size,P.hp,P.state,P.z,b.hp,b.latched,freq,local,life,d]))
+ count++;
+}
+console.log('PASS',count,'duration, walls, death, both sides, fps')
+let won=0,dist94={};
+for(let i=0;i<300;i++){
+ const b=setup(1,820,190);
+ choice=(i+.5)/300;startAttack('slash',0);
+ let draws=connect(b,P.atk)
+ assert.equal(draws,1);assert.equal(!!latch,i<60);
+ if(latch){won++;dist94[latch.art]=(dist94[latch.art]||0)+1;}else assert.equal(b.hp,15)
+}
+console.log('threshold test, 0.00 through 0.99',won,'in 300')
+console.log(dist94);assert.deepEqual(Object.values(dist94),[20,20,20]);choice=0;
+for(let mode of ['turn','back','miss','small','dead','grow','jump','glide','dash','strike','guard','mount']){
+ const b=setup(-1,810,182);
+ startAttack(mode==='jump'||mode==='mount'?'jattack':mode==='glide'?'gslash':'slash',0)
+ if(mode==='turn'){b.anim='g_turn';b.face=-1;b.frame=17}
+ if(mode==='back')b.face=P.face;
+ if(mode==='miss')P.x=b.x+540;
+ if(mode==='small'){b.sheet='bi';b.state='idle'}
+ if(mode==='dead'||mode==='grow')b.state=mode;
+ if(['jump','glide','mount'].includes(mode)){P.z=mode==='mount'?121:74;P.frame=P.atk.hit[0];P.gsF=8}
+ if(mode==='mount')P.x=b.x+137
+ if(mode==='dash'||mode==='strike'){P.state=mode;P.dF=P.chF=5}
+ if(mode==='guard'){startGiant63(b,'g_maul');P.state='block';P.blockT=.3;damagePlayer(2,b,false,95);assert(latch?.jaw78);continue}
+ if(mode==='mount'){
+  for(let i=13;i<=18&&!P.ride68;i++){P.frame=i;doPlayerHits(P.atk)}
+  assert(P.ride68&&!latch,'mount');continue
+ }
+ const draws=connect(b,mode==='dash'?DASH_ATK:P.atk||DASH_ATK)
+ if(mode==='back')assert(latch?.tail77&&draws===0);
+ else if(['dead','grow','small','miss'].includes(mode))assert(!latch?.counter93&&!draws,mode);
+ else {assert(latch?.counter93&&draws===1,mode);drawCounter93(latch)}
+}
+console.log('PASS special cases')
+let tests=0;
+for(let attack of ['g_maul','g_paw','g_slam'])for(let rate of [30,60,120])for(let d of [1,-1])for(let wall of [false,true])for(let late of [false,true]){
+ const b=setup(d,wall?280:820,wall?209:261);startGiant63(b,attack);keys.block=!late;const dt=1/rate;
+ let startPose;for(let j=0;j<2*rate&&!latch;j++){if(late&&b.anim===attack&&!b.join66&&b.frame>=attacks63[attack].f-3)keys.block=true;update(dt)}
+ assert(latch?.jaw78&&latch.art===block94[attack],JSON.stringify([attack,rate,d,wall,late,P.hp,P.state,b.anim,latch?.art]));keys.block=false;
+ assert(score===(late?150:0),JSON.stringify([attack,rate,score,late]));
+ let poses=new Set();startPose=latch.f;
+ for(let i=0;i<6*rate&&(latch||P.tumble);i++){if(latch)poses.add(latch.f);update(dt)}
+ assert(P.hp===12&&b.hp===16&&P.state==='idle'&&!b.latched&&!latch);
+ assert.equal(poses.size,attack==='g_maul'?41:attack==='g_paw'?32:30-startPose);
+ tests++
+}
+console.log('Guard pass',tests)
+tests=0;
+for(let air of ['jattack','gslash'])for(let rate of [30,60,120])for(let d of [1,-1])for(let rear of [false,true]){
+ const b=setup(d,720,rear?91:131);b.face=rear?d:-d;P.z=136;
+ startAttack(air);for(let k=P.atk.hit[0];k<=18&&!P.ride68;k++){P.frame=P.gsF=k;doPlayerHits(P.atk)}
+ assert(P.ride68?.join94?.art===(rear?'rear94':'front94'),[air,rate,d,rear,P.state,b.hp]);
+ let frames=new Set();
+ for(let i=0;i<5*rate&&P.ride68;i++){if(P.ride68.join94)frames.add(P.ride68.join94.f);update(1/rate)}
+ assert(P.tumble&&P.hp===12&&b.hp===12,JSON.stringify([air,rate,d,rear,b.hp,P.hp,P.state]));
+ if(rate>=60)assert(frames.has(0)&&frames.has(15));tests++
+}
+console.log('Mount pass',tests)
+})().catch(e=>{console.error(e.stack);process.exitCode=1})
