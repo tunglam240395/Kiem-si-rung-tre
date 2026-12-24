@@ -37,11 +37,13 @@ async function fetchGroup(group){
 }
 // One speculative decode at a time, on the original page, with no raster copy.
 // Replacing the plan cancels stale work, e.g. when hit during a turn.
+const swim98=['krswim','krtread','krstop','krgo','krink','krnoi'];   // các tấm dùng để nối giữa hai động tác
 const likely82={
- krtied:['krink','krfree'],krfree:['roar89','krleap','surge92','krswim'],krleap:['fxwfall2','fxwspray2','fxwbig','fxwbig4','surge92','krswim','krink','krstop'],
- krswim:['krink','krstop','krdive'],krstop:['krtread','krturn'],
- onset90:['tug89','snatch91'],tug89:['snatch91','onset90'],pull89:['snatch91','onset90','tug89'],krtread:['onset90','tug89','snatch91','krink','krturn','krgo'],krturn:['krtread','krgo'],krgo:['krswim','krink'],
- krbite:['leg85','ankle88','krstop'],krbite2:['leg85','ankle88','krbite'],krbite3:['leg85','ankle88','krbite'],krdive:['krswim','krsmash'],krhurt:['krswim','krink']
+ krtied:['krink','krnoj','krfree'],krfree:['krnoj','roar89','krleap','surge92','krswim'],krleap:['krnoj','fxwfall2','fxwspray2','fxwbig','fxwbig4','surge92',...swim98],
+ krswim:[...swim98,'krdive'],krstop:[...swim98,'krturn'],
+ onset90:['tug89','snatch91'],tug89:['snatch91','onset90'],pull89:['snatch91','onset90','tug89'],krtread:['onset90','tug89','snatch91',...swim98,'krturn'],krturn:swim98,krgo:swim98,
+ krbite:['leg85','ankle88',...swim98],krbite2:['leg85','ankle88',...swim98],krbite3:['leg85','ankle88',...swim98],krdive:[...swim98,'krsmash'],krhurt:swim98,
+ krxe:['krnoj',...swim98],krngam:['krnoj',...swim98],krcang:['krnoj',...swim98],krcand:['krnoj',...swim98],krnuot:['krnoj',...swim98],krsmash:['krnoj',...swim98],krdeath:['krnoj'],krram:swim98
 };
 let plan82=0;
 const hot82=new WeakMap();
@@ -136,7 +138,7 @@ function trimScenes(required){
 // Native images retain their source for re-decoding. A detached bitmap
 // has no dimensions. Hold the last good scene while reacquiring its sheet.
 const watched58=[...new Set(Object.values(src63)),...Object.keys(src62).map(k=>src62[k]).filter((x,i,a)=>a.indexOf(x)===i),'ninja','blackmoves','black52','troop55','strike52','duel44','wninja','wninja2'];
-watched58.push(...Object.keys(krReels),'krink','leg85','rear85','ankle88','roar89',"swat94","rush94","guard94","roof94","pivot97","front94","rear94",'catch96','counter93','surge92','ward89','tug89','onset90','snatch91');
+watched58.push(...Object.keys(krReels),'krink','krnoi','krnoj','leg85','rear85','ankle88','roar89',"swat94","rush94","guard94","roof94","pivot97","front94","rear94",'catch96','counter93','surge92','ward89','tug89','onset90','snatch91');
 if(desktop58)watched58.push(...vivid58);
 function missingPage58(im){return !im||!im.width||!im.height||im.naturalWidth===0}
 function checkArt58(){
