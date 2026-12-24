@@ -15,7 +15,7 @@ script=script.replace('get idle() { return LATE.hall && !WARMQ.length; }','get i
 script=script.replace('  if (HALL_PEND && LATE.hall)', '''  if(state==='title' || !prepareLevel()){
     resume60=false;
     if(state==='title'){titleFrame(ts,dt);for(const k in pressed)pressed[k]=false;}
-    requestAnimationFrame(frame);return;
+    return;
   }
   if (HALL_PEND && LATE.hall)''')
 script=script.replace("const lw = state === 'play' && lateWait();","const lw=false;")

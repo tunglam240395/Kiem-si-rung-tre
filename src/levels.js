@@ -4,7 +4,7 @@ const sheetNames=Object.keys(S).filter(n=>S[n].cell&&n!=='npierce'&&n!=='nlink50
 function near58(e,pad=0){
  return !e.still58||e.carried||e===P.carryE||e.x>=camX-1050-pad&&e.x<=camX+W+1050+pad
 }
-const loadExtra=async nm=>{if(!IMG[nm])IMG[nm]=await loadImg('assets/'+(S[nm]?.img || nm+'.webp'))};
+const loadExtra=async nm=>{if(IMG[nm])return;const im=await loadImg('assets/'+(S[nm]?.img || nm+'.webp'));IMG[nm]=nm==='room66'||soft99&&nm!=='hall'?await solid99(im).catch(()=>im):im};
 async function fetchGroup(group){
  const list=sheetNames.filter(n=>groups[n]===group && (!IMG[n] || n==='cqua' && (!IMG[n].toss || !IMG[n].wind || !IMG[n].jump || !IMG[n].stand)));
  const work=list.map(n=>loadSheet(n));
@@ -37,13 +37,13 @@ async function fetchGroup(group){
 }
 // One speculative decode at a time, on the original page, with no raster copy.
 // Replacing the plan cancels stale work, e.g. when hit during a turn.
-const swim98=['krswim','krtread','krstop','krgo','krink','krnoi'];   // các tấm dùng để nối giữa hai động tác
+const swim98=['krswim','krtread','krstop','krgo','krink','krnoi','krnok'];   // các tấm dùng để nối giữa hai động tác
 const likely82={
- krtied:['krink','krnoj','krfree'],krfree:['krnoj','roar89','krleap','surge92','krswim'],krleap:['krnoj','fxwfall2','fxwspray2','fxwbig','fxwbig4','surge92',...swim98],
+ krtied:['krink','krnoj','krnol','krfree'],krfree:['krnoj','krnol','roar89','krleap','surge92','krswim'],krleap:['krnoj','krnol','fxwfall2','fxwspray2','fxwbig','fxwbig4','surge92',...swim98],
  krswim:[...swim98,'krdive'],krstop:[...swim98,'krturn'],
- onset90:['tug89','snatch91'],tug89:['snatch91','onset90'],pull89:['snatch91','onset90','tug89'],krtread:['onset90','tug89','snatch91',...swim98,'krturn'],krturn:swim98,krgo:swim98,
- krbite:['leg85','ankle88',...swim98],krbite2:['leg85','ankle88',...swim98],krbite3:['leg85','ankle88',...swim98],krdive:[...swim98,'krsmash'],krhurt:swim98,
- krxe:['krnoj',...swim98],krngam:['krnoj',...swim98],krcang:['krnoj',...swim98],krcand:['krnoj',...swim98],krnuot:['krnoj',...swim98],krsmash:['krnoj',...swim98],krdeath:['krnoj'],krram:swim98
+ onset90:['tug89','snatch91','krnor'],tug89:['snatch91','krnor','onset90'],pull89:['snatch91','krnor','onset90','tug89'],krtread:['onset90','tug89','snatch91','krnor',...swim98,'krturn'],krturn:swim98,krgo:swim98,
+ krbite:['leg85','krnon','ankle88',...swim98],krbite2:['leg85','krnon','ankle88',...swim98],krbite3:['leg85','krnon','ankle88',...swim98],krdive:[...swim98,'krsmash'],krhurt:swim98,
+ krxe:['krnoj','krnop',...swim98],krngam:['krnoj','krnop',...swim98],krcang:['krnoj','krnoq',...swim98],krcand:['krnoj','krnoq',...swim98],krnuot:['krnoj','krnoq',...swim98],krsmash:['krnoj','krnom',...swim98],krdeath:['krnoj','krnol'],krram:swim98
 };
 let plan82=0;
 const hot82=new WeakMap();
@@ -54,6 +54,7 @@ async function prepareCroc82(sh){
   const art=IMG[nm];
   for(const im of art?.pg||[art?.img]){
    if(id!==plan82||!LATE.croc||scene==='hall')return;
+   if(im?.job99){want99(im.job99);continue}
    if(!im?.decode||performance.now()-(hot82.get(im)??-Infinity)<4500)continue;
    try{await decode(async()=>{
     if(id!==plan82||!LATE.croc||IMG[nm]!==art)return;
@@ -69,7 +70,7 @@ async function readyBridge60(){
  for(const nm of ['namair','qcombo','back48','namfall','namrear','nampain']){
   if(turn!==run60||!LATE.moves||!LATE.bridge||scene==='hall')return;
   const art=IMG[nm],img=art?.pg?.[0]||art?.img;
-  if(!img?.decode)continue;
+  if(!img?.decode||img.job99)continue;
   try{await decode(()=>img.decode())}catch{}
  }
 }
@@ -116,7 +117,7 @@ function trimScenes(required){
  function drop(g,extra=[]){
   if(!LATE[g]||tasks.has(g)||required.includes(g))return;
   for(const n of sheetNames)if(groups[n]===g)freePage56(n);
-  for(const n of extra)delete IMG[n];
+  for(const n of extra){if(IMG[n]?.raw99)thin99(IMG[n]);delete IMG[n]}
   if(g==='fight'||g==='troop')releaseInk54();
   LATE[g]=false;
  }
@@ -138,7 +139,7 @@ function trimScenes(required){
 // Native images retain their source for re-decoding. A detached bitmap
 // has no dimensions. Hold the last good scene while reacquiring its sheet.
 const watched58=[...new Set(Object.values(src63)),...Object.keys(src62).map(k=>src62[k]).filter((x,i,a)=>a.indexOf(x)===i),'ninja','blackmoves','black52','troop55','strike52','duel44','wninja','wninja2'];
-watched58.push(...Object.keys(krReels),'krink','krnoi','krnoj','leg85','rear85','ankle88','roar89',"swat94","rush94","guard94","roof94","pivot97","front94","rear94",'catch96','counter93','surge92','ward89','tug89','onset90','snatch91');
+watched58.push(...Object.keys(krReels),'krink','krnoi','krnoj','krnok','krnol','krnom','krnon','krnop','krnoq','krnor','leg85','rear85','ankle88','roar89',"swat94","rush94","guard94","roof94","pivot97","front94","rear94",'catch96','counter93','surge92','ward89','tug89','onset90','snatch91');
 if(desktop58)watched58.push(...vivid58);
 function missingPage58(im){return !im||!im.width||!im.height||im.naturalWidth===0}
 function checkArt58(){
@@ -150,6 +151,21 @@ function checkArt58(){
  }
  if(renew)for(const g of renew){LATE[g]=false;requestGroup(g)}
 }
+// Tấm nền sắp vào khung hình được giải nén trước; tấm đã đi xa trả bộ nhớ.
+function scenery99(){   // trả về true khi còn tấm đang hiện mà chưa xong
+ let wait=false;
+ if(scene==='world')for(const [key,arr] of [['tiles',S.bg4.tiles],['water',S.bg4.water]])for(let k=0;k<arr.length;k++){
+  const im=BG[key][k];if(!im)continue;
+  const gap=Math.max(arr[k][1]-camX-W,camX-arr[k][1]-arr[k][2]);
+  if(im.raw99){if(gap>2600){BG[key][k]=im.raw99;im.raw99.busy99=0;thin99(im)}}
+  else if(im.part99&&gap<1500){
+   if(!im.busy99){im.busy99=1;solid99(im).then(c=>{if(BG[key][k]===im&&im.busy99)BG[key][k]=c;else thin99(c)}).catch(()=>{im.busy99=2})}
+   if(gap<0&&im.busy99===1)wait=true
+  }
+ }
+ return wait
+}
+let tail99=0;
 function prepareLevel(){
  checkArt58();
  const required=needed();
@@ -169,7 +185,15 @@ function prepareLevel(){
   if(broken)again.onclick=()=>{for(const g of missing)faults.delete(g);again.hidden=true};
   return false;
  }
- if(!panel.hidden)panel.hidden=true;
+ const raw=scenery99();
+ if(!panel.hidden){   // vừa tải xong: chờ thêm tối đa 2,5 giây cho hình đầu trận vào kho
+  tail99||=performance.now();
+  if(performance.now()-tail99<2500&&(raw||busy99(required))){
+   bar.value=1;if(msg.textContent!=='Đang chuẩn bị hình…')msg.textContent='Đang chuẩn bị hình…';
+   return false
+  }
+  tail99=0;panel.hidden=true
+ }
  if(!view82&&scene==='world'&&!HALL_PEND){
   for(const e of enemies)if(e.still58&&near58(e,480))requestGroup('fight');
   requestGroup('moves');
@@ -188,6 +212,7 @@ function titleFrame(ts,dt){
  clock+=dt;
  if(ts-lastTitle<65)return;
  lastTitle=ts;
+ if(LATE.menu&&LATE.base&&LATE.stance)requestGroup('moves');   // màn nào cũng cần: tải sẵn lúc đang ở màn hình đầu
  camX=0;
  if(BG.tiles[0]){paint(ctx,BG.tiles[0],0,0,W,H,0,0,W,H);drawPetals(dt*4)}
  else {ctx.fillStyle='#143529';ctx.fillRect(0,0,W,H)}
