@@ -135,7 +135,7 @@ canvas#game{transform:translateZ(0)}.touch{isolation:isolate}
 <script>
 const params=new URLSearchParams(location.search);
 const compact=params.has('lite') || (!params.has('hd') && (/iPhone|iPad|iPod|Android/.test(navigator.userAgent) || /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg/.test(navigator.userAgent) || navigator.maxTouchPoints>1));
-window.GV=compact?'lite-65b97036bc':'06c6a8c439';
+window.GV=compact?'lite-1a55a714ea':'faecc71101';
 const loading=document.getElementById('loading');
 window.showLoadError=function(e){
   loading.hidden=false;
