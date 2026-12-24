@@ -19,14 +19,10 @@ async function fetchGroup(group){
  if(group==='hall')work.push(loadExtra('hall'),loadExtra('room66'));
  const results=await Promise.allSettled(work),failure=results.find(v=>v.status==='rejected');
  if(failure)throw failure.reason;
- if(group==='elite'){
-   await tasks.get('troop');
-   await redSheet56()
- }
  if(group==='base'){initGrass();initLeaves()}
  if(group==='river')initKhom();
  if(group==='hall'){for(const n of ['bi','bigbi'])buildGsh(n)}
- for(const n of ['hero','ninja','elite','cqua','chu','bi','bigbi'])if(groups[n]===group)buildFoot(n);
+ for(const n of ['hero','ninja','cqua','chu','bi','bigbi'])if(groups[n]===group)buildFoot(n);
  for(const id of Object.keys(totals))if(id.startsWith(group+'-')){
   packs.delete(id);
  }
@@ -77,7 +73,7 @@ async function readyBridge60(){
 }
 function requestGroup(group){
  if(group==='bridge'||group==='hall')requestGroup('spark62');
- if(group==='fight'||group==='elite')requestGroup('troop');
+ if(group==='fight')requestGroup('troop');
  if(tasks.has(group)||LATE[group]||faults.has(group))return;
  tasks.set(group,fetchGroup(group).catch(err=>{faults.set(group,err);console.warn(group,err.message)}).finally(()=>tasks.delete(group)));
 }
@@ -95,21 +91,20 @@ function needed(){
  if(demoCrow && !mapSel || P.qc || P.x>=2940 && P.x<9500)a.push('crow');
  if(P.x>=1010 && P.x<11800 || camX+W>=1940 && camX<4180 || enemies.some(e=>e.sheet==='ninja'&&near58(e)))a.push('fight');
  if(camX+W>=3620 && camX<10400 || bridgeGuard && Math.abs(bridgeGuard.x-P.x)<2000)a.push('bridge');
- if(P.x>10700 && P.x<11800 || enemies.some(e=>e.sheet==='elite'&&near58(e)))a.push('elite');
  if(camX+W>=10000 || P.wet)a.push('river');
  if(camX>=15500 || CROC)a.push('croc');
  if(trans)a.push('hall');
  if(P.carryE)a.push(haulKey(P.carryE));
  for(const e of enemies){
   if(e.wn&&!a.includes("river"))a.push("river");
-  if(e.state==='dead'&&!e.eaten&&!e.fade&&(e.wn||e.sheet==='elite'||e.sheet==='ninja')){
+  if(e.state==='dead'&&!e.eaten&&!e.fade&&(e.wn||e.sheet==='ninja')){
     if(Math.abs(e.x-P.x)>740&&e!==P.carryE)continue;
     requestGroup(haulKey(e));
     if(pressed.carry||keys.carry)a.push(haulKey(e));
    }
  }
- if(wave)for(const q of wave.queue)if(!q.done&&q.at<=wave.t+.15)a.push(TYPES[q.type].water?'river':TYPES[q.type].elite?'elite':'fight');
- if(a.includes('fight')||a.includes('elite'))a.push('troop');
+ if(wave)for(const q of wave.queue)if(!q.done&&q.at<=wave.t+.15)a.push(TYPES[q.type].water?'river':'fight');
+ if(a.includes('fight'))a.push('troop');
  if(a.includes('bridge')||a.includes('hall'))a.push('spark62');
  return [...new Set(a)];
 }
@@ -120,22 +115,17 @@ function trimScenes(required){
   if(!LATE[g]||tasks.has(g)||required.includes(g))return;
   for(const n of sheetNames)if(groups[n]===g)freePage56(n);
   for(const n of extra)delete IMG[n];
-  if(g==='elite'||g==='troop')freePage56('redTroop55');
-  if(g==='troop')troopSource56=null;
-  if(g==='fight'||g==='troop'||g==='elite')releaseInk54();
+  if(g==='fight'||g==='troop')releaseInk54();
   LATE[g]=false;
  }
  if(hall||P.x>=11800||P.x<1020){
   if(hall||!bridgeGuard||bridgeGuard.state==='dead')drop('bridge');
   if(hall||(P.x<310||P.x>=11800)&&!enemies.some(e=>e.sheet==='ninja'&&near58(e,540))){drop('fight');drop('haulblack')}
  }
- if(hall||P.x<7600||P.x>13000){
-  if(hall||!enemies.some(e=>e.sheet==='elite'&&near58(e,540))){drop('elite');drop('haulred')}
- }
- for(const group of ['haulblack','haulred','haulwater']){
+ for(const group of ['haulblack','haulwater']){
   if(LATE[group]&&!(group==='haulwater'&&CROC&&!hall)&&!enemies.some(e=>e.state==='dead'&&(e===P.carryE||Math.abs(e.x-P.x)<1600)&&haulKey(e)===group))drop(group)
  }
- if(!LATE.fight&&!LATE.elite&&!tasks.has('fight')&&!tasks.has('elite'))drop('troop');
+ if(!LATE.fight&&!tasks.has('fight'))drop('troop');
  if(hall||P.x<7100&&!CROC&&!P.wet&&!enemies.some(e=>e.wn)){
   drop('river',['rivfront','raft','raftbits']);drop('haulwater');
  }
@@ -145,7 +135,7 @@ function trimScenes(required){
 }
 // Native images retain their source for re-decoding. A detached bitmap
 // has no dimensions. Hold the last good scene while reacquiring its sheet.
-const watched58=[...new Set(Object.values(src63)),...Object.keys(src62).map(k=>src62[k]).filter((x,i,a)=>a.indexOf(x)===i),'ninja','blackmoves','black52','elite','red52','troop55','strike52','duel44','wninja','wninja2'];
+const watched58=[...new Set(Object.values(src63)),...Object.keys(src62).map(k=>src62[k]).filter((x,i,a)=>a.indexOf(x)===i),'ninja','blackmoves','black52','troop55','strike52','duel44','wninja','wninja2'];
 watched58.push(...Object.keys(krReels),'krink','leg85','rear85','ankle88','roar89',"swat94","rush94","guard94","roof94","pivot97","front94","rear94",'catch96','counter93','surge92','ward89','tug89','onset90','snatch91');
 if(desktop58)watched58.push(...vivid58);
 function missingPage58(im){return !im||!im.width||!im.height||im.naturalWidth===0}
@@ -157,10 +147,6 @@ function checkArt58(){
    freePage56(name);(renew??=new Set()).add(group)
  }
  if(renew)for(const g of renew){LATE[g]=false;requestGroup(g)}
- if(IMG.redTroop55&&missingPage58(IMG.redTroop55.img)){
-   freePage56('redTroop55');
-   if(LATE.elite){LATE.elite=false;requestGroup('elite')}
- }
 }
 function prepareLevel(){
  checkArt58();
@@ -183,12 +169,11 @@ function prepareLevel(){
  }
  if(!panel.hidden)panel.hidden=true;
  if(!view82&&scene==='world'&&!HALL_PEND){
-  for(const e of enemies)if(e.still58&&near58(e,480))requestGroup(e.sheet==='elite'?'elite':'fight');
+  for(const e of enemies)if(e.still58&&near58(e,480))requestGroup('fight');
   requestGroup('moves');
   if(P.x>=340&&P.x<10500)requestGroup('fight');
   if(P.x>1100&&P.x<9500)requestGroup('crow');
   if(P.x>1600&&P.x<10400)requestGroup('bridge');
-  if(P.x>8650&&P.x<11800)requestGroup('elite');
   if(P.x>8300)requestGroup('river');
   if(P.x>13600)requestGroup('croc');
   if(P.x>19400)requestGroup('hall');

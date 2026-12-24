@@ -66,7 +66,6 @@ async function loadImg(src){
  }
  if(tones54[nm]&&!["duel44","strike52","nlink50"].includes(nm)){
   const page=Number(src.match(/\.a(\d+)\./)?.[1]||0),part=blob.slice(offset,offset+n,'image/webp');
-  if(nm==='troop55')troopSource56={blob:part,w,h};
   const img=await page56(nm,page,part,w,h);
   if(img){ready56.add(img);return img}
  }

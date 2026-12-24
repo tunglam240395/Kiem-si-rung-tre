@@ -1,7 +1,7 @@
 (async()=>{
  initPetals();newGame();AU.muted=true;
  await loadExtra('room66');
- for(const k of ['catch96','swat94','rush94','guard94','roof94','pivot97','front94','rear94','counter93','ncrouch','pcharge','nampain','namrear','qguard48','black52','quang55','qcombo','troop55','stride72','nam55','jaw78','tail77','pin76','guard74','hug71','run70','bite70','chu62p0','airbi69','qhit69','thit69','rhit69','ninja','quang','qfall','duel44','bi66p0','bi66p1','namair','ride68','hall67','fxjump','fxjump2','fxjump3','gslash','fxblood','fxblood2','bloodsplat','blooddrop','fxstrike','fxsmash','namprone','namfall','back48','prone48','fxgdust','fxland','bigbi','bi','hero','chu','fxgwind','giant63p6','giant63p0','giant63p1','giant63p2','giant63p3','giant63p4','giant63p5'])if(S[k])await loadSheet(k);
+ for(const k of ['catch96','swat94','rush94','guard94','roof94','pivot97','front94','rear94','counter93','ncrouch','pcharge','nampain','namrear','qguard48','black52','quang55','qcombo','troop55','stride72','nam55','jaw78','tail77','pin76','guard74','hug71','run70','bite70','chu62p0','airbi69','qhit69','thit69','ninja','quang','qfall','duel44','bi66p0','bi66p1','namair','ride68','hall67','fxjump','fxjump2','fxjump3','gslash','fxblood','fxblood2','bloodsplat','blooddrop','fxstrike','fxsmash','namprone','namfall','back48','prone48','fxgdust','fxland','bigbi','bi','hero','chu','fxgwind','giant63p6','giant63p0','giant63p1','giant63p2','giant63p3','giant63p4','giant63p5'])if(S[k])await loadSheet(k);
 function setup(d,local=820,gap=261){
  newGame();enterHall();let b=enemies.find(o=>o.bi);
  hitstop=slowT=0;slow=1;for(let k in keys)keys[k]=false;for(let k in pressed)pressed[k]=false;
