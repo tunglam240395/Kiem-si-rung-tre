@@ -22,6 +22,8 @@ Mở http://127.0.0.1:8765/ trong trình duyệt. Dừng bằng Ctrl+C. Mở th�
 | /?bikhonglo | Vào trận Bi khổng lồ |
 | /?xemdohai | Xem Bi dùng hai chân trước đè kiếm Nam |
 | /?xemdohai&cham | Xem chậm, chạm để dừng hoặc tiếp tục |
+| /?fps | Hiện số lượt vẽ mỗi giây khi chơi |
+| /?nen=2d | Vẽ nền bằng lệnh 2D thay cho WebGL, để so sánh |
 
 ## Chỉnh sửa và kiểm tra
 
@@ -29,7 +31,7 @@ Chỉnh trong src rồi chạy lệnh dưới đây để tạo lại index.html
 
     python -X utf8 tools/build.py
 
-Gói đầy đủ chứa 238 tệp nhị phân trong public/packs. Các ảnh trùng nhau giữa hai cấu hình được dùng chung. Mỗi cấu hình có 285 mục ảnh. Kiểm tra mã băm gói, vùng dữ liệu và định dạng ảnh bằng lệnh sau.
+Gói đầy đủ chứa 252 tệp nhị phân trong public/packs. Các ảnh trùng nhau giữa hai cấu hình được dùng chung. Mỗi cấu hình có 338 mục ảnh. Kiểm tra mã băm gói, vùng dữ liệu và định dạng ảnh bằng lệnh sau.
 
     python tools/assets.py verify
 
@@ -44,6 +46,14 @@ Chỉnh các tệp trong artwork/hd/assets và artwork/mobile/assets theo đúng
     python tools/assets.py repack mobile --only roof94
     python tools/assets.py verify
     python -X utf8 tools/build.py
+
+## Nền nhiều lớp
+
+Cảnh ngoài trời gồm nhiều hình xếp theo độ xa, từ trời, núi, rừng tới mặt đường và cây sát máy quay. Hình nằm trong assets/bg14. Tốc độ trôi, chỗ đứng và thứ tự của từng hình ở S.bg14 trong src/sprites.js, phần vẽ ở mục "Nền nhiều lớp 14" trong src/game.js. Các lớp sau lưng nhân vật nằm trên canvas riêng dưới canvas game và do WebGL vẽ. Máy không có GPU hoặc GPU quá chậm thì tự chuyển sang lệnh 2D.
+
+## Nối động tác của Nam
+
+Khi Nam đổi động tác, game chen vài hình có sẵn vào giữa và giữ thân Nam đi liền một mạch. S.noi15 là bảng hình chen giữa, S.moc15 là điểm thân của từng hình, cách dùng ghi ở mục "nối động tác của Nam" trong src/game.js. Động tác mới chưa có trong S.moc15 vẫn chạy, chỉ là chưa được nối.
 
 ## Kiểm tra chuyển động
 

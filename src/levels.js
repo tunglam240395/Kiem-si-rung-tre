@@ -5,13 +5,17 @@ function near58(e,pad=0){
  return !e.still58||e.carried||e===P.carryE||e.x>=camX-1050-pad&&e.x<=camX+W+1050+pad
 }
 const loadExtra=async nm=>{if(IMG[nm])return;const im=await loadImg('assets/'+(S[nm]?.img || nm+'.webp'));IMG[nm]=nm==='room66'||soft99&&nm!=='hall'?await solid99(im).catch(()=>im):im};
+const file14=n=>'assets/bg14/b14'+n+'.webp',home14=n=>manifest[file14(n)][2].split('-')[0];
+// Mỗi gói cảnh dùng trong một khoảng máy quay: gói đầu ở màn hình chính, các gói sau theo đường đi.
+const scenes14=(()=>{
+ const all={};
+ for(const n in art14){const r=all[home14(n)]??=[1e9,-1e9];for(const [lo,hi] of art14[n].span){r[0]=Math.min(r[0],lo);r[1]=Math.max(r[1],hi)}}
+ return Object.entries(all)
+})();
 async function fetchGroup(group){
  const list=sheetNames.filter(n=>groups[n]===group && (!IMG[n] || n==='cqua' && (!IMG[n].toss || !IMG[n].wind || !IMG[n].jump || !IMG[n].stand)));
  const work=list.map(n=>loadSheet(n));
- for(const [key,arr] of [['tiles',S.bg4.tiles],['water',S.bg4.water]])arr.forEach(([file],idx)=>{
-  if(manifest['assets/'+file][2].startsWith(group+'-') && !BG[key][idx])
-    work.push(loadImg('assets/'+file).then(im=>BG[key][idx]=im));
- });
+ for(const n in art14)if(!art14[n].im&&home14(n)===group)work.push(loadImg(file14(n)).then(im=>{art14[n].im=im}));
  if(group==='base')work.push(loadImg('assets/portrait.png').then(im=>IMG.portrait=im),loadExtra('leaves'));
  if(group==='crow')work.push(loadExtra('longqua'));
  if(group==='river')work.push(...['rivfront','raft','raftbits'].map(loadExtra));
@@ -81,7 +85,7 @@ function requestGroup(group){
  tasks.set(group,fetchGroup(group).catch(err=>{faults.set(group,err);console.warn(group,err.message)}).finally(()=>tasks.delete(group)));
 }
 function needed(){
- if(view82)return gallery85?['croc','river']:['croc'];
+ if(view82)return gallery85?['croc','river',...scenes14.map(q=>q[0])]:['croc'];
  // carry.t6 and carry.t7 supply the regular start and stop poses on every map.
  const a=['menu','base','stance'];
  if(mapSel||P.x>710||enemies.length||demoCrow||haulDemo||P.qc||P.carryE||P.face<0||keys.left||keys.attack||keys.block||keys.down||keys.jump||pressed.jump||pressed.attack||pressed.down||pressed.block||P.dashReq||P.state!=='idle'&&P.state!=='run')a.push('moves');
@@ -91,6 +95,7 @@ function needed(){
   else if(enemies.some(e=>e.chu&&e.hp<=13))requestGroup('giant');
   return hall
  }
+ for(const [g,[lo,hi]] of scenes14)if(g!=='menu'&&camX>lo-900&&camX<hi+900)a.push(g);
  if(demoCrow && !mapSel || P.qc || P.x>=2940 && P.x<9500)a.push('crow');
  if(P.x>=1010 && P.x<11800 || camX+W>=1940 && camX<4180 || enemies.some(e=>e.sheet==='ninja'&&near58(e)))a.push('fight');
  if(camX+W>=3620 && camX<10400 || bridgeGuard && Math.abs(bridgeGuard.x-P.x)<2000)a.push('bridge');
@@ -151,21 +156,7 @@ function checkArt58(){
  }
  if(renew)for(const g of renew){LATE[g]=false;requestGroup(g)}
 }
-// Tấm nền sắp vào khung hình được giải nén trước; tấm đã đi xa trả bộ nhớ.
-function scenery99(){   // trả về true khi còn tấm đang hiện mà chưa xong
- let wait=false;
- if(scene==='world')for(const [key,arr] of [['tiles',S.bg4.tiles],['water',S.bg4.water]])for(let k=0;k<arr.length;k++){
-  const im=BG[key][k];if(!im)continue;
-  const gap=Math.max(arr[k][1]-camX-W,camX-arr[k][1]-arr[k][2]);
-  if(im.raw99){if(gap>2600){BG[key][k]=im.raw99;im.raw99.busy99=0;thin99(im)}}
-  else if(im.part99&&gap<1500){
-   if(!im.busy99){im.busy99=1;solid99(im).then(c=>{if(BG[key][k]===im&&im.busy99)BG[key][k]=c;else thin99(c)}).catch(()=>{im.busy99=2})}
-   if(gap<0&&im.busy99===1)wait=true
-  }
- }
- return wait
-}
-let tail99=0;
+let tail99=0,eye14=NaN;
 function prepareLevel(){
  checkArt58();
  const required=needed();
@@ -185,7 +176,8 @@ function prepareLevel(){
   if(broken)again.onclick=()=>{for(const g of missing)faults.delete(g);again.hidden=true};
   return false;
  }
- const raw=scenery99();
+ const raw=scenery14(),leap=!(Math.abs(camX-eye14)<900);eye14=scene==='hall'?NaN:camX;
+ if(raw&&leap&&panel.hidden){panel.hidden=false;again.hidden=true}   // vừa sang đoạn khác: chờ cảnh ở đó xong rồi mới hiện
  if(!panel.hidden){   // vừa tải xong: chờ thêm tối đa 2,5 giây cho hình đầu trận vào kho
   tail99||=performance.now();
   if(performance.now()-tail99<2500&&(raw||busy99(required))){
@@ -202,6 +194,7 @@ function prepareLevel(){
   if(P.x>1600&&P.x<10400)requestGroup('bridge');
   if(P.x>8300)requestGroup('river');
   if(P.x>13600)requestGroup('croc');
+  for(const [g,[lo,hi]] of scenes14)if(camX>lo-4500&&camX<hi)requestGroup(g);
   if(P.x>19400)requestGroup('hall');
  }
  return true;
@@ -214,12 +207,13 @@ function titleFrame(ts,dt){
  lastTitle=ts;
  if(LATE.menu&&LATE.base&&LATE.stance)requestGroup('moves');   // màn nào cũng cần: tải sẵn lúc đang ở màn hình đầu
  camX=0;
- if(BG.tiles[0]){paint(ctx,BG.tiles[0],0,0,W,H,0,0,W,H);drawPetals(dt*4)}
+ scenery14();eye14=NaN;
+ if(LATE.menu&&ready14()){drawBG4();drawFront();drawTip14();drawPetals(dt*4)}
  else {ctx.fillStyle='#143529';ctx.fillRect(0,0,W,H)}
  renderTop(dt);
 }
-BG.tiles=[];BG.water=[];
 initPetals();newGame();
+open14();
 if(!view82){requestGroup('menu');requestGroup('base');requestGroup('stance')}
 if(!view82&&(mapSel||demoCrow||haulDemo))requestGroup('moves');
 if(mapSel===1)requestGroup('bridge');

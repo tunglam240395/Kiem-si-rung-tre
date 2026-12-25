@@ -6,7 +6,7 @@ const mobileWK60=(/iPhone|iPad|iPod/.test(navigator.userAgent)||
  (navigator.maxTouchPoints>0&&/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Android/.test(navigator.userAgent)));
 // iPhone vẽ bằng CPU: canvas phụ cũng phải nằm trên CPU, nếu không mỗi lần vẽ lại phải đọc ngược từ GPU về.
 const soft99=mobileWK60&&!new URLSearchParams(location.search).has('gpu')?{willReadFrequently:true}:undefined;
-const ctx=cv.getContext('2d',{alpha:false,willReadFrequently:!!soft99});   // canvas luôn phủ kín -> trình duyệt khỏi trộn với nền trang
+const ctx=cv.getContext('2d',{willReadFrequently:!!soft99});   // trong suốt ở phần nền: các lớp xa nằm trên canvas ngay bên dưới (nen14)
 const S = window.SPRITES;
 Object.assign(S,{"drink80":{"cell":1,"cellH":1,"anims":{"drink":{"start":0,"count":30}},"anchor":[0,0],"fr":[[634,441,204,209,-118,-204,1.094,93],[844,441,203,209,-117,-204,1.094,93],[1053,441,204,209,-118,-204,1.094,93],[4,658,204,209,-118,-204,1.094,93],[214,658,203,209,-117,-204,1.094,93],[423,658,204,209,-118,-204,1.094,93],[633,658,204,209,-118,-204,1.094,93],[843,658,203,209,-117,-204,1.094,93],[1052,658,203,209,-117,-204,1.094,93],[4,873,204,209,-118,-204,1.094,93],[423,223,203,211,-117,-206,1.094,93],[632,223,204,211,-118,-206,1.094,93],[1051,4,204,212,-118,-207,1.094,93],[4,4,203,213,-117,-208,1.094,93],[213,4,203,213,-117,-208,1.094,93],[422,4,204,213,-118,-208,1.094,93],[632,4,203,213,-117,-208,1.094,93],[841,4,204,213,-118,-208,1.094,93],[4,223,204,212,-118,-207,1.094,93],[214,223,203,212,-117,-207,1.094,93],[842,223,203,211,-117,-206,1.094,93],[1051,223,204,211,-118,-206,1.094,93],[4,441,204,211,-118,-206,1.094,93],[214,441,204,210,-118,-205,1.094,93],[424,441,204,210,-118,-205,1.094,93],[214,873,203,209,-117,-204,1.094,93],[423,873,204,209,-118,-204,1.094,93],[633,873,204,209,-118,-204,1.094,93],[843,873,204,209,-118,-204,1.094,93],[1053,873,204,209,-118,-204,1.094,93]]}});
 Object.assign(S,{"stage81":{"cell":1,"cellH":1,"anims":{"idle":{"start":0,"count":30},"dodge2":{"start":30,"count":30},"hurt":{"start":60,"count":30},"command":{"start":90,"count":30}},"anchor":[0,0],"fr":[[2119,878,206,203,-93,-200,1.1,93],[1907,878,206,204,-92,-201,1.1,93],[1270,878,206,205,-92,-202,1.1,93],[1686,664,206,206,-92,-203,1.1,93],[1898,664,206,206,-92,-203,1.1,93],[205,664,206,207,-92,-204,1.1,93],[1482,878,207,205,-93,-202,1.1,93],[1695,878,206,205,-92,-202,1.1,93],[2110,664,207,206,-92,-203,1.1,93],[417,664,207,207,-92,-204,1.1,93],[1913,448,207,208,-92,-205,1.1,93],[632,448,207,209,-92,-206,1.1,93],[845,448,208,209,-93,-206,1.1,93],[1059,448,207,209,-92,-206,1.1,93],[4,448,207,210,-92,-207,1.1,93],[217,448,207,210,-92,-207,1.1,93],[1268,228,208,211,-92,-208,1.1,93],[1482,228,207,211,-92,-208,1.1,93],[1272,448,208,209,-93,-206,1.1,93],[1486,448,207,209,-92,-206,1.1,93],[2126,448,207,208,-92,-205,1.1,93],[630,664,207,207,-92,-204,1.1,93],[843,664,208,207,-92,-204,1.1,93],[2323,664,207,206,-92,-203,1.1,93],[4,878,208,206,-93,-203,1.1,93],[218,878,207,206,-92,-203,1.1,93],[431,878,207,206,-92,-203,1.1,93],[644,878,207,206,-92,-203,1.1,93],[857,878,207,206,-92,-203,1.1,93],[1057,664,207,207,-92,-204,1.1,93],[787,1299,197,199,-92,-196,1.124,93],[2383,1090,193,200,-93,-197,1.124,93],[1990,1090,185,201,-92,-198,1.124,93],[2331,878,186,203,-93,-200,1.124,93],[1190,1090,187,202,-94,-199,1.124,93],[1383,1090,194,202,-101,-199,1.124,93],[4,1090,195,203,-93,-200,1.124,93],[2181,1090,196,201,-95,-198,1.124,93],[4,1299,195,200,-97,-197,1.124,93],[1352,1505,194,195,-101,-192,1.124,93],[1782,1708,192,190,-99,-187,1.124,93],[4,1909,189,184,-96,-181,1.124,93],[604,1909,185,180,-92,-177,1.124,93],[987,1909,187,175,-94,-172,1.124,93],[1373,1909,188,173,-95,-170,1.124,93],[1180,1909,187,175,-94,-172,1.124,93],[795,1909,186,178,-93,-175,1.124,93],[199,1909,185,184,-92,-181,1.124,93],[1980,1708,185,189,-92,-186,1.124,93],[1590,1708,186,193,-93,-190,1.124,93],[1968,1299,187,197,-94,-194,1.124,93],[205,1299,188,200,-95,-197,1.124,93],[205,1090,186,203,-93,-200,1.124,93],[397,1090,185,203,-92,-200,1.124,93],[588,1090,186,203,-92,-200,1.124,93],[1583,1090,187,202,-92,-199,1.124,93],[399,1299,188,200,-92,-197,1.124,93],[990,1299,190,199,-93,-196,1.124,93],[1579,1299,191,198,-93,-195,1.124,93],[1186,1299,191,199,-93,-196,1.124,93],[1695,228,208,211,-96,-208,1.056,93],[1909,228,207,211,-97,-208,1.056,93],[632,228,205,212,-97,-209,1.056,93],[847,4,198,216,-97,-213,1.056,93],[644,4,197,217,-98,-214,1.056,93],[1051,4,199,216,-98,-213,1.056,93],[4,4,207,218,-96,-215,1.056,93],[217,4,207,218,-96,-215,1.056,93],[430,4,208,218,-97,-215,1.056,93],[843,228,208,212,-97,-209,1.056,93],[1699,448,208,209,-98,-206,1.056,93],[1270,664,208,207,-98,-204,1.056,93],[1776,1090,208,202,-96,-199,1.056,93],[1552,1505,209,195,-97,-192,1.056,93],[2171,1708,208,188,-97,-185,1.056,93],[390,1909,208,184,-97,-181,1.056,93],[2385,1708,208,187,-98,-184,1.056,93],[2161,1299,207,197,-98,-194,1.056,93],[780,1090,207,203,-96,-200,1.056,93],[2339,448,207,208,-97,-205,1.056,93],[1057,228,205,212,-97,-209,1.056,93],[1882,4,204,214,-97,-211,1.056,93],[1464,4,204,215,-98,-212,1.056,93],[1256,4,202,216,-98,-213,1.056,93],[1674,4,202,215,-96,-212,1.056,93],[2092,4,203,214,-97,-211,1.056,93],[2301,4,202,214,-97,-211,1.056,93],[4,228,203,214,-98,-211,1.056,93],[213,228,202,214,-98,-211,1.056,93],[421,228,205,214,-99,-211,1.056,93],[1767,1505,193,195,-88,-192,1.15,93],[1966,1505,192,195,-88,-192,1.15,93],[2164,1505,192,195,-88,-192,1.15,93],[2362,1505,191,195,-88,-192,1.15,93],[4,1708,189,195,-88,-192,1.15,93],[194,1505,189,196,-88,-193,1.15,93],[389,1505,189,196,-88,-193,1.15,93],[584,1505,186,196,-88,-193,1.15,93],[2374,1299,185,197,-88,-194,1.15,93],[4,1505,184,197,-88,-194,1.15,93],[1776,1299,186,198,-88,-195,1.15,93],[593,1299,188,200,-88,-197,1.15,93],[993,1090,191,203,-88,-200,1.15,93],[1070,878,194,206,-88,-203,1.15,93],[4,664,195,208,-88,-205,1.15,93],[430,448,196,210,-88,-207,1.15,93],[2122,228,196,211,-88,-208,1.15,93],[2324,228,195,211,-88,-208,1.15,93],[1484,664,196,207,-88,-204,1.15,93],[1383,1299,190,199,-88,-196,1.15,93],[776,1505,184,196,-88,-193,1.15,93],[966,1505,186,196,-88,-193,1.15,93],[1158,1505,188,196,-88,-193,1.15,93],[199,1708,192,195,-88,-192,1.15,93],[397,1708,193,194,-88,-191,1.15,93],[596,1708,192,194,-88,-191,1.15,93],[794,1708,193,194,-88,-191,1.15,93],[993,1708,193,194,-88,-191,1.15,93],[1192,1708,193,194,-88,-191,1.15,93],[1391,1708,193,194,-88,-191,1.15,93]]}});
@@ -118,12 +118,13 @@ function diveStep(p,dt,mv){
   return true;
 }
 
-const airFrames={idle:[...qRange(0,12),...qRange(72,18)],jump:[44,43,42,...qRange(12,24)],land:qRange(36,12)};
+const airFrames={idle:[...qRange(0,12),...qRange(72,18)],jump:[44,43,42,...qRange(12,24)],land:[...qRange(36,10),45,45]};
 for(const [key,ids] of Object.entries(airFrames)){
   const src=S.hero.anims[key].frames;
   S.hero.anims[key]={frames:ids.map((_,j)=>src[Math.round(j*(src.length-1)/(ids.length-1))]),count:ids.length};
 }
 function airPose(id,x,y,face,scale,flash,alpha){
+  if(ve15){ve15=0;return lop15('air',id,id>47&&id<72?'glide':'air',id,x,y,face,flash,alpha,null)}
   ctx.save();ctx.translate(x,y);ctx.scale(face*scale,scale);ctx.globalAlpha=alpha;
   cellBlit(ctx,'namair',id,false,-160,-242);
   if(flash>0){ctx.globalAlpha=alpha*Math.min(1,flash);cellBlit(ctx,'namair',id,true,-160,-242)}
@@ -144,9 +145,11 @@ function featherId(p){
 }
 function drawFeatherPose(p,x,y,alpha){
  const id=featherId(p);
+ if(ve15){ve15=0;const n=featherFrames[p.anim].length,k='qua/'+p.anim.slice(1),f=p.rev?n-1-p.frame:p.frame;lop15(k,f,k,f,x,y,p.face,0,alpha,null)}
+ else{
  ctx.save();ctx.translate(x,y);ctx.scale(p.face,1);ctx.globalAlpha=alpha;
  cellBlit(ctx,'cqua',id,false,-151,-253);
- ctx.restore();
+ ctx.restore()}
  // Before contact (and after release) draw the very same bird that was on the ground.
  if(id<18){
    const c=p.qc,drop=p.state==='qdrop';
@@ -405,10 +408,16 @@ function releaseInk54(){
  poses54.clear()
 }
 
+// Vòng chạy: hình nào đã vẽ lại thì lấy ở sheet nam15 (-1 = giữ hình cũ).
+const dang15=[0,-1,1,2,3,4,5,-1,-1,-1,-1,-1,6,-1,7,8,9,10,11,12,13,14,15,-1,16,-1];
 function drawSprite(name, anim, frame, x, y, face, scale, flash, alpha, tf) {
   if(now98&&now98.name===name&&now98.anim===anim){
     const j=now98;now98=null;
     return drawSprite(home98[j.clip],j.clip,Math.min(j.last-1,j.at-1+Math.floor((j.last+1-j.at)*j.t/j.T)),x,y,face,name==='quang'?1:scale,flash,alpha,null)
+  }
+  if(ve15){   // thân Nam: qua lớp nối động tác (lop15)
+    ve15=0;const A=S[name]?.anims[anim],L=name==='hero'&&airFrames[anim],i=clamp(frame|0,0,(L?L.length:A?A.count:1)-1);
+    return L?lop15('air',L[i],'hero/'+anim,i,x,y,face,flash,alpha,tf):lop15(name+'/'+anim+(name==='swim'&&anim==='slash'&&P.cutStyle?'#'+P.cutStyle:''),i,name+'/'+anim,i,x,y,face,flash,alpha,tf)
   }
   if(name==='ninja'){
     const clips=S[name].anims;
@@ -454,6 +463,11 @@ function drawSprite(name, anim, frame, x, y, face, scale, flash, alpha, tf) {
   }
   if(name==='hero' && airFrames[anim]) return airPose(airFrames[anim][f],x,y,face,scale,flash,alpha);
   if(name==='glide'&&anim==='glide') return airPose(60,x,y,face,scale,flash,alpha);
+  if(name==='hero'&&IMG.nam15){   // các dáng Codex vẽ lại (sheet nam15), xem dang15
+    const q=anim==='run'?dang15[f]:-1;
+    if(q>=0)return drawSprite('nam15','run',q,x,y,face,scale,flash,alpha,null);
+    if(anim==='jattack'&&f<6)return drawSprite('nam15','cut',Math.min(4,f),x,y,face,scale,flash,alpha,null);
+  }
   if (name==='hero' && (anim==='run'||anim==='brake')) {
     const i=anim==='brake'?26+f:f;
     const box=[(i%6)*324,Math.floor(i/6)*304,324,304];
@@ -643,6 +657,7 @@ function sfx(type) {
   else if (type === 'qready') { tone('sine',670,880,.22,.006,.22);tone('triangle',1320,1320,.12,.005,.34,.055); }
   else if (type === 'qcast') { noise(260,3800,1,.72,.018,.29);tone('sine',160,46,.42,.008,.3);noise(5200,740,2,.31,.01,.22); }
   else if (type === 'swoosh') noise(500, 3200, 1.4, 0.5, 0.03, 0.13);
+  else if (type === 'land') { noise(420, 120, .8, .34, .003, .1, 'lowpass'); tone('sine', 96, 44, .2, .003, .09); }   // tiếng chạm đất trầm, nhỏ
   else if (type === 'heavy') { noise(300, 2400, 1, 0.6, 0.05, 0.22); tone('sine', 90, 50, 0.3, 0.02, 0.2); }
   else if (type === 'hit') { noise(2600, 500, 0.8, 0.7, 0.003, 0.12, 'lowpass'); tone('square', 160, 50, 0.22, 0.003, 0.1); }
   else if (type === 'clang') { tone('triangle', 1250, 1190, 0.25, 0.002, 0.35); tone('sine', 1870, 1800, 0.18, 0.002, 0.3); tone('sine', 2950, 2900, 0.1, 0.002, 0.2); noise(4000, 2000, 2, 0.3, 0.002, 0.06); }
@@ -684,98 +699,290 @@ function buildBG3(img, base) {
   g.fillStyle = gr; g.fillRect(0, 0, img.width, fe); g.fillStyle = '#000'; g.fillRect(0, fe, img.width, c.height);
   BG.band = c; BG.bandY = y0 - fe;
 }
-// nền v4 (build_bg4.py): các cảnh vẽ sẵn nối liền, cắt ô 2048px, cuộn 1:1 theo camera
-function drawTiles(g, y0, y1) {
-  for (let k = 0; k < S.bg4.tiles.length; k++) {
-    const [, tx, tw] = S.bg4.tiles[k], sx = tx - camX; if (sx > W || sx + tw < 0) continue;
-    const a = Math.max(0, -sx), b = Math.min(tw, W - sx); g.drawImage(BG.tiles[k], a, y0, b - a, y1 - y0, Math.round(sx + a), y0, b - a, y1 - y0);
-  }
+/* ---- Nền nhiều lớp 14 ----
+ Cảnh được tách theo độ xa; mỗi lớp trôi theo máy quay với tốc độ riêng nên khi đi thấy rõ trước sau.
+ Mọi lớp sau lưng nhân vật (kể cả mặt đường) nằm trên một canvas riêng ngay dưới canvas game, do GPU vẽ (WebGL):
+ trôi lẻ từng phần điểm ảnh nên không nhích bậc, và không tốn CPU. Canvas game chỉ còn nhân vật, lan can trước và cây sát máy quay.
+ Máy không có WebGL (hoặc ?nen=2d) thì canvas nền vẽ bằng lệnh 2D thường. */
+const N14=S.bg14,SEA14=N14.sea,art14={};
+for(const n in N14.pic){const [w,h]=N14.pic[n];art14[n]={n,w,h,near:false,span:[],im:null,flat:null,tex:null,px:null,row:0,busy:0,ok:false,turn:0}}
+// mỗi hình đặt trong cảnh: tốc độ trôi f, chỗ đứng x y, lật, thứ tự z, khoảng máy quay thấy được, k (1 gợn như nước, 2 bóng dưới nước)
+const set14=N14.set.map(([n,f,x,y,flip,z,lo,hi,k])=>{const a=art14[n];a.span.push([lo,hi]);if(z>=30)a.near=true;return {a,f,x,y,flip,z,lo,hi,k,w:a.w,h:a.h}});
+const lake14=10300;                 // từ đây trở đi mới lộ mặt hồ
+art14.song.span.push([lake14,1e5]);
+const zone14=(a,b)=>set14.filter(e=>e.z>=a&&e.z<b);
+const far14=zone14(0,20),ground14=zone14(20,30),low14=zone14(30,40),rail14=zone14(40,50),tip14=zone14(50,60);
+let deep14=null,gl14=null,g14=null,kit14=null,lost14=0,seen14=true,fine14=1,sized14=-1e9;
+const query14=new URLSearchParams(location.search).get('nen');
+// WebGL giả lập bằng CPU chậm gấp mấy lần lệnh 2D: nhận ra qua tên, còn lại thì đo thật lúc chờ tải.
+const fake14=/swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i;
+let tries14=query14?0:5,best14=1e9;   // số lần đo còn lại; lần GPU vẽ xong nhanh nhất (ms)
+function named14(gl){const x=gl.getExtension('WEBGL_debug_renderer_info');return String(gl.getParameter(x?x.UNMASKED_RENDERER_WEBGL:gl.RENDERER))}
+function weigh14(){
+ const gl=gl14,t=performance.now();
+ shine14(0,0,camX);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+ best14=Math.min(best14,performance.now()-t);
+ if(best14<8)tries14=0;
+ else if(!--tries14&&best14>12)swap14()
 }
-// mặt nước: lớp nước tách sẵn (giữ nguyên nét vẽ) được vẽ lại theo từng dải ngang lệch nhẹ -> gợn sóng dập dềnh;
-// gần chân trời gần như đứng yên, càng gần người xem càng gợn rõ
-const waveRows=[];
-function drawWater(g, yMin) {
-  if (!BG.water) return;
-  const t=clock,A=Math.cos(t*2.1),B=Math.sin(t*2.1),C=Math.cos(t*1.3),D=Math.sin(t*1.3),E=Math.cos(t*1.7),F=Math.sin(t*1.7);
-  for (let k = 0; k < S.bg4.water.length; k++) {
-    const [, tx, tw, y0] = S.bg4.water[k], sx = tx - camX; if (sx > W || sx + tw < 0) continue;
-    const im = BG.water[k], a = Math.max(0, -sx), b = Math.min(tw, W - sx);
-    const yMax=H+panWater(); for (let y = Math.max(y0, yMin || 0); y < yMax; y += 3) {
-      const d = clamp((y - 400) / 320, 0, 1), amp = 0.5 + 3.2 * d;
-      const p=waveRows[y]??=[Math.sin(y*.13),Math.cos(y*.13),Math.sin(y*.051),Math.cos(y*.051),Math.sin(y*.07),Math.cos(y*.07)];
-      const dx=amp*(p[0]*A-p[1]*B+.45*(p[2]*C+p[3]*D));
-      const h=Math.min(3,yMax-y), sy=Math.min(y,H-h-1-Math.max(0,y-H)*.53)-y0;
-      const rippleY=clamp(sy-(p[4]*E+p[5]*F)*d*.8,0,H-y0-h);
-      g.drawImage(im,a,rippleY,b-a,h,Math.round(sx+a+dx),y,b-a,h);
-    }
-  }
+function open14(){
+ deep14=document.createElement('canvas');
+ deep14.id='nen';deep14.width=W;deep14.height=H;deep14.setAttribute('aria-hidden','true');
+ deep14.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none';
+ cv.after(deep14);cv.style.position='relative';cv.style.zIndex=1;
+ if(query14!=='2d')try{
+  gl14=deep14.getContext('webgl',{alpha:false,depth:false,stencil:false,antialias:false,failIfMajorPerformanceCaveat:query14!=='gl'&&!mobileWK60});
+  if(gl14&&(query14!=='gl'&&fake14.test(named14(gl14))||!build14()))swap14();
+ }catch{gl14=null}
+ if(!gl14){g14=deep14.getContext('2d',{alpha:false,willReadFrequently:!!soft99});return}
+ deep14.addEventListener('webglcontextlost',e=>{e.preventDefault();if(e.target!==deep14)return;lost14=performance.now();kit14=null;for(const n in art14)if(!art14[n].near)free14(art14[n])});
+ deep14.addEventListener('webglcontextrestored',()=>{if(gl14&&build14())lost14=0});
 }
-// The near rail is part of the painted scenery. Reuse those exact pixels, with
-// the same camera and scale, only where wood passes in front of the actors.
-// Coordinates are local to the bridge panel at world x 4000, in original pixels.
-const railOrigin=4000;
-function bridgeSilhouette(){
-  const path=new Path2D();
-  function shape(points){
-    path.moveTo(...points[0]);
-    for(let i=1;i<points.length;i++)path.lineTo(...points[i]);
-    path.closePath();
-  }
-  // Both edges of the rail follow the slight slope at each end of the span.
-  const beam=[
-    [93,530,546],[172,528,543],[265,526,541],[390,525,540],
-    [492,525,540],[610,526,540],[704,527,541],[812,528,542],
-    [915,526,541],[1070,525,539],[1190,524,538],[1280,523,537],
-    [1417,520,535],[1590,520,535],[1910,520,535],[2290,520,535],
-    [2555,520,535],[2750,520,535],[2860,519,534],[3090,518,535],
-    [3280,519,535],[3500,520,536],[3680,520,537],[3780,520,537],
-    [4050,521,537],[4330,521,537],[4440,522,538],[4553,523,539]
-  ];
-  shape([...beam.map(([x,y])=>[x,y]),...beam.slice().reverse().map(([x,,y])=>[x,y])]);
-  // Post caps, broad faces and shaded sides. Keep the spaces under the rail open.
-  for(const [x,r,y] of [
-    [249,283,512],[453,487,509],[681,715,514],[884,920,512],
-    [1084,1119,510],[1257,1293,509],[1403,1445,501],[1593,1628,508],
-    [1995,2030,508],[2281,2316,508],[2540,2576,508],[2826,2860,508],
-    [3163,3197,508],[3490,3525,511],[3755,3789,511],[4037,4073,510],
-    [4301,4337,511],[4507,4544,538]
-  ]) shape([[x,y+4],[x+8,y],[r-6,y+1],[r,y+4],[r,594],[x,594]]);
-  for(const [x,w] of [[141,21],[351,21],[577,22],[766,22],[1356,21]])
-    path.rect(x,532,w,46);
-  // Near entrance post, including its round finial.
-  shape([[61,514],[67,511],[62,506],[63,498],[69,493],[77,491],[79,486],
-    [85,486],[88,491],[96,495],[99,502],[98,508],[94,511],[100,515],[100,600],[61,600]]);
-  // The lip sits below the foot line. Do not clip the visible deck between posts.
-  const lip=[[95,579],[205,572],[294,570],[482,566],[700,568],[990,567],
-    [1350,565],[1600,566],[2110,566],[2550,566],[3000,566],[3500,569],
-    [3830,569],[4220,569],[4544,570]];
-  shape([...lip,[4544,594],[95,594]]);
-  return path;
+function swap14(){                  // bỏ WebGL: thay bằng một canvas 2D mới
+ const c=deep14.cloneNode(),old=gl14;c.width=W;c.height=H;deep14.replaceWith(c);deep14=c;gl14=kit14=null;lost14=tries14=0;
+ old?.getExtension('WEBGL_lose_context')?.loseContext();   // trả bộ nhớ GPU
+ for(const n in art14)if(!art14[n].near)free14(art14[n]);
+ g14=c.getContext('2d',{alpha:false,willReadFrequently:!!soft99})
 }
-const frontRail=bridgeSilhouette();
-function drawFront(){
-  const dx=railOrigin-Math.round(camX);
-  if(dx+4553<=0||dx+61>=W)return;
-  ctx.save();
-  ctx.translate(dx,0);
-  ctx.clip(frontRail);
-  ctx.translate(-dx,0);
-  drawTiles(ctx,486,600);
-  ctx.restore();
+function build14(){
+ const gl=gl14,make=(type,text)=>{const s=gl.createShader(type);gl.shaderSource(s,text);gl.compileShader(s);return s};
+ const p=gl.createProgram();
+ gl.attachShader(p,make(gl.VERTEX_SHADER,`attribute vec4 a;uniform vec4 q;varying vec2 t,p;
+void main(){t=a.zw;p=a.xy;gl_Position=vec4((a.x+q.x)*q.z-1.,1.-(a.y+q.y)*q.w,0.,1.);}`));
+ gl.attachShader(p,make(gl.FRAGMENT_SHADER,`precision highp float;
+varying vec2 t,p;uniform sampler2D m;uniform vec2 s;uniform vec3 w;uniform float k,c;
+vec4 at(float x,float y){return texture2D(m,vec2(x,y)*s);}
+void main(){
+ vec2 a=t;vec4 q;
+ if(k>2.5){float d=.1*(1.-clamp((length(a-260.)-10.)/250.,0.,1.));gl_FragColor=vec4(vec3(.588,.824,.882)*d,d);return;}
+ if(k>.5){
+  float d=clamp((p.y-400.)/320.,0.,1.),z=.5+3.2*d;
+  a.x-=z*(sin(p.y*.13-w.x)+.45*sin(p.y*.051+w.y));a.y-=.8*d*sin(p.y*.07-w.z);
+ }
+ if(c>.5){
+  float x=a.x-.5,b=floor(x),f=x-b,g=f*f,h=g*f;
+  q=at(b-.5,a.y)*(-.5*f+g-.5*h)+at(b+.5,a.y)*(1.-2.5*g+1.5*h)+at(b+1.5,a.y)*(.5*f+2.*g-1.5*h)+at(b+2.5,a.y)*(-.5*g+.5*h);
+  q=clamp(q,0.,1.);q.rgb=min(q.rgb,q.aaa);
+ }else q=at(a.x,a.y);
+ gl_FragColor=q;
+}`));
+ gl.linkProgram(p);
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS))return false;
+ gl.useProgram(p);
+ const u={};for(const n of ['q','s','w','k','c'])u[n]=gl.getUniformLocation(p,n);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ const slot=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,4,gl.FLOAT,false,0,0);
+ gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.disable(gl.DEPTH_TEST);
+ kit14={u,sheet:new Float32Array(16*96),who:[],how:new Uint8Array(96)};
+ const rows=SEA14.rgb.length/6,data=new Uint8Array(rows*4);
+ for(let i=0;i<rows;i++){for(let j=0;j<3;j++)data[i*4+j]=parseInt(SEA14.rgb.substr(i*6+j*2,2),16);data[i*4+3]=255}
+ kit14.deep={w:1,h:rows,tex:sheet14(1,rows,data)};
+ sized14=-1e9;return true
 }
-let stillBG,stillAt=NaN,previousX=NaN;
-function drawBG4(){
- // Same 1:1 resampling as drawTiles. Reuse only at a stationary camera with no shake.
- if(previousX===camX && shake<.0001 && state==='play'){
-  if(!stillBG){
-   stillBG=mk(W,H);
-   stillBG[0].oncontextlost=()=>{stillBG=null;stillAt=NaN}
+function sheet14(w,h,data){
+ const gl=gl14,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+ for(const [k,v] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data||null);return t
+}
+// Nạp hình: giải nén ở luồng phụ, nhân sẵn độ trong, rồi đưa lên GPU từng dải nhỏ để không khung hình nào phải chờ.
+function wet14(p){for(let i=3;i<p.length;i+=4){const a=p[i];if(a===255)continue;if(a===0){p[i-1]=p[i-2]=p[i-3]=0;continue}p[i-1]=p[i-1]*a/255+.5|0;p[i-2]=p[i-2]*a/255+.5|0;p[i-3]=p[i-3]*a/255+.5|0}return p}
+async function melt14({blob,w,h}){
+ const b=await createImageBitmap(blob),g=new OffscreenCanvas(w,h).getContext('2d',{willReadFrequently:true});
+ g["drawImage"](b,0,0,w,h);b.close();return wet14(g.getImageData(0,0,w,h).data)
+}
+let mill14=null,solo14=typeof Worker!=='function'||typeof OffscreenCanvas!=='function'||typeof createImageBitmap!=='function';
+const line14=[],pour14=[];          // hình chờ giải nén; hình đang đưa lên GPU
+function next14(){
+ if(mill14?.job||!line14.length)return;
+ if(solo14){const [a,turn]=line14.shift();if(a.turn===turn)slow14(a,turn);next14();return}
+ if(!mill14){
+  const url=URL.createObjectURL(new Blob([[wet14,melt14].join('\n')+'\nonmessage=e=>melt14(e.data).then(p=>postMessage(p,[p.buffer]),()=>postMessage(null))'],{type:'text/javascript'}));
+  try{mill14=new Worker(url)}catch{solo14=true;next14();return}finally{setTimeout(()=>URL.revokeObjectURL(url),8000)}
+ }
+ const [a,turn]=line14.shift(),w=mill14;if(a.turn!==turn){next14();return}
+ const over=p=>{
+  if(w.job!==a)return;clearTimeout(timer);w.job=null;
+  if(!p){w.terminate();mill14=null;solo14=true}
+  if(a.turn===turn){if(p){a.px=p;a.row=0;pour14.push(a)}else line14.unshift([a,turn])}
+  next14()
+ },timer=setTimeout(()=>over(null),12000);
+ w.job=a;w.onmessage=e=>over(e.data);w.onerror=e=>{e.preventDefault();over(null)};
+ w.postMessage({blob:a.im.part99,w:a.w,h:a.h})
+}
+async function slow14(a,turn){       // không có luồng phụ: chép từng dải, xen giữa các khung hình
+ try{
+  await a.im.decode();
+  const n=64,[,g]=mk(a.w,n),px=new Uint8Array(a.w*a.h*4);
+  for(let y=0;y<a.h;y+=n){
+   const r=Math.min(n,a.h-y);g.clearRect(0,0,a.w,n);g["drawImage"](a.im,0,y,a.w,r,0,0,a.w,r);
+   px.set(wet14(g.getImageData(0,0,a.w,r).data),y*a.w*4);await new Promise(ok=>setTimeout(ok,4));
+   if(a.turn!==turn)return
   }
-  if(!stillBG[1]||stillBG[1].isContextLost?.()){drawTiles(ctx,0,H);drawWater(ctx);drawRiverFront();return}
-  if(stillAt!==camX){drawTiles(stillBG[1],0,H);stillAt=camX}
-  ctx.drawImage(stillBG[0],0,0);
- }else drawTiles(ctx,0,H);
- previousX=camX;drawWater(ctx);drawRiverFront()
+  a.px=px;a.row=0;pour14.push(a)
+ }catch{if(a.turn===turn)a.busy=2}
+}
+function raise14(room){              // room: số byte được đưa lên GPU trong khung hình này
+ const gl=gl14;
+ while(kit14&&pour14.length&&room>0){
+  const a=pour14[0];if(!a.px){pour14.shift();continue}
+  if(!a.tex)a.tex=sheet14(a.w,a.h);else gl.bindTexture(gl.TEXTURE_2D,a.tex);
+  const n=Math.min(a.h-a.row,Math.max(16,Math.floor(room/a.w/4))),from=a.row*a.w*4;
+  gl.texSubImage2D(gl.TEXTURE_2D,0,0,a.row,a.w,n,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(a.px.buffer,a.px.byteOffset+from,n*a.w*4));
+  a.row+=n;room-=n*a.w*4;
+  if(a.row>=a.h){a.px=null;a.busy=0;a.ok=true;pour14.shift()}
+ }
+}
+function make14(a){
+ a.busy=1;const turn=++a.turn;
+ if(gl14&&!a.near){line14.push([a,turn]);next14();return}
+ solid99(a.im).then(c=>{if(a.turn===turn){a.flat=c;a.busy=0;a.ok=true}else thin99(c)}).catch(()=>{if(a.turn===turn)a.busy=2})
+}
+function free14(a){
+ a.turn++;a.busy=0;a.ok=false;a.px=null;
+ if(a.flat){thin99(a.flat);a.flat=null}
+ if(a.tex){if(kit14)gl14.deleteTexture(a.tex);a.tex=null}
+}
+const gap14=a=>{let g=1e9;for(const [lo,hi] of a.span)g=Math.min(g,Math.max(lo-camX,camX-hi));return g};
+function ready14(){for(const n in art14)if(!art14[n].ok&&art14[n].busy!==2&&gap14(art14[n])<=0)return false;return true}
+// Hình sắp vào khung được chuẩn bị trước, hình đã đi xa trả bộ nhớ. Trả về true khi còn hình đang hiện mà chưa xong.
+function scenery14(){
+ let wait=false;const out=scene==='hall';
+ if(lost14&&performance.now()-lost14>3000)swap14();
+ for(const n in art14){
+  const a=art14[n];if(!a.im)continue;
+  const gap=out?1e9:gap14(a);
+  if(gap>2600){if(a.ok||a.busy)free14(a)}
+  else if(gap<1500){
+   if(!a.ok&&!a.busy&&!(lost14&&!a.near))make14(a);
+   if(gap<=0&&!a.ok&&a.busy!==2)wait=true
+  }
+ }
+ if(gl14&&!lost14)raise14(state==='play'&&panel.hidden?4e5:6e6);
+ if(tries14&&gl14&&kit14&&!lost14&&!wait&&!out&&!pour14.length&&!document.hidden&&(state!=='play'||!panel.hidden)&&ready14()){weigh14();if(tries14||!gl14)wait=true}   // đo chưa xong hoặc vừa đổi cách vẽ: còn phải chờ
+ return wait
+}
+function size14(){                  // canvas GPU theo đúng số điểm ảnh thật của màn hình (tối đa gấp đôi)
+ const now=performance.now();if(now-sized14<700)return;sized14=now;
+ const r=cv.clientWidth*(window.devicePixelRatio||1)/W,k=r>1.04?Math.min(2,r):1,w=Math.round(W*k),h=Math.round(H*k);
+ fine14=k;
+ if(deep14.width!==w||deep14.height!==h){deep14.width=w;deep14.height=h}
+ gl14.viewport(0,0,w,h)
+}
+function paintFar14(sx=0,sy=0,x0=camX){
+ if(!gl14&&!g14)return;
+ if(!seen14){seen14=true;deep14.style.visibility=''}
+ const dy=sy-panWater();
+ if(gl14){if(kit14&&!lost14)shine14(sx,dy,x0);return}
+ g14.setTransform(1,0,0,1,sx,dy);flat14(g14,x0)
+}
+function hide14(){                  // vào đại sảnh: phòng vẽ kín canvas game, không cần nền rừng
+ if(!seen14||!deep14)return;
+ seen14=false;deep14.style.visibility='hidden';ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.restore()
+}
+const drift14=i=>((clock*(12+i*6)+i*500)%(W+600))-560;
+function shine14(sx,dy,x0){         // vẽ bằng GPU
+ const gl=gl14,{u,sheet,who,how,deep}=kit14;let n=0;
+ const quad=(a,x,y,w,h,u0,v0,u1,v1,k)=>{
+  if(n>=96)return;
+  let i=n*16;
+  for(let j=0;j<4;j++){sheet[i++]=j&1?x+w:x;sheet[i++]=j&2?y+h:y;sheet[i++]=j&1?u1:u0;sheet[i++]=j&2?v1:v0}
+  who[n]=a;how[n++]=k
+ };
+ const sea=()=>{
+  quad(deep,-9,SEA14.y,W+18,deep.h,.5,0,.5,deep.h,0);
+  for(const e of far14)if(e.k===2)put(e);
+  const a=art14.song;if(!a.tex||!a.ok)return;
+  for(const [y,f,,h,v] of SEA14.band){
+   let x=-((x0*f)%SEA14.w);if(x>-16)x-=SEA14.w;
+   for(;x<W+16;x+=SEA14.w)quad(a,x,y,SEA14.w,h,SEA14.pad,v,SEA14.pad+SEA14.w,v+h,1)
+  }
+ };
+ const put=e=>{
+  if(x0<e.lo||x0>e.hi||!e.a.ok||!e.a.tex)return;
+  const x=e.x-x0*e.f;if(x>W+16||x+e.w<-16)return;
+  if(e.flip)quad(e.a,x,e.y,e.w,e.h,e.w,0,0,e.h,e.k?1:0);else quad(e.a,x,e.y,e.w,e.h,0,0,e.w,e.h,e.k?1:0)
+ };
+ let wet=x0<lake14,fog=false;
+ const mist=()=>{fog=true;for(let i=0;i<3;i++)quad(deep,drift14(i),140+i*30,520,520,0,0,520,520,3)};
+ for(const e of far14){
+  if(!wet&&e.z>1){wet=true;sea()}
+  if(!fog&&e.z>=10)mist();
+  if(e.k!==2)put(e)
+ }
+ if(!fog)mist();
+ for(const e of ground14)put(e);
+ size14();
+ gl.clearColor(.16,.36,.35,1);gl.clear(gl.COLOR_BUFFER_BIT);
+ gl.bufferData(gl.ARRAY_BUFFER,sheet.subarray(0,n*16),gl.DYNAMIC_DRAW);
+ gl.uniform4f(u.q,sx,dy,2/W,2/H);
+ gl.uniform3f(u.w,clock*2.1%6.283185307,clock*1.3%6.283185307,clock*1.7%6.283185307);
+ gl.uniform1f(u.c,fine14>1?0:1);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ let last=null,kind=-1;
+ for(let i=0;i<n;i++){
+  const a=who[i],k=how[i];
+  if(a!==last){last=a;gl.bindTexture(gl.TEXTURE_2D,a.tex);gl.uniform2f(u.s,1/a.w,1/a.h)}
+  if(k!==kind){
+   if(k===3)gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR);else if(kind===3)gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+   kind=k;gl.uniform1f(u.k,k)
+  }
+  gl.drawArrays(gl.TRIANGLE_STRIP,i*4,4)
+ }
+}
+const rate14=y=>clamp(.08+.92*(y-434)/198,.08,1.8);   // mặt nước ở dòng y trôi nhanh bao nhiêu so với mặt đường
+const sway14=y=>{const d=clamp((y-400)/320,0,1);return (.5+3.2*d)*(Math.sin(y*.13-clock*2.1)+.45*Math.sin(y*.051+clock*1.3))};
+function stamp14(g,e,x){            // một hình bằng lệnh 2D; hình thuộc mặt nước thì lệch từng dải theo sóng
+ const im=e.a.flat||e.a.im;if(!im)return;
+ if(e.flip){g.save();g.translate(x+e.w,0);g.scale(-1,1);x=0}
+ if(!e.k)g.drawImage(im,x,e.y);
+ else for(let r=0;r<e.h;r+=3){
+  const h=Math.min(3,e.h-r);g.drawImage(im,0,r,e.w,h,x+Math.round(sway14(e.y+r))*(e.flip?-1:1),e.y+r,e.w,h)
+ }
+ if(e.flip)g.restore()
+}
+let ebb14=null;
+function flat14(g,x0){              // các lớp xa bằng lệnh 2D
+ const put=e=>{if(x0<e.lo||x0>e.hi)return;const x=Math.round(e.x-x0*e.f);if(x<=W+8&&x+e.w>=-8)stamp14(g,e,x)};
+ let wet=x0<lake14,fog=false;
+ const sea=()=>{
+  if(!ebb14){
+   const [c,t]=mk(8,SEA14.rgb.length/6);
+   for(let i=0;i<c.height;i++){t.fillStyle='#'+SEA14.rgb.substr(i*6,6);t.fillRect(0,i,8,1)}
+   ebb14=c
+  }
+  g.drawImage(ebb14,0,0,8,ebb14.height,-9,SEA14.y,W+18,ebb14.height);
+  for(const e of far14)if(e.k===2)put(e);
+  const im=art14.song.flat||art14.song.im;if(!im)return;
+  for(const [y,f,mid,h,v] of SEA14.band){
+   let x=Math.round(-((x0*f)%SEA14.w)+sway14(mid));if(x>-8)x-=SEA14.w;
+   for(;x<W+8;x+=SEA14.w){const a=Math.max(0,-8-x),b=Math.min(SEA14.w,W+8-x);if(b>a)g.drawImage(im,SEA14.pad+a,v,b-a,h,x+a,y,b-a,h)}
+  }
+ };
+ for(const e of far14){
+  if(!wet&&e.z>1){wet=true;sea()}
+  if(!fog&&e.z>=10){fog=true;mist(g)}
+  if(e.k!==2)put(e)
+ }
+ if(!fog)mist(g);
+ for(const e of ground14)put(e)
+}
+function near14(g,list,x0=camX){    // các lớp che trước nhân vật, nằm trên canvas game
+ for(const e of list){
+  if(x0<e.lo||x0>e.hi)continue;
+  const u=e.x-x0*e.f,x=gl14?u:Math.round(u);   // mặt đường trôi lẻ điểm ảnh thì lan can cũng vậy, không lệch nhau
+  if(x<=W+8&&x+e.w>=-8)stamp14(g,e,x)
+ }
+}
+function whole14(g){flat14(g,camX);near14(g,low14)}   // trọn cảnh trên một canvas (trang xem riêng từng động tác)
+function drawBG4(sx=0,sy=0){
+ ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);ctx.restore();
+ paintFar14(sx,sy);drawRiverFront()
+}
+function drawFront(){near14(ctx,rail14)}
+function drawTip14(){near14(ctx,tip14)}
+// Vệt sáng cộng màu: canvas game nay trong suốt ở phần nền, nên lót thêm một lượt phía dưới để sáng như cũ.
+function glow14(draw){
+ ctx.globalCompositeOperation='lighter';draw();
+ if(scene!=='hall'){ctx.globalCompositeOperation='destination-over';draw()}
 }
 // ---- đoạn sông có bè (build_river.py): mặt nước lặp, bè nổi dập dềnh, bờ bên kia
 const RV = S.river || null;
@@ -987,13 +1194,14 @@ function drawRaftWater() {
     ctx.globalAlpha = 1;
   }
 }
-function drawWaterLip() {   // vẽ lại mặt nước của nền (mờ) phủ lên phần chìm của bè / người rơi xuống sông
-  if (!RV || camX + W < RV.pierEnd || camX > RV.bank.solid) { drawParts('water'); return; }
+function drawWaterLip() {   // mặt nước phủ lên phần chìm của bè / người rơi xuống sông
+  if (!RV || camX + W < RV.pierEnd || camX > RV.bank.solid) { near14(ctx,low14); drawParts('water'); return; }
   const y0 = GROUND + RV.waterTop + 10, a = Math.max(0, RV.pierEnd - 80 - camX), b = Math.min(W, RV.bank.solid - 40 - camX);
-  if (b <= a) { drawParts('water'); return; }
-  ctx.save(); ctx.beginPath(); ctx.rect(a,y0,b-a,H+panWater()-y0);ctx.clip();
-  ctx.globalAlpha=.72-.33*panWater()/82;
-  drawWater(ctx,y0);ctx.restore();
+  if (b <= a) { near14(ctx,low14); drawParts('water'); return; }
+  // Nước nằm ở canvas dưới: rút bớt độ đậm của phần chìm (bè, người) đúng bằng độ phủ của nước là nước lộ qua như trước.
+  ctx.save();ctx.globalCompositeOperation='destination-out';ctx.globalAlpha=.72-.33*panWater()/82;
+  ctx.fillStyle='#000';ctx.fillRect(a,y0,b-a,H+panWater()-y0);ctx.restore();
+  near14(ctx,low14);   // chân đá sát mép nước, gần người xem hơn người bơi
   if(panWater()){
     const sea=ctx.createLinearGradient(0,y0,0,H+panWater());
     sea.addColorStop(0,'rgba(1,108,116,0)');sea.addColorStop(1,'rgba(3,40,54,.63)');
@@ -1132,15 +1340,16 @@ function updLeaves(dt) {
     l.x += l.vx * dt; l.y += l.vy * dt; l.r += l.vr * dt;
     if (l.y < LEAF_Y0) { l.y = LEAF_Y0; l.vy = 0; } if (l.y > LEAF_Y1) { l.y = LEAF_Y1; l.vy = 0; }
     if (l.x < x0) { l.x = x0; l.vx = 0; } if (l.x > x1) { l.x = x1; l.vx = 0; }
-    if (Math.abs(l.vx) > 35 && Math.random() < dt * 1.2) parts.push({ k: 'ripple', x: l.x, y: l.y + 2, l: 0, m: 1.1, r: 12 });
+    if (Math.abs(l.vx) > 35 && Math.random() < dt * 1.2) parts.push({ k: 'ripple', x: camX + leafX(l), y: l.y + 2, l: 0, m: 1.1, r: 12 });
   }
 }
+const leafX = (l) => 560 + (l.x - camX - 560) * rate14(l.y);   // trôi cùng tốc độ với dải nước đang chở lá
 function drawLeaves(front) {     // front=false: lá phía sau đường bơi (vẽ trước người); true: lá phía trước (vẽ đè lên phần chìm)
   if (!LEAVES.length) return;
   const yl = GROUND + RV.waterTop + 10, im = IMG.leaves, t = clock;
   for (const l of LEAVES) {
     if ((l.y >= yl) !== front) continue;
-    const x = l.x - camX; if (x < -80 || x > W + 80) continue;
+    const x = leafX(l); if (x < -80 || x > W + 80) continue;
     const d = clamp((l.y - 400) / 320, 0, 1), dx = (0.5 + 3.2 * d) * (Math.sin(l.y * 0.13 - t * 2.1) + 0.45 * Math.sin(l.y * 0.051 + t * 1.3));   // lắc theo gợn nước như nền
     ctx.save(); ctx.translate(x + dx, l.y + Math.sin(t * 1.4 + l.ph) * 1.2); ctx.scale(1, 0.45); ctx.rotate(l.r); ctx.scale(1, 1 / 0.45);
     ctx.drawImage(im, l.sx, l.sy, l.w, l.h, -l.w / 2, -l.h / 2, l.w, l.h); ctx.restore();
@@ -1599,18 +1808,18 @@ function bands99(w,h,r,edges,hole){
 }
 const mistBands99=bands99(520,520,260,[0,24,64,120,400,456,496,520],false),edgeBands99=bands99(1280,720,324,[0,86,146,226,494,574,634,720],true);
 let mistPlate;
-function mist(){
+function mist(g){
  if(!mistPlate){
-  const [cv,t]=mk(520,520),g=t.createRadialGradient(260,260,10,260,260,260);
-  g.addColorStop(0,'rgba(150,210,225,.10)');g.addColorStop(1,'rgba(150,210,225,0)');
-  t.fillStyle=g;t.fillRect(0,0,520,520);mistPlate=cv;
+  const [cv,t]=mk(520,520),c=t.createRadialGradient(260,260,10,260,260,260);
+  c.addColorStop(0,'rgba(150,210,225,.10)');c.addColorStop(1,'rgba(150,210,225,0)');
+  t.fillStyle=c;t.fillRect(0,0,520,520);mistPlate=cv;
  }
- ctx.save();ctx.globalCompositeOperation='screen';
+ g.save();g.globalCompositeOperation='screen';
  for(let i=0;i<3;i++){
-  const x=((clock*(12+i*6)+i*500)%(W+600))-560;
-  if(x<W && x>-520)for(const [a,b,w,h] of mistBands99)ctx.drawImage(mistPlate,a,b,w,h,Math.round(x)+a,140+i*30+b,w,h);
+  const x=drift14(i);
+  if(x<W && x>-520)for(const [a,b,w,h] of mistBands99)g.drawImage(mistPlate,a,b,w,h,Math.round(x)+a,140+i*30+b,w,h);
  }
- ctx.restore();
+ g.restore();
 }
 const BG = {};
 function wrapDraw(x, r, fn) { fn(x); if (x < r) fn(x + LW); if (x > LW - r) fn(x - LW); }
@@ -1950,7 +2159,7 @@ function pairDraw57(x,y,face,a,flash=0){
  if(a.under){
   // The entering dog goes behind the forward sandal, then over the far one.
   const dog=()=>art57('duck',i,a.b.x-camX,y,-a.b.face);
-  dog();art57('step',i,x,y,face);
+  dog();dat15(x,y);art57('step',i,x,y,face);
   if(i>=9){
    ctx.save();ctx.beginPath();ctx.rect(x-(face>0?420:0),y-118,420,123);ctx.clip();dog();ctx.restore()
   }
@@ -2385,6 +2594,7 @@ function drawPaw98(a){
  const {b,d,f}=a,x=b.x-camX,p=P.x-camX;
  const j=f<6?Math.max(12+Math.min(3,a.start98),resist98[f]):resist98[f];
  biPaw98(j,x,GROUND,d,0,1);
+ dat15(p,GROUND-P.z);
  if(f<brace98.length)return drawSprite('guard94','a',21+brace98[f],p,GROUND-P.z,d,1,0,1,null);
  drawFall(P,p,GROUND-P.z,1)
 }
@@ -2549,7 +2759,7 @@ function drawPin75(a){
  }else{
   const j=clamp(f-48,12,29);
   small57(a.b,a.b.x-camX,GROUND,1);
-  drawSprite('guard74','join',j,a.grip-camX,GROUND,d,S.guard74.fr[j][6],0,1,null);
+  dat15(a.grip-camX,GROUND);drawSprite('guard74','join',j,a.grip-camX,GROUND,d,S.guard74.fr[j][6],0,1,null);
  }
  if(f<66){
   const prop=blade74({elapsed:a.elapsed+5/30,phase:0,dir:d,x:a.start,dest:a.grip});
@@ -2667,19 +2877,19 @@ function drawTail77(a){
  const {b,d,f}=a,x=b.x-camX,y=GROUND,p=P.x-camX;
  if(f<0){
   small57(b,x,y,1);
-  if(a.move==='strike')drawSprite('pcharge','strike',Math.min(11,a.pose+Math.floor(a.lead*29)),p,y,d,1,0,1,null);
-  else if(a.move==='dash')drawSprite('ncrouch','dash',Math.min(15,a.pose+Math.floor(a.lead*30)),p,y,d,1,0,1,null);
-  else drawSprite('hero',P.anim,P.frame,p,y,d,1,0,1,null);
+  if(a.move==='strike')vao15(a,.16,'duoi',-270,'pcharge/strike',Math.min(11,a.pose+Math.floor(a.lead*29)));
+  else if(a.move==='dash')vao15(a,.16,'duoi',-270,'ncrouch/dash',Math.min(15,a.pose+Math.floor(a.lead*30)));
+  else vao15(a,.16,'duoi',-270,'hero/'+P.anim,P.frame);
   return
  }
  if(f<40){
   const r=S.tail77.fr;
   drawSprite('tail77','pull',f,x,y,d,r[f][6],0,1,null);
-  if(f>=25)drawSprite('tail77','fall',f-25,p,y,d,r[f+15][6],0,1,null);
+  if(f>=25){dat15(p,y);drawSprite('tail77','fall',f-25,p,y,d,r[f+15][6],0,1,null)}
   return
  }
  small57(b,x,y,1);
- drawSprite('namfall','a',f-25,p,y,d,S.namfall.sizes[f-25],0,1,null)
+ dat15(p,y);drawSprite('namfall','a',f-25,p,y,d,S.namfall.sizes[f-25],0,1,null)
 }
 let reel77=null,paused77=false;
 function preview77(dt){
@@ -2719,18 +2929,18 @@ function preview77(dt){
 // Each route ends at the downward pressure pose, never at a new wind-up.
 
 const blade96={
- sky:    [15,16,17,18,19,20,21,22,23,24,'drive:19','slashd:9'],
- slashu: [7,8,9,10,11,12,13,14,15,16,'drive:19','slashd:9'],
- slashh: [8,9,10,11,12,13,14,15,'drive:20','drive:19','slashd:8','slashd:9'],
- drive:  [14,15,16,17,18,19,20,21,20,19,'slashd:8','slashd:9'],
- sweep:  [16,17,18,19,20,21,20,19,18,17,'slashd:13','slashd:12'],
+ sky:    [15,16,17,18,19,20,21,22,23,24,25,'kneel:2'],
+ slashu: [7,8,9,10,11,12,13,11,9,8,'block:0','kneel:2'],
+ slashh: [8,9,10,11,12,13,14,15,'drive:20','drive:21','drive:23','kneel:2'],
+ drive:  [14,15,16,17,18,19,20,21,22,23,24,'kneel:2'],
+ sweep:  [16,17,18,19,20,21,20,19,18,17,4,3],
  slashd: [8,9,10,11,12,13,14,14,13,12,11,10],
- dash:   [6,7,8,9,10,11,12,13,14,15,'slashd:8','slashd:9'],
+ dash:   [6,7,8,9,10,11,12,13,14,'stand:10','stand:12','sky:2'],
  strike: [3,4,5,6,7,8,9,10,11,'slashd:12','slashd:11','slashd:10'],
- jattack:[13,14,15,16,17,18,19,20,21,'slashd:12','slashd:11','slashd:10'],
- gslash: [8,9,10,11,12,'jattack:18','jattack:19','jattack:20','jattack:21','slashd:12','slashd:11','slashd:10']
+ jattack:[13,14,15,16,17,18,19,20,21,20,'slashu:2','kneel:2'],
+ gslash: [8,9,10,11,12,'jattack:18','jattack:19','jattack:20','jattack:21','jattack:20','slashu:2','kneel:2']
 };
-const pose96=(k,i)=>[({dash:'ncrouch',strike:'pcharge',gslash:'gslash'})[k]||'hero',k,i];
+const pose96=(k,i)=>[({dash:'ncrouch',strike:'pcharge',gslash:'gslash',kneel:'low52',stand:'low52'})[k]||'hero',k,i];
 function lead96(a){
  const k=a.gl?'gslash':a.move==='attack'?P.anim:a.move;
  const f=a.gl?P.gsF:a.move==='attack'?P.frame:a.pose;
@@ -2777,7 +2987,7 @@ function stepBite96(a,dt){
  const duration=2*338/G,t=duration*.69;
  P.z=t*(338-G*t*.5);
  flyBack(P,-d,false,false,0);P.vx=-d*430;P.vz=338-G*t;
- Object.assign(P.tumble,{giant:true,startX:P.x,t,duration,i:Math.floor(11*t/duration)});
+ Object.assign(P.tumble,{giant:true,startX:P.x,t,duration,i:Math.floor(11*t/duration)});ra15('ghira',b.x-290*d,d);
  if(a.t>1e-7)tickFall(P,a.t)
 }
 function drawBite96(a){
@@ -2785,7 +2995,7 @@ function drawBite96(a){
  if(f<12){
   const [sh,k,i]=a.entry96[f];
   drawSprite('catch96','a',f,x,GROUND,d,1,0,1,null);
-  drawSprite(sh,k,i,P.x-camX,GROUND-P.z,d,1,0,1,null);
+  can15(a,sh+'/'+k,i,f+a.t/beat96[f],2/60,4,a.root+d*(S.moc15['cap/ghi'][0]-255+pair96[0][1]));
   return
  }
  const [frame,offset]=pair96[f-12];
@@ -2861,17 +3071,18 @@ function stepCounter93(dt){
  P.x=b.x-d*(260-35*slide62(f,1,12)+68*slide62(f,21,30));
  if(f<30)return;
  releaseCounter96(a);
- slideOut94(a)
+ slideOut94(a);ra15(a.art==='swat94'?'swatra':'rushra',b.x-262*d,d);P.tumble.tu15=a.art==='swat94'?22:21
 }
 function drawCounter93(a){
  if(a.entry96)return drawBite96(a);
  const {b,d,f}=a,x=b.x-camX,p=P.x-camX;
  if(f<0){
   small57(b,x,GROUND,1);
-  if(a.move==='strike')drawSprite('pcharge','strike',Math.min(11,a.pose),p,GROUND,d,1,0,1,null);
-  else if(a.move==='dash')drawSprite('ncrouch','dash',Math.min(15,a.pose),p,GROUND,d,1,0,1,null);
-  else if(a.gl)drawSprite('gslash','gslash',P.gsF,p,GROUND-P.z,d,1,0,1,null);
-  else drawSprite('hero',P.anim,P.frame,p,GROUND-P.z,d,1,0,1,null);
+  const k=a.art==='rush94'?'rush':'swat';
+  if(a.move==='strike')vao15(a,a.intro,k,-262,'pcharge/strike',Math.min(11,a.pose));
+  else if(a.move==='dash')vao15(a,a.intro,k,-262,'ncrouch/dash',Math.min(15,a.pose));
+  else if(a.gl)vao15(a,a.intro,k,-262,'gslash/gslash',P.gsF);
+  else vao15(a,a.intro,k,-262,'hero/'+P.anim,P.frame);
   return
  }
  drawSprite(a.art,'a',f,x,GROUND,d,1,0,1,null)
@@ -2923,7 +3134,7 @@ function raising103(b){
 }
 function roofStep103(a,dt){
  const {b,d}=a;
- a.t+=dt;
+ a.t+=dt*(a.f<6?a.cham||1:1);
  while(a.t+1e-8>=1/30){
   a.t-=1/30;
   const f=++a.f;
@@ -2951,7 +3162,7 @@ function roofStep103(a,dt){
  }
  const f=a.f,q=f+30*a.t;
  const gap=roofGap103[f]+((roofGap103[f+1]??330)-roofGap103[f])*(q-f);
- const u=slide62(q,a.first,6);
+ const u=slide62(q,a.first,6);if(a.b0!=null)b.x=a.b0+(a.bx-a.b0)*u;
  // Bi stepped back to 255 px before planting its feet, so the wall leaves room for the press.
  P.x=clamp(a.px+(a.bx-d*gap-a.px)*u,HX+HALL_EDGE,HX+W-HALL_EDGE)
 }
@@ -2960,7 +3171,7 @@ function roofDraw103(a){
  drawSprite('roof94','a',f,b.x-camX,GROUND,d,1,0,1,null);
  if(f<6||f>=24){
   const n=a.late&&f<6?Math.min(5,(f-a.first)*2+(a.first===4?1:3)+Math.floor(a.t*60)):f;
-  drawSprite('roof94','a',f<6?30+n:36+f-24,P.x-camX,GROUND,d,1,0,1,null)
+  dat15(P.x-camX,GROUND);drawSprite('roof94','a',f<6?30+n:36+f-24,P.x-camX,GROUND,d,1,0,1,null)
  }
 }
 const onlyPaw98=new URLSearchParams(location.search).has('xemvabi');
@@ -2996,6 +3207,8 @@ function catchJaw78(b){
   // No held lead or reset to the upright pose. Keep the scoring window.
   const first=b.frame>=15?5:4;
   Object.assign(latch,{first,f:first,perfect,late:b.frame>=14});
+  const thieu=Math.max(0,255-gap),lui=Math.max(0,Math.min(along+thieu*.4,W-172)-along),nen=(6-first)/30;
+  latch.b0=b.x;latch.bx=b.x+d*lui;latch.cham=nen/clamp(Math.abs(255-gap-lui)/750,nen,.16);
   if(perfect)score+=150;
   return true
  }
@@ -3055,14 +3268,14 @@ function drawJaw78(a){
  if(f<0){
   paintBi63(b,x,GROUND,1);
   const guard=a.art?a.guard:Math.max(0,Math.floor(7*(1-a.lead/.14)));
-  drawSprite('hero','block',a.lead<.023?a.guard:guard,p,GROUND,d,1,0,1,null);
+  vao15(a,.14,'ham',-267,'hero/block',a.lead<.023?a.guard:guard);
   return
  }
  if(a.art)return roofDraw103(a);
  const meta=S.jaw78;
  drawSprite('jaw78','hold',f,x,GROUND,d,meta.fr[f][6],0,1,null);
  const j=f-40+meta.anims.fling.count;
- if(j>=0)drawSprite('jaw78','fling',j,p,GROUND-P.z,d,meta.fr[40+j][6],0,1,null)
+ if(j>=0){dat15(p,GROUND-P.z);drawSprite('jaw78','fling',j,p,GROUND-P.z,d,meta.fr[40+j][6],0,1,null)}
 }
 let clip78=null,paused78=false;
 function preview78(dt){
@@ -3647,7 +3860,7 @@ function roomTick63(dt){
  const w=wind63;
  if(w){
   w.t+=dt;
-  if(!w.hit&&w.t>=Math.abs(P.x-HX-w.x)/2400){
+  if(!w.hit&&w.t>=Math.abs(P.x-HX-w.x)/2400&&!(P.state==='roll'&&P.rollF>3&&P.rollF<17)){
    w.hit=true;brace63(P,Math.sign(P.x-HX-w.x)||w.away,w.force*clamp(634-w.dist*.22,345,610))
   }
   if(w.t>1.44)wind63=null
@@ -3832,6 +4045,7 @@ function special69(e){
   return [b.sheet,b.key,b.f,-b.dir,e.quang?1:e.scale||1]
  }
 }
+const neo69={back:22,face:22,hip:28};
 function paint69(e,a,x,y,alpha){
  const [sheet,key,f,dir,scale]=a,k='c_'+key,m=S[sheet];
  const r=m.fr[m.anims[k].start+f];
@@ -4010,11 +4224,12 @@ function signal67(b){
 }
 function look67(){
  // Only replace a free idle pose. Never consume a control or hide a hit.
- if(P.state!=='idle'||P.sheet!=='hero'||P.z>0||P.tumble||P.carryE||P.qc||P.wind63)return null;
+ if(P.state!=='idle'||P.anim!=='idle'||P.sheet!=='hero'||P.z>0||P.tumble||P.carryE||P.qc||P.wind63)return P.so15=null;   // đang chạy thì cứ chạy, không trượt đi trong dáng sợ
  const b=enemies.find(o=>o.bi&&o.state==='grow');
- if(!b)return null;
- const f=b.frame+b.ft*ANIM.bi.grow.fps;
- return {key:'fear',frame:clamp(Math.floor(f),0,29),dir:Math.sign(b.x-P.x)||P.face}
+ if(!b)return P.so15=null;
+ const f=clamp(Math.floor(b.frame+b.ft*ANIM.bi.grow.fps),0,29),t=gio15(),s=P.so15??={t,f:0};
+ s.f=Math.min(f,s.f+70*clamp(t-s.t,0,.1));s.t=t;   // dừng lại xem giữa chừng: sợ từ đầu, đuổi dần cho kịp Bi
+ return {key:'fear',frame:Math.floor(s.f+1e-6),dir:Math.sign(b.x-P.x)||P.face}
 }
 function pose67(e){
  if(scene!=='hall'||!IMG.hall67)return null;
@@ -5043,7 +5258,7 @@ function drawFall(e,x,y,alpha){
    drawSprite(alt.nm,alt.a,r.i,x,y,e.face,m.sizes[i],Math.min(.68,e.flash),alpha,null);
    return
  }
- const name=r.prone?'namprone':e===P?'namfall':'qfall',i=r.seated94&&r.i<15?30-r.i:r.i-(alt&&!r.prone?4:0);
+ const name=r.prone?'namprone':e===P?'namfall':'qfall',i=r.seated94&&r.i<15?ngoi15(r):r.i-(alt&&!r.prone?4:0);
  drawSprite(name,'a',i,x,y,e.face,S[name].sizes[i],Math.min(.68,e.flash),alpha,null)
 }
 
@@ -5333,11 +5548,11 @@ function riposteHit(e,c){
 // from the real leap before switching to the shared contact drawing.
 function drawStrike52(p,x,y,alpha){
  const m=S.strike52,i=p.pF,r=m.fr[i],s=m.sizes[i];
- if(i>=12)return drawSprite('strike52','pierce',i,x,y,p.face,s,0,alpha,null);
+ dat15(x,y);drawSprite('strike52','pierce',i,x,y,p.face,s,0,alpha,null);
+ if(i>=12)return;
  const delta=(1-i/12)**2;
  const target=p.target52;
  ctx.save();ctx.translate(x,y);ctx.scale(p.face*s,s);ctx.globalAlpha=alpha;
- cellBlit(ctx,'strike52',i,false,0,0);
  const j=m.anims.leap.start+i;
  cellBlit(ctx,'strike52',j,false,delta*(target.startGap-260)/s,delta*(64-target.z0)/s);
  ctx.restore()
@@ -5903,7 +6118,7 @@ function riverPreview89(row,cf){
  const u=!fall?0:follow?1:smooth01(clamp((cf-c.from/1000-1.49)/.52,0,1));
  camX=r.x+r.w-488;
  ctx.save();ctx.beginPath();ctx.rect(0,96,W,503);ctx.clip();
- ctx.save();ctx.translate(0,-121);drawTiles(ctx,217,H);drawWater(ctx,217);ctx.restore();
+ ctx.save();ctx.translate(0,-121);whole14(ctx);ctx.restore();
  ctx.drawImage(IMG.raft,488-r.w,deck-r.ay,r.w,r.h);
  if(lead){
   const k=clamp((cf*30-.5)/(leadCount90-1),0,1);
@@ -5984,6 +6199,7 @@ function damagePlayer(dmg, src, proj, edge) {
   
   if (P.inv > 0 || P.state === 'dead' || P.state === 'pierce' || cine || latch || trans) return false;
   const oblique69=Math.abs(P.vx)>105||Math.abs(P.x-src.x)<51;
+  if(P.state==='turn'&&P.frame>=9||P.state==='rturn'&&(P.rtF||0)>=8)P.face=-P.face;   // đã xoay quá nửa người
   const beforeImpact=P.face,contact=contactPoint(P,src,proj,edge);
   // Test the side before the hit turns Nam. Enemy projectiles use their direction of travel.
   const giantHit=src.sheet==='bigbi'&&!proj&&!!attacks63[src.anim];
@@ -6010,7 +6226,7 @@ function damagePlayer(dmg, src, proj, edge) {
       else if(src.sheet==='bigbi'){giantPain63(src,P.face,400,false);src.flash=.66}
       else if(src.chu){hitChu62(src,P.face,320,'mid');src.flash=.86}
       else if (!proj) { src.state = 'hurt'; src.hurtT = 1.0; setAnim(src, 'hurt'); src.vx = P.face * 320; src.flash = 1; }
-    } else { sfx('clang'); burst(bx, by, -P.face, 8, false); P.x -= P.face * 14; shake = Math.max(shake, 4); }
+    } else { sfx('clang'); burst(bx, by, -P.face, 8, false); day15(-P.face * 14); shake = Math.max(shake, 4); }
     return true;
   }
   P.slip=null;P.fold=null;P.cutPending=false;
@@ -6030,6 +6246,10 @@ function damagePlayer(dmg, src, proj, edge) {
   }
   const contactY=GROUND-hz(P)-contact.h;
   burst(contact.x,contactY,dir,8,false);bleed(contact.x,contactY,dir,false);
+  if(P.wj?.up&&P.wet&&P.z<0){   // đang bật khỏi mặt nước: mất máu nhưng vẫn bật lên nốt
+    if(P.hp>0){P.face=beforeImpact;return true}
+    P.wj=null;P.dip=false;P.z=Math.max(P.z,swimZ());P.vz=0
+  }
   if (P.sheet==='swim'||P.sheet==='cling'){
     if(P.hp>0){startRiverHit(P,beforeImpact,contact.zone,contact.rear,
      !!(src.croc&&src.biter85&&contact.rear&&P.wet&&P.sheet==='swim'));return true}
@@ -6063,7 +6283,7 @@ function damagePlayer(dmg, src, proj, edge) {
 function landDust(e) { return e.state !== 'stomp' && e.vz < 0 && (e.vz < -500 || (e === P && (e.airT || 0) > 0.3)); }
 function landSc(e) { return clamp(-e.vz / 900, 0.6, 1); }
 function phys(e, dt) {
-  const ox = e.x;
+  const ox = e.x;if(e===P)muot15(P,dt);
   // Don't lunge through the pivot before the active sword frame.
   if(e===P&&P.vx*P.face>0&&scene==='hall'&&(P.state==='attack'||P.state==='dash')){
     const b=rearTarget79();
@@ -6213,6 +6433,7 @@ function plungePose(p,x,y,s,alpha){
  if(w.slam&&i===0){
   drawSprite('ncrouch','stomp',8,x,y+swimZ()+RV.waterTop+w.over+u*w.speed/30,p.face,s,p.flash,alpha,null);return
  }
+ if(w.roi&&i<2){drawSprite('prhit','raftfall',Math.min(23,Math.floor(w.roi+u*2)),x+(X+2)*p.face,y+Y+150,p.face,s,p.flash,alpha,null);return}   // ngã khỏi bè: chìm tiếp trong dáng ngã
  if(i===0){
   const j=Math.max(0,Math.min(11,w.entry-15));
   airPose(24+j,x+(X-42)*p.face,y+Y+194,p.face,s,p.flash,alpha);return;
@@ -6292,7 +6513,7 @@ function swimPhys(p, ox) {
   const zs = swimZ();
   if (!p.wet) { resetRiverAir(p);p.depth=0;p.diving=false;p.wet = true; p.dip = true; p.splashed = false; p.vz = Math.max(p.vz, -520); }
   if (p.dip && !p.splashed && p.vz <= 0 && p.z <= -RV.waterTop) { p.splashed = true; if (p.stompW && mainVar('fxstompw')) stompWater(p.x); else splash(p.x, 1.2); p.stompW = false;   // té nước đúng lúc chân chạm mặt nước
-    if (p === P && S.namwf && S.swim && p.sheet === 'hero' && p.state !== 'dead' && p.state !== 'rfall' && !p.wj) { const entry={f:0,entry:clamp(p.frame,15,22),speed:clamp(-p.vz,235,520),y:zs-p.z-194};
+    if (p === P && S.namwf && S.swim && p.sheet === 'hero' && p.state !== 'dead' && p.state !== 'rfall' && !p.wj) { const entry={f:0,entry:clamp(p.frame,15,22),speed:clamp(-p.vz,235,520),y:zs-p.z-194,roi:p.roi15||0};p.roi15=0;
       p.dip = false; p.z = zs; p.vz = 0; p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; setAnim(p, 'swim'); p.wf=entry;p.fallPhase=0; p.ghost = null; p.str = null; } }
   if (p.dip) { if (p.vz <= 0) { p.vz = Math.max(p.vz, -520); if (p.z <= zs - DIP_C) { p.dip = false; p.z += DIP_C; p.vz = 0; if (S.swim) { ghostOf(p, -DIP_C); p.tab = p.sheet = 'swim'; p.anim = ''; p.rev = false; setAnim(p, (keys.right || keys.left) ? 'swim' : 'idle'); } } } }
   else if (p.vz <= 0) { p.vz = Math.max(p.vz, -340); if (p.z <= zs + 6) { p.z = zs + Math.sin(clock * 2.4) * (p.diving?1:3) - (p.jo || 0) - (p.depth||0); p.vz = 0; } }
@@ -6471,6 +6692,7 @@ function drawCrowPose(p,x,y,alpha){
   const jump=p.state==='qjump', frame=jump?p.qJ:standFrame(p);
   const landing=!jump && frame===0, cols=jump||landing?6:4, i=landing?35:frame,k=1/1.17;
   const sheet=jump||landing?IMG.cqua.jump:IMG.cqua.stand;
+  if(ve15){ve15=0;const k=jump||landing?'qua/jump':'qua/stand';return lop15(k,i,k,i,x,y,p.face,0,alpha,null)}
   ctx.save();ctx.translate(x,y-(jump?QJ_TUCK[i]:0));ctx.scale(p.face,1);ctx.globalAlpha=alpha;
   blit(ctx,sheet,false,(i%cols)*384,Math.floor(i/cols)*352,384,352,
     -187*k,-335*k,384*k,352*k);
@@ -6478,7 +6700,7 @@ function drawCrowPose(p,x,y,alpha){
 }
 function beginJump(p) {
   p.jump70=(p.jump70||0)+1;
-  p.airOpen=0;p.airCycle=0;p.airExit=0;p.airRun=p.anim==='run';
+  p.airOpen=0;p.airCycle=0;p.airExit=0;p.airRun=p.anim==='run'&&!(p.runLead>0);
   p.vz=JUMPV; sfx('jump');
   if (dusty(p.x)) fx(jumpFx(),p.x,1,26,p.vx);
   else if ((p.base||0)>0) raftKick(p.x,-420);
@@ -6612,6 +6834,7 @@ function gust(kind,i,x,y,w){
 }
 function drawCrowToss(p,x,y,alpha){
   const i=tossFrame(p);
+  if(ve15){ve15=0;return lop15('qua/toss',i,'qua/toss',i,x,y,p.face,0,alpha,null)}
   ctx.save();ctx.translate(x,y);ctx.scale(p.face,1);ctx.globalAlpha=alpha;
   blit(ctx,IMG.cqua.toss,false,(i%8)*416,Math.floor(i/8)*352,416,352,
     -194/1.17,-335/1.17,416/1.17,352/1.17);
@@ -6695,17 +6918,17 @@ function updQua(p,dt){
  if(p.state==='qgo'){
    if(c.st!=='dead'||c.sink){p.qc=null;p.state='idle';return false}
    const d=p.goX-p.x,dir=Math.sign(d);
-   if(Math.abs(d)<=3){
+   if(Math.abs(d)<=3&&(p.anim==='run'||p.anim==='brake'||p.cho15>0)){   // đưa kiếm về trước người đã
+     if(p.anim!=='idle'){setAnim(p,'idle');p.cho15=.075}
+     p.x=p.goX;p.vx=0;p.face=p.qf;p.cho15-=dt;
+   }else if(Math.abs(d)<=3){
      p.x=p.goX;p.vx=0;p.face=p.qf;c.st='held';p.gw=0;
      setQuaSheet(true);setAnim(p,'qpick');p.state='qpick';sfx('swoosh');
    }else if(mv&&mv!==dir&&mv!==p.qf){
      p.qc=null;p.state='idle';p.vx=0;
    }else{
      p.face=p.qf;
-     p.vx=dir*Math.min(SPEED,Math.abs(d)/dt,Math.sqrt(2*2300*Math.abs(d)));
-     if(Math.abs(d)>25&&dir===p.qf){setAnim(p,'run');adv(p,dt)}
-     else if(p.anim==='run'||p.anim==='brake'){setAnim(p,'brake');adv(p,dt)}
-     else setAnim(p,'idle');
+     p.cho15=0;toi15(p,d,dt);
    }
    phys(p,dt);return true;
  }
@@ -6853,12 +7076,14 @@ function updCarry(p,dt,onG){
      adv(p,dt);if(p.done)beginHaul(p);
    }else{
     const d=p.goX-p.x;
-    if(Math.abs(d)<=5){
+    if(Math.abs(d)<=3){
      p.x=p.goX;p.vx=0;
-     if(p.face!==t.face){p.state='cturn';setAnim(p,'turnf')}
+     if(p.anim==='run'||p.anim==='brake'){setAnim(p,'idle');p.cho15=.075}   // đưa kiếm về trước người đã
+     if(p.cho15>0)p.cho15-=dt;
+     else if(p.face!==t.face){p.state='cturn';setAnim(p,'turnf')}
      else beginHaul(p);
     }else if(mv&&mv!==Math.sign(d)){releaseCarry();return}
-    else{p.face=Math.sign(d);p.vx=p.face*Math.min(SPEED,Math.abs(d)/dt);setAnim(p,'run');adv(p,dt)}
+    else{if(Math.abs(d)>25)p.face=Math.sign(d);p.cho15=0;toi15(p,d,dt)}
    }
    phys(p,dt);return;
  }
@@ -6898,11 +7123,11 @@ function updCarry(p,dt,onG){
  phys(p,dt);
 }
 function drawHaul(p,x,y,alpha){
- const h=p.haul,m=S[h.key],i=h.index,body=!h.lifted||h.placed;
+ const h=p.haul,m=S[h.key],i=h.index,body=!h.lifted||h.placed,noi=ve15;ve15=0;
  if(body)shadowE(p.carryE);
- ctx.save();ctx.translate(x,y);ctx.scale(p.face,1);ctx.globalAlpha=alpha;
+ if(noi)lop15('hau/'+h.key,i,'hau/'+h.key,i,x,y,p.face,0,alpha,null);else{ctx.save();ctx.translate(x,y);ctx.scale(p.face,1);ctx.globalAlpha=alpha;
  blit(ctx,IMG[h.key],false,(i%m.cols)*320,Math.floor(i/m.cols)*272,320,272,-146,-252,320,272);
- ctx.restore();
+ ctx.restore()}
  if(body){
   const o=p.carryE;
   if(o.wn&&!o.hauledDry&&h.index>=7){
@@ -7028,7 +7253,7 @@ function updCrouch(p,dt,mv){
      if(p.crF>=8||step(86,8))enter('jump',2)
    }else if(step(p.lowNext?82:56,17))return exit()
  }else if(p.crA==='jump'){
-   if(step(76,9))return exit()
+   if(step(60,9))return exit()
  }else{
    if(up){
      if(p.crF<3)return exit();
@@ -7051,7 +7276,7 @@ function startStomp(p) { p.dropHeight92=Math.max(0,hz(p)+(RV?.waterTop||0));p.wj
 function updStomp(p, dt) {
   p.stT += dt;
   if (p.stP === 0) {   // khựng lại giữa không, co chân
-    p.stF = Math.min(3, Math.floor(p.stT * ST_FPS)); p.vz = 0; p.gs = 0; p.vx *= Math.pow(0.02, dt);
+    p.stF = Math.min(3, Math.floor(p.stT * ST_FPS)); p.vz *= Math.exp(-28 * dt); p.gs = 0; p.vx *= Math.pow(0.02, dt);
     if (p.stT >= ST_HANG) { p.stP = 1; p.stT = 0; p.vz = -ST_V; sfx('swoosh'); }
     phys(p, dt); return;
   }
@@ -7089,6 +7314,8 @@ function stompWater(x) {
   waterDisturb(x, 1, 1.6);
 }
 function updPlayer(dt) {
+  P.n15v=(P.n15v||0)+1;
+  if(P.dap15&&(P.anim!=='run'||P.frame<16||P.frame>18))P.dap15=false;
   if(P.surge92)return stepSurge92(P,dt);
   if(P.tug89)return stepTug89(P,dt);
   if(P.grip85)return stepGrip85(P,dt);
@@ -7112,7 +7339,7 @@ function updPlayer(dt) {
   p.airT = onG ? 0 : (p.airT || 0) + dt;
   if (onG && !p.wet && solidAt(p.x - 50) && solidAt(p.x + 50)) p.safeX = p.x;
   if(p.wet&&p.carryE)releaseCarry();
-  if (p.wet && p.state === 'rfall' && p.dip && S.prhit) p.hF = Math.min(S.prhit.anims.raftfall.count - 1, p.hF + dt * PRH.fps);   // đang chìm xuống: anim ngã chạy tiếp
+  if (p.wet && p.state === 'rfall' && p.dip && S.prhit) p.roi15 = p.hF = Math.min(S.prhit.anims.raftfall.count - 1, p.hF + dt * PRH.fps);   // đang chìm xuống: anim ngã chạy tiếp
   if (p.wet) { if (p.state === 'stomp' || p.state === 'stagger' || (p.state === 'rfall' && !(p.dip && S.prhit))) p.state = 'idle'; p.stBuf = 0; const rfk = p.state === 'rfall'; updSwim(p, dt); if (rfk && p.dip) p.state = 'rfall'; return; }
   // bấm xuống lúc nào khi đang ở trên không cũng dậm (kể cả lúc đang chém trên không: nhớ lệnh tới khi chém xong, nếu còn ở trên không)
   p.stBuf = onG ? 0 : pressed.down ? 0.6 : Math.max(0, (p.stBuf || 0) - dt);
@@ -7136,7 +7363,9 @@ function updPlayer(dt) {
   if (p.state==='rstop' && updStop(p,dt)) return;
   if(p.anim==='brake'){
     if(keys.left||keys.right||pressed.jump||pressed.attack||keys.block||pressed.carry||keys.down||!onG){
-      setAnim(p,'idle');p.vx=0;
+      const k=p.frame,di=(keys.right?1:0)-(keys.left?1:0)===p.face&&onG&&!pressed.jump&&!pressed.attack&&!keys.block&&!pressed.carry&&!keys.down;
+      if((keys.right?1:0)-(keys.left?1:0)===-p.face&&onG&&!pressed.jump&&!pressed.attack&&!keys.block&&!pressed.carry&&!keys.down)p.quay15=1;   // bấm ngược chiều: xoay người như lúc đang chạy (prturn)
+      setAnim(p,di?'run':'idle');if(di)p.frame=15+k;else if(!p.quay15)p.vx=0;   // chạy tiếp cùng chiều: vào đúng nhịp chân đang phanh
     }else{
       adv(p,dt);p.vx=p.face*SPEED*(.78-.085*p.frame);
       if(p.done)beginStand(p,'t6');
@@ -7172,11 +7401,11 @@ function updPlayer(dt) {
   if (S.ncrouch && p.dashReq && onG && !keys.down && ['idle', 'run', 'land', 'turn', 'rturn'].includes(p.state)) { const d = p.dashReq; p.dashReq = 0; startDash(p, d); updDash(p, dt, onG); return; }
   p.dashReq = 0;
   if (S.ncrouch && onG && (['crouch', 'crawl', 'crup'].includes(p.state) || (keys.down && ['idle', 'run', 'land', 'turn', 'rturn'].includes(p.state) && !pressed.attack && !pressed.jump && !keys.block))) {
-    if (!['crouch', 'crawl', 'crup'].includes(p.state)) { enterLow52(p); }
+    if (!['crouch', 'crawl', 'crup'].includes(p.state)) { if (p.state === 'turn' || p.state === 'rturn') p.face = -p.face; enterLow52(p); }
     if (updCrouch(p, dt, mv)) return;
   }
   if (keys.block && onG) {
-    if (p.state !== 'block') { p.state = 'block'; p.blockT = 0; }
+    if (p.state !== 'block') { if (p.state === 'turn' || p.state === 'rturn') p.face = -p.face; p.state = 'block'; p.blockT = 0; }
     p.blockT += dt; p.vx = 0; if (mv) p.face = mv; setAnim(p, 'block');
     p.frame = p.blockT < 8 / 40 ? Math.floor(p.blockT * 40) : 8 + Math.floor((p.blockT - 8 / 40) * 12) % 14; phys(p, dt); return;
   }
@@ -7186,18 +7415,21 @@ function updPlayer(dt) {
     if (pressed.jump || pressed.attack || keys.block) { p.face = -p.face; p.state = 'idle'; }
     else {
       const n = S.prturn.anims.rturn.count; p.rtT += dt; p.rtF = Math.min(n - 1, Math.floor(p.rtT * RTURN_FPS)); const t = p.rtT * RTURN_FPS / n;
-      p.vx = t < 0.55 ? p.face * SPEED * 0.85 * (1 - t / 0.55) : -p.face * SPEED * 0.6 * Math.min(1, (t - 0.55) / 0.45);
-      if (t >= 1) { p.face = -p.face; p.state = 'idle'; setAnim(p, mv ? 'run' : 'idle'); } else { phys(p, dt); return; }
+      p.vx = t < 0.55 ? p.face * SPEED * 0.85 * (1 - t / 0.55) * (p.rtK ?? 1) : -p.face * SPEED * 0.6 * Math.min(1, (t - 0.55) / 0.45);
+      if (t >= 1) { p.face = -p.face; p.state = 'idle'; setAnim(p, mv ? 'run' : 'idle'); if (mv) p.frame = 23; } else { phys(p, dt); return; }
     }
   }
-  if (S.prturn && mv && mv !== p.face && onG && !p.wasAir && p.anim === 'run' && p.state === 'idle' && Math.abs(p.vx) > SPEED * 0.6 && !pressed.attack && !pressed.jump) {
-    p.state = 'rturn'; p.rtT = 0; p.rtF = 0; phys(p, dt); return;
+  if (S.prturn && mv && mv !== p.face && onG && !p.wasAir && (p.quay15 || p.anim === 'run' && p.state === 'idle' && Math.abs(p.vx) > SPEED * 0.6) && !pressed.attack && !pressed.jump) {
+    const k = p.frame; p.rtF = p.quay15 ? 3 : k >= 8 && k <= 13 || k >= 20 ? 0 : k === 0 || k === 14 ? 1 : 2;   // vào từ dáng gần nhịp chân đang chạy nhất
+    p.rtK = p.quay15 ? clamp(Math.abs(p.v15 || 0) / (SPEED * .85 * (1 - 3 / S.prturn.anims.rturn.count / .55)), 0, 1) : 1; p.quay15 = 0;   // đang phanh dở: trượt tiếp với đúng vận tốc còn lại
+    p.state = 'rturn'; p.rtT = p.rtF / RTURN_FPS; phys(p, dt); return;
   }
+  p.quay15 = 0;
   // xoay người khi đang đứng yên mà bấm hướng ngược lại: 50/50 xoay qua mặt trước hoặc qua sau lưng.
   // Khung vẽ xoay từ phải sang trái; quay từ trái sang phải thì lật cả chuỗi (giữ face cũ tới khi xoay xong).
   if (p.state === 'turn') {
     if (pressed.jump || pressed.attack || keys.block) { p.face = -p.face; p.state = 'idle'; }
-    else { adv(p, dt); p.vx = 0; if (p.done) { p.face = -p.face; p.state = 'idle'; setAnim(p, mv ? 'run' : 'idle'); } else { phys(p, dt); return; } }
+    else { adv(p, dt); p.vx = 0; if (p.done) { p.face = -p.face; p.state = 'idle'; setAnim(p, 'idle'); } else { phys(p, dt); return; } }
   }
   if (mv && mv !== p.face && onG && !p.wasAir && (p.anim === 'idle' || p.state === 'land') && S[p.sheet].anims.turnf && !pressed.attack && !pressed.jump) {
     p.state = 'turn'; p.vx = 0; setAnim(p, Math.random() < 0.5 ? 'turnf' : 'turnb'); phys(p, dt); return;
@@ -7208,9 +7440,9 @@ function updPlayer(dt) {
   }
   if (pressed.attack) { if (mv) p.face = mv;
     else if(onG){const b=rearTarget79();if(b)p.face=facing66(b)}
-    if (onG) { if (S.pcharge && keys.attack) { p.state = 'prep'; p.chT = 0; p.vx = 0; phys(p, dt); return; } startAttack('slash', 0); return; }
+    if (onG) { if (S.pcharge && keys.attack) { p.state = 'prep'; p.chT = 0; p.vx = 0; setAnim(p, 'idle'); phys(p, dt); return; } startAttack('slash', 0); phys(p, dt); return; }
     if (keys.jump && (p.gO || 0) >= 3 && S.gslash) { startAttack('gslash'); p.gsT = 0; p.gsF = 0; phys(p, dt); return; }
-    if (!p.airAtk) { p.airAtk = true; p.vz = Math.max(p.vz, 140); startAttack('jattack'); return; } }
+    if (!p.airAtk) { p.airAtk = true; p.vz = Math.max(p.vz, 140); startAttack('jattack'); phys(p, dt); return; } }
   const spd = SPEED * (1 - KH_SLOW * (p.gw || 0));   // lách qua khóm cỏ: đi chậm lại
   namJTurn(p, dt, mv, onG);
   if (onG || mv) p.clVault = false;
@@ -7227,12 +7459,12 @@ function updPlayer(dt) {
   const gOpen = (glide || (p.gO > 0 && p.gRel < GLIDE_HOLD)) && !p.gLand;
   p.gO = clamp((p.gO || 0) + (gOpen ? 1 : -1.6) * GLIDE_FPS * dt, 0, 6); p.gL = p.gO >= 6 ? (p.gL || 0) + dt : p.gO > 0 ? (p.gL || 0) : 0;
   if (p.z <= 0 || p.wet) { p.gO = 0; p.gLand = false; }   // đã chạm đất (sau phys, không dùng onG của đầu khung): bỏ hình lượn ngay, không vẽ đè lên anim tiếp đất
-  if (p.z > 0 || p.wet) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), p.wjm || 0, n - 1);
+  if (p.z > 0 || p.wet || p.z < 0 && p.vz < 0 && hz(p) > 6 - (dropAt(p.x) ?? 0)) { setAnim(p, 'jump'); const n = S[p.sheet].anims.jump.count; p.frame = clamp(Math.round(((JUMPV - clamp(p.vz, -JUMPV, JUMPV)) / (2 * JUMPV)) * (n - 1)), p.wjm || 0, n - 1);
     if(p.sheet==='hero'&&!p.wet){
       if(p.wjm===10 && p.vz>0){
         p.frame=10+Math.round(3*clamp(1-p.vz/575,0,1));
       }else if(p.vz>0&&!p.dip&&!p.wjm){
-        p.frame=Math.max(p.airRun?3:0,Math.floor(27*(JUMPV-clamp(p.vz,0,JUMPV))/(2*JUMPV)));
+        p.frame=p.airRun?8+Math.floor(5.99*(1-clamp(p.vz,0,JUMPV)/JUMPV)):Math.floor(27*(JUMPV-clamp(p.vz,0,JUMPV))/(2*JUMPV));
       }
       const prev=p.airOpen||0;
       // Follow the apex on the way up. Unfold legs progressively before contact
@@ -7248,6 +7480,7 @@ function updPlayer(dt) {
       if(p.airExit&&!p.airOpen&&p.vz<0){
         p.frame=toWater ? WF.from : Math.round(26-11*clamp(p.z/p.airExit,0,1));
       }
+      if(mv&&!toWater&&p.vz<0)p.frame=Math.min(p.frame,22);   // giữ hướng: đáp xuống là chạy tiếp, chân duỗi mà người không sụp
     }
     if(toWater)riverDescent(p,dt);else p.fallPhase=0;
     p.wasAir = true; }   // vừa rơi xuống nước: giữ dáng nhảy, không lộ 1 khung tiếp đất
@@ -7255,22 +7488,25 @@ function updPlayer(dt) {
   else if (!mv && p.anim==='run') {
     // Stop at a support phase. Detect a crossed contact even when one render spans two drawings.
     p.wasAir=false;
-    if(p.runLead>0){beginStand(p,'t6');p.frame=Math.max(1,Math.min(5,Math.ceil(p.stopLead*30)));return}
+    if(p.runLead>0){const i=clamp(LEAD15.length-Math.ceil(p.runLead*LF15-1e-6),0,LEAD15.length-1);beginStand(p,'t6');p.sf15=DOI15[i];p.frame=Math.min(5,DOI15[i]);return}
     const before=p.frame;
     adv(p,dt*1.24);
-    if(before<2 || p.frame<before)setAnim(p,'brake');
-    else if((before<14 && p.frame>=14)||before===14||before===15)beginStand(p,'t7');
+    const qua=n=>before===n||(before<=p.frame?before<n&&p.frame>=n:before<n||p.frame>=n);
+    if(qua(2)||before===3)setAnim(p,'brake');
+    else if(qua(16)||before===17)beginStand(p,'t7');
   }else{
-    const lead=mv && p.anim==='idle' && !p.wasAir && !p.gw;
+    const dap=mv&&p.wasAir&&p.anim==='jump'&&!p.gw,lead=mv&&!p.wasAir&&!p.gw&&p.anim!=='run'&&p.anim!=='jump';
     p.wasAir=false;
     setAnim(p,mv?'run':'idle');
-    if(lead)p.runLead=4/30;
+    if(dap){p.frame=16;p.dap15=true}   // giữ hướng lúc đáp: chân chạm đất vào đúng nhịp chạy (nam15/touch)
+    else if(lead){p.runLead=p.lead15||LEAD15.length/LF15;p.frame=VAO15}
     else if(p.runLead>0)p.runLead=Math.max(0,p.runLead-dt-1e-10);
-    else adv(p,mv?dt*spd/SPEED:dt);
+    else adv(p,mv?dt*clamp(Math.abs(p.vx)/SPEED,.35,1):dt);
+    p.lead15=0;
   }
 }
 function beginStand(p,pose){
-  p.stopLead=p.runLead;setCarrySheet(true);p.anim='';setAnim(p,pose);p.state='rstop';
+  p.sf15=0;setCarrySheet(true);p.anim='';setAnim(p,pose);p.state='rstop';
 }
 // Xoay người giữa không trung khi đang nhảy mà bấm hướng ngược lại (sheet noit: 7 dáng quay từ nghiêng ra chính diện, nửa sau là 6 dáng đó lật gương).
 // Ba đoạn nối liền nhau: co gối về đúng khung nhảy 11 (đang lượn thì khép áo), quay, rồi đi tiếp tới khung nhảy đang có.
@@ -7349,9 +7585,12 @@ function updGslash(p, dt, onG) {   // chém khi lướt: vẫn lơ lửng, chém
 }
 function updStop(p, dt) {          // khung nối chạy -> thủ thế (nằm trong sheet carry); bấm gì cũng huỷ ngay
   const mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-  if (mv || pressed.attack || pressed.jump || keys.block || pressed.carry || p.z > 0) { setCarrySheet(false); p.state = 'idle'; p.anim = ''; setAnim(p, mv ? 'run' : 'idle'); return false; }
+  if (mv || pressed.attack || pressed.jump || keys.block || pressed.carry || p.z > 0) { if (mv === p.face) p.lead15 = (LEAD15.length - NGUOC15[Math.min(NGUOC15.length - 1, Math.floor(p.sf15))]) / LF15;   // đang dừng mà chạy tiếp: tua ngược đúng các hình dừng
+    else if (mv && p.sf15 < 3 && p.z <= 0 && !pressed.attack && !pressed.jump && !keys.block && !pressed.carry) p.quay15 = 1;   // kiếm còn ở sau lưng: xoay người như lúc chạy
+    setCarrySheet(false); p.state = 'idle'; p.anim = ''; setAnim(p, 'idle'); return false; }
   adv(p, dt); const n = S.carry.anims[p.anim].count; p.vx = p.face * SPEED * (p.anim==='t6'?.56:1) * Math.max(0, 1 - (p.frame + 1) / (n * 0.6));
-  if (p.done) { setCarrySheet(false); p.state = 'idle'; p.anim = ''; setAnim(p, 'idle'); }
+  p.sf15 += dt * SF15;
+  if (p.done || p.sf15 >= STOP15.length) { setCarrySheet(false); p.state = 'idle'; p.anim = ''; setAnim(p, 'idle'); }
   phys(p, dt); return true;
 }
 // ===== NINJA NƯỚC: chỉ ở dưới sông (không lên bè / bến / bờ) =====
@@ -7675,7 +7914,8 @@ function impact92(e,x){
  if(p.qc)dropHeld(true);
  const start=p.wet&&!p.dip?GROUND-h+25:GROUND-h-130+bobAt(p.x);
  resetRiverAir(p);
- const q={t:0,start,x:p.x,dx:sd*(94+254*energy),lift:61+154*energy,face:-sd,depth:p.depth||0};
+ const q={t:0,start,x:p.x,dx:sd*(94+254*energy),lift:61+154*energy,face:-sd,depth:p.depth||0,lx:0,ly:0},n15=p.n15;
+ if(n15?.ok&&gio15()-n15.t<.1){const a=n15.rx+n15.ox-(p.x+q.face*-20),b=n15.ry+n15.oy-(start-63);if(Math.hypot(a,b)<150){q.lx=a;q.ly=b}}
  if(lock?.croc)lock=null;
  Object.assign(p,{surge92:q,slip:null,ghost:null,str:null,wf:null,wj:null,fold:null,ward89:null,
   cutPending:false,turnPending:false,swS:false,swung:false,cling:null,clR:null,clOut:false,clG:false,
@@ -7684,6 +7924,12 @@ function impact92(e,x){
   stBuf:0,flash:0,gs:1,dashReq:0,vz:0,vx:0,inv:Math.max(1.21,p.inv||0),face:-sd,
   diving:false,subT:0,dwell:0,dip:false,sheet:'hero',tab:'hero',state:'idle',anim:''});
  setAnim(p,'jump');q.y=start
+}
+const HA15=[[18,0],[21,21],[24.2,42],[25.5,37],[26.5,45],[27.5,45],[28.5,36],[29.5,23],[30.5,9],[31.5,9],[32.5,3],[33.5,6],[34.5,14],[36,14]];   // [hình, hạ xuống bao nhiêu] để đáy hình chạm mặt bè
+function ha15(q){
+ if(dropAt(clamp(q.x+q.dx,60,WORLD_END-60))===null)return 0;
+ const f=q.t*35;let i=0;if(f<=18)return 0;while(i<HA15.length-2&&f>HA15[i+1][0])i++;
+ const a=HA15[i],b=HA15[i+1];return a[1]+(b[1]-a[1])*clamp((f-a[0])/(b[0]-a[0]),0,1)
 }
 function stepSurge92(p,dt){
  const q=p.surge92;
@@ -7704,7 +7950,8 @@ function stepSurge92(p,dt){
  p.wet=!dry&&q.y>=GROUND+RV.waterTop-54;
  p.base=0;p.z=GROUND-q.y+(p.wet?25:-120);
  if(t<1-1e-7)return;
- p.surge92=null;p.depth=0;p.base=dr||0;p.wet=!dry;p.z=dry?0:swimZ();
+ const kho=ha15(q);p.surge92=null;p.depth=0;p.base=dr||0;p.wet=!dry;p.z=dry?0:swimZ();
+ if(dry){ra15('surge',p.x,q.face);if(P.n15){P.n15.ry=q.y+115+kho+S.moc15['cap/surge'][1];P.n15.wy=GROUND+bobAt(p.x)-hz(p)}}
  p.anim='';p.state=dry?'idle':'swim';p.sheet=p.tab=dry?'hero':'swim';
  p.splashed=!dry;setAnim(p,'idle')
 }
@@ -7895,6 +8142,11 @@ const KE = { see: 720, near: 14, wait: 1.8, give: 7, hide: 0.09,
   krnuot: { bite: 7, ev: { 3: [0, 'lunge'], 7: [0.8, 'clamp'], 9.4: [0.9, 'shake'], 12.1: [0.8, 'shake'], 15.1: [0.9, 'gulp'], 20.8: [0.6, 'gulp'], 26: [0.3, 'calm'] } } };
 const KEL = ['krcang', 'krcand', 'krnuot'], KED = ['krxe', 'krngam'];
 const wnPrey = o => o.wn && (o.state==='idle'||o.state==='hurt'||o.state==='attack');
+function wnCorpseBox(o) {   // xác ninja nước đang vẽ: [giữa x, đáy y, hướng đầu]
+  const sh = o.dsh || 'wninja', m = S[sh], an = o.dsh ? 'a' : 'death', f = o.dsh ? o.df : o.frame, idx = m.anims[an].frames[Math.min(f, m.anims[an].count - 1)];
+  const r = m.fr[String(idx)], cx = r[4] - m.anchor[0] + r[2] / 2, by = r[5] - m.anchor[1] + r[3];
+  return [o.x + o.face * cx, GROUND + bobAt(o.x) - hz(o) + by, o.dsh === 'wndeath2' ? -o.face : o.face];   // dáng cũ / nghiêng: đầu về phía mặt; ngửa: ngược lại
+}
 function wnCorpseDone(o) { const D = wnD(o.dsh); return o.dsh ? D && !D.sink && o.df >= D.d.length - 1 : o.done && o.anim === 'death'; }
 // Ưu tiên mồi trong tầm mõm, giữ mục tiêu khi xoay. Chỉ lấy xác đã nổi ổn định.
 function krCorpse(e) {
@@ -8915,12 +9167,12 @@ function update(dt) {
   if (hitstop > 0) {
     // The glint blooms while the blades stay locked.
     for(const q of parts)if(q.k==='qClash'&&q.l<.083)q.l=Math.min(.083,q.l+dt);
-    if(!P.ride68||hitstop>=dt){hitstop-=dt;for(const k in pressed)if(pressed[k])heldTap[k]=true;return}
-    dt-=hitstop;hitstop=0;
+    if(!P.ride68||hitstop>=dt){dung15+=dt;hitstop-=dt;for(const k in pressed)if(pressed[k])heldTap[k]=true;return}
+    dung15+=hitstop;dt-=hitstop;hitstop=0;
   }
   for(const k in heldTap){if(heldTap[k])pressed[k]=true;heldTap[k]=false}
   updSeal(dt);
-  const gdt = dt * slow;
+  const gdt = dt * slow;dung15+=dt-gdt;
   if (latch) updLatch(gdt);
   else if (cine) {   // Nam không điều khiển được: tự đi về góc trái, quay mặt sang phải, đứng nhìn
     const real = { ...keys }; for (const k in keys) keys[k] = false; for (const k in pressed) pressed[k] = false;
@@ -8932,8 +9184,8 @@ function update(dt) {
   } else updPlayer(gdt);
   checkBridge();stepEnemies(gdt);contacts69(gdt);if(scene==='hall')roomTick63(gdt);
   updTrans(dt); updShots(gdt); updParts(gdt); if (scene === 'world') { updWaves(gdt); crocTick(); updCNinja(gdt); } updRafts(gdt); updWaterDist(gdt); updDust(gdt); actors=humans();updSocs(gdt); updLeaves(gdt); updCrows(gdt);actors=null; updFeathers(gdt);
-  const target = P.tug89 ? P.x-W*.5+P.face*186 : P.grip85 ? P.x-W*.5-P.face*242 : lock ? (lock.min + lock.max) / 2 - W / 2 : P.x - W * 0.42 + P.face * 60;
-  if (window.DBG && DBG.camFix != null) camX = DBG.camFix; else if (scene === 'hall') camX = HX; else camX += (clamp(target, 0, WORLD_END - W) - camX) * Math.min(1, dt * (lock ? 3 : 5));
+  const ngo15 = nhin15(dt), target = P.tug89 ? P.x-W*.5+P.face*186 : P.grip85 ? P.x-W*.5-P.face*242 : lock ? (lock.min + lock.max) / 2 - W / 2 : P.x - W * 0.42 + ngo15;
+  if (window.DBG && DBG.camFix != null) camX = DBG.camFix; else if (scene === 'hall') camX = HX; else camX = cam15(clamp(target, 0, WORLD_END - W), dt, lock ? 6 : 10);
   if (scene === 'hall' && state === 'play' && enemies.some((e) => e.chu && e.state === 'dead' && e.deadT > 1.2)) { state = 'win'; t0 = 0; saveBest(); }
   if (P.state === 'dead' && P.deadT > 2.2 && state === 'play') { state = 'over'; saveBest(); }
   stepPan(dt);
@@ -8951,11 +9203,11 @@ function drawArc(a) {
     pts.push([a.x - camX + Math.cos(ang) * a.r, a.y + Math.sin(ang) * a.r * a.sy]);
     inner.push([a.x - camX + Math.cos(ang) * (a.r - th), a.y + Math.sin(ang) * (a.r - th) * a.sy]);
   }
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.save();glow14(()=>{
   ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const p of pts) ctx.lineTo(p[0], p[1]); for (let i = inner.length - 1; i >= 0; i--) ctx.lineTo(inner[i][0], inner[i][1]);
   ctx.closePath(); ctx.fillStyle = `rgba(${a.col},${0.75 * alpha})`; ctx.fill();
   ctx.strokeStyle = `rgba(255,255,255,${0.9 * alpha})`; ctx.lineWidth = 2; ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke();
-  ctx.restore();
+  });ctx.restore();
 }
 function shuriken(x, y, rot, own) {
   ctx.save(); ctx.translate(x, y);
@@ -9134,6 +9386,10 @@ function enemyFloor56(e){
 }
 
 function shadowE(e) {
+ const o=e===P&&P.n15&&!P.wet?P.n15.ox:0;if(!o)return bong15(e);
+ ctx.save();ctx.translate(o,0);bong15(e);ctx.restore()
+}
+function bong15(e) {
  if(e===P&&P.surge92){
   const d=dropAt(P.x);
   if(d!==null){ctx.save();ctx.translate(0,d+bobAt(P.x));shadow(P.x-camX,Math.max(0,GROUND+d-P.surge92.y-112),1.4);ctx.restore()}
@@ -9271,7 +9527,7 @@ const OFF = 900;   // ngoài màn hình quá mức này (px) thì khỏi vẽ: x
 // Xác ninja nước nổi dần lên: đi mượt giữa hai khung (mỗi khung giữ .06-.15 s) thay vì nhảy từng nấc.
 const rise98={"wninja":[0,0,0,0,0,3.3,0,-2.6,-2.7,-3.0,-3.5,-3.9,-4.2,-4.2,-4.2,-4.1,-4.1,-3.9,-3.5,-3.0,-2.5,-2.3,-2.1,0],"wndeath2":[0,0,0,0,0,0,0,0,0,-2.8,-2.9,-3.0,-2.9,-2.8,-2.5,-2.4,-2.3,-2.0,-1.7,-1.5,-1.2,-1.1,-0.9,0],"wndeath3":[0,0,0,0,0,7.1,8.9,10.1,10.8,11.1,10.6,9.8,9.0,8.3,8.2,0,4.8,5.1,6.1,7.0,8.0,8.6,8.8,0],"wndeath4":[0,0,0,0,0,0,1.7,1.6,0,0,0,0,0,0,0,-2.5,-2.2,-2.0,-1.5,-1.0,-0.5,-0.3,-0.1,0]};
 function drift98(e){
- const list=rise98[e.dsh||'wninja'];if(!list||e.onRaft||e.rf)return 0;
+ const list=rise98[e.dsh||'wninja'];if(!list||e.onRaft||e.rf||!e.dsh&&e.anim!=='death')return 0;
  const f=e.dsh?e.df:e.frame,d=e.dsh?WND[e.dsh]?.d:ANIM.wninja.death.d;
  return d&&!e.join98?(list[f]||0)*clamp((e.dsh?e.dft:e.ft)/d[f],0,1):0
 }
@@ -9300,20 +9556,265 @@ function drawBlade98(e,x,y){
  blit(ctx,image56('ninja'),false,r[0]+115,r[1],88,38,-42,-20,88,38);
  ctx.restore()
 }
+/* ================= nối động tác của Nam (mục 15) =================
+   Trước đây đổi động tác là hình cũ biến mất, hình mới hiện ra ngay: thân Nam nhảy tới 20-30 px và tư thế đổi đột ngột.
+   - S.noi15['A>B'][i]: đang ở động tác A hình i mà sang B thì đi qua các hình có sẵn này (chữ = bộ hình, số = hình), mỗi hình 1/55 s.
+   - S.moc15[A]: từng hình của A có 3 số: điểm thân x,y (0,6 đầu + 0,4 thân) và đáy hình, tính từ điểm neo, nhìn sang phải.
+   - Đổi hình thì thân ở lại đúng chỗ đang đứng rồi trôi về vị trí thật trong khoảng 0,1 s (lò xo tắt dần tới hạn), vận tốc cũng nối liền.
+     Trên đất chỉ trôi ngang (chân không lún xuống đất), trên không và dưới nước trôi cả hai chiều.
+   Chỉ là hình vẽ: vị trí thật, đòn đánh và va chạm giữ nguyên. */
+let ve15=0,da15=0,X15=0,Y15=0;   // ve15: lần vẽ kế tiếp là thân Nam ở trạng thái thường; da15: lớp nối đã chạy trong lần vẽ này; X15,Y15: chỗ đứng thật (thế giới, màn hình) của Nam
+let dung15=0;   // tổng thời gian thế giới đứng lại (khựng đòn, quay chậm)
+const gio15=()=>clock-dung15,dat15=(x,y)=>{ve15=1;X15=x+camX;Y15=y};   // giờ theo nhịp của Nam; dat15: hình Nam vẽ kế tiếp (neo ở x,y) đi qua lớp nối
+const TEN15={a:'air',r:'hero/run',h:'nam15/half',l:'nam15/leap',t:'nam15/touch',c:'nam15/cut',d:'hero/slashd',e:'hero/slashh',u:'hero/slashu',s:'hero/sky',v:'hero/drive',w:'hero/sweep',b:'hero/block',j:'hero/jattack',y:'carry/t6',z:'carry/t7',k:'low52/kneel',R:'low52/reach',C:'low52/crawl',S:'low52/stand',J:'low52/jump',D:'ncrouch/dash',m:'ncrouch/stomp',g:'gslash/gslash',p:'pcharge/charge',q:'pcharge/strike',B:'hero/brake',o:'noit/turn',I:'swim/idle',M:'swim/swim',V:'swim/dive',N:'swim/turn',G:'namgo/a',P:'namstop/a',F:'namwf/a',W:'namwj/a',X:'namwj2/a',E:'cling/brace',Q:'cling/cpush',L:'cling/cling',A:'cling/catch',Z:'cling/cgrab',O:'ward89/a',T:'hero/turnf',U:'prturn/rturn',i:'qua/jump',n:'qua/brake',f:'qua/lead',x:'hau/haulblack',Y:'hau/haulwater',K:'proll/roll'};
+const NHIP15=55,OM15=22,NUA15={9:5,11:0,12:1,20:4,22:6,23:2,24:3};   // NUA15: nửa sau của hình chạy này là một dáng xen giữa (nam15/half)
+const NHOM15={'nam15/half':'hero/run','nam15/touch':'hero/run','nam15/cut':'hero/jattack'};
+const RIENG15=new Set(['dead','pierce','wind63','latch','ride68','bite']);
+// Bắt đầu chạy và dừng chạy: mượn các dáng đưa kiếm từ hai tay ra sau lưng (và ngược lại) ở bộ hình tiếp đất,
+// thay cho carry t6 / t7 vốn lật kiếm từ sau ra trước trong một hình. LEAD15 chạy 60 hình/s, STOP15 30 hình/s.
+const LEAD15=[['air',45],['air',44],['air',43],['air',42],['air',41],['air',12],['air',12],['carry/t7',1],['carry/t7',1],['carry/t7',0],['carry/t7',0]],LF15=60,VAO15=3;   // xong thì vào vòng chạy ở hình VAO15
+const STOP15=[['carry/t7',0],['carry/t7',1],['air',12],['air',41],['air',42],['air',43],['air',44],['air',45]],SF15=30;
+const DOI15=[7,6,5,4,3,2,2,1,1,0,0],NGUOC15=[9,7,5,4,3,2,1,0];   // đang vào chạy hình i mà dừng: sang STOP15 hình DOI15[i]; đang dừng hình j mà chạy tiếp: sang LEAD15 hình NGUOC15[j]
+// Trong một động tác, mỗi hình đứng yên 1/30 s rồi thân nhảy tới chỗ của hình sau. Ở những hình chân đã rời đất (hoặc đang trượt chân
+// khi xoay người) thì thân đi đều qua các chỗ đó theo từng khung màn hình. Hình có chân trụ giữ nguyên chỗ để bàn chân không trôi.
+const DUONG15={};
+function duong15(goc){   // [thời điểm giữa hình, thân x, thân y, đáy hình, lúc hết hình] theo thứ tự hình; vòng chạy thì khép kín
+  if(goc in DUONG15)return DUONG15[goc];
+  const m=S.moc15[goc],h=S.moc15['nam15/half'],q=[],n=m.length/3,chay=goc==='hero/run';
+  for(let i=0;i<n;i++){
+    const u=chay&&IMG.nam15?NUA15[i]:null;
+    q.push([i+(u!=null?.25:.5),m[i*3],m[i*3+1],m[i*3+2],i+(u!=null?.5:1)]);if(u!=null)q.push([i+.75,h[u*3],h[u*3+1],h[u*3+2],i+1])
+  }
+  if(chay){const a=q[q.length-1],b=q[0];q.unshift([a[0]-n,a[1],a[2],a[3],a[4]-n]);q.push([b[0]+n,b[1],b[2],b[3],b[4]+n])}
+  return DUONG15[goc]=q
+}
+function giua15(goc,t,truot){   // thân ở thời điểm t (tính bằng hình) lệch bao nhiêu so với hình đang vẽ
+  const q=duong15(goc);let i=0;while(i<q.length-2&&t>=q[i+1][0])i++;
+  const a=q[i],b=q[i+1],u=clamp((t-a[0])/(b[0]-a[0]),0,1),c=t<a[4]-1e-6?a:b,bay=clamp((-c[3]-3)/5,0,1);
+  const dx=a[1]+(b[1]-a[1])*u-c[1],dy=a[2]+(b[2]-a[2])*u-c[2];
+  return [dx*(truot?1:bay),clamp(dy,-1.5-60*bay,1.5+Math.max(0,-c[3]-1))]
+}
+for(const [i,dx] of [[9,9],[10,-10],[11,-4]]){S.cling.fr[S.cling.anims.cgrab.frames[i]][4]+=dx;S.moc15['cling/cgrab'][i*3]+=dx}   // với tay bám mép bè: người bị kéo 29 px trong một hình -> chia đều ra bốn hình
+S.nam55.fr[17][5]+=8;   // chém bổng: hình 17 đặt cao hơn đường nhảy 8 px nên thân vọt lên rồi rớt xuống trong một hình
+// Đi tới chỗ xác / quạ: vào chạy, chạy rồi phanh như lúc chạy thường (trước đây bật thẳng vào vòng chạy rồi khựng lại ở chỗ xác)
+function toi15(p,d,dt){   // d: còn cách bao xa (có dấu)
+  const xa=Math.abs(d),dir=Math.sign(d);
+  p.vx=dir*Math.min(SPEED,xa/dt,Math.sqrt(2*2300*xa));
+  if(xa>25&&dir===p.face){
+    if(p.anim!=='run'){const dau=p.anim==='idle';setAnim(p,'run');if(dau){p.runLead=LEAD15.length/LF15;p.frame=VAO15}}
+    if(p.runLead>0)p.runLead=Math.max(0,p.runLead-dt-1e-10);else adv(p,dt*clamp(Math.abs(p.vx)/SPEED,.35,1))
+  }else if(p.anim==='run'||p.anim==='brake'){setAnim(p,'brake');adv(p,dt)}
+  else setAnim(p,'idle')
+}
+function thuong15(){return !(P.tumble||P.slip||P.hop69||P.surge92||P.tug89||P.grip85||P.ride68||latch||RIENG15.has(P.state))}
+function doc15(c){const q=[];if(c)for(const w of c.split(' '))q.push([TEN15[w[0]],+w.slice(1)]);return q.length?q:null}
+// Đổi hướng ngay trong một hình (đang đỡ mà địch ra sau lưng, bấm lao về phía sau): đi qua vài dáng xoay người có sẵn, vẽ theo hướng cũ (số -1).
+// Hình đang thấy đã là dáng xoay thì xoay nốt phần còn lại.
+const XD15=[['hero/turnf',5,-1],['hero/turnf',9,-1],['hero/turnf',12,-1]],XB15=[['noit/turn',2,-1],['noit/turn',6,-1],['noit/turn',3,1]];
+const CHAY15=/^(hero\/(run|jump|brake|land)$|lead15|nam15|prturn|air)/;
+function xoay15(k,f,bay,goc){
+  if(!bay&&!CHAY15.test(goc)){   // đang chạy mà quay lại để đỡ, lăn, chém: qua hình nhìn thẳng rồi giương kiếm, không chen hình lao chạy
+    if(k==='prturn/rturn'&&f>=10)return doc15(bang15('hero/run',goc)?.[3]);
+    if(k==='prturn/rturn'&&f>=6)return f>=8?[['hero/turnf',13,-1]]:[[k,8,-1],['hero/turnf',13,-1]];
+    if(k==='prturn/rturn'||sau15(k,f)){const q=[['prturn/rturn',6,-1],['prturn/rturn',8,-1],['hero/turnf',13,-1]];return k==='prturn/rturn'&&f>2?q:[['prturn/rturn',4,-1],...q]}
+  }
+  let q=huong15(k,f,bay);if(q&&q.length===3&&/^hero\/(slash.|sky|sweep|drive)$/.test(goc))q=[q[0],q[2]];   // xoay rồi chém ngay: vào cú chém từ hình đầu, không nhảy cóc xuống thế thấp
+  const d=q&&!bay&&S.moc15[k]?.[f*3+1]>-138&&doc15(S.noi15[k+'>dau']?.[f]),c=d&&d[d.length-1];   // đang ở thế thấp: nhổm lên một hình rồi mới xoay
+  return c?[[c[0],c[1],-1],...q]:q
+}
+const sau15=(k,f)=>k==='hero/run'||k==='hero/brake'||k.startsWith('nam15/')||k==='air'&&f>=12&&f<=41||k.startsWith('carry/')&&f<2;   // đang tay sau tay trước kiểu chạy
+function huong15(k,f,bay){
+  if(k.startsWith('low52/')&&!(k==='low52/stand'&&f>=12||k==='low52/jump'&&f>=5))return null;   // đang bò: động tác quay của dáng thấp đã xoay xong người, không bật đứng dậy
+  if(k==='hero/block'||k==='low52/stand'||k==='low52/jump')return XD15;
+  if(k==='noit/turn')return bay?f<4?XB15.slice(1):XB15.slice(2):f<4?XD15:XD15.slice(1);
+  if(bay){   // trên không: dáng nhảy / chém / lướt xoay bằng hình xoay trên không, dáng đứng xoay như dưới đất
+    if(k==='prturn/rturn')return f>=10?null:f>=5?[['noit/turn',6,-1],['noit/turn',3,1],['noit/turn',1,1]]:XB15;
+    return k==='air'&&(f<12||f>=36&&f<48||f>=72)||/^(hero\/(slash|sky|drive|sweep|turn|pain)|pcharge)/.test(k)?XD15:XB15
+  }
+  const sau=sau15(k,f);
+  const c=k==='prturn/rturn'||sau?'prturn/rturn':k==='hero/turnb'?k:'hero/turnf',cuoi=c==='hero/turnb'?14:12,dau=c===k?f:sau?2:0,q=[];
+  if(cuoi-dau<3)return null;
+  for(const u of[.4,.72,1])q.push([c,Math.round(dau+(cuoi-dau)*u),-1]);
+  return q
+}
+// Hình đang thấy đã xoay sang hướng kia (dù hướng thật chưa đổi). Bỏ dở ở đây mà vẫn đi hướng cũ thì phải xoay ngược về.
+const quay15=(k,f)=>/^hero\/turn[fb]$/.test(k)&&f>=9||k==='prturn/rturn'&&f>=8;
+// Các sheet vẽ theo cỡ riêng từng hình
+const CO15=new Set(['low52','giant63p6','hall67','bi57','namfall','namprone','back48','prone48','jaw78','tail77','guard74','airbi69','duel44','strike52']);
+function co15(n,a,f){
+  if(!CO15.has(n))return 1;
+  const m=S[n],i=(m.anims[a].start||0)+f;return m.sizes?.[i]??m.fr[i]?.[6]??1
+}
+const BU15=/^(hero\/(slash.|sky|sweep|drive)|low52\/kneel)$/;   // động tác xuống thế thấp ngay từ mấy hình đầu
+const NGA15=/^(namfall|namprone|back48|prone48|cast101|airbi69|jaw78|tail77)\//;   // đang ngã / bị quăng: không chèn hình xoay người
+const NHU15={'hall67/c_fear':'hero/idle','pcharge/charge':'hero/idle','guard94/a':'hero/block','roof94/a':'hero/block'};   // động tác bắt đầu từ thế đứng mà không có bảng riêng
+for(const q of ['hurt','hurt2','hurt3','painBack','painBelly','painCalf','painChest','painHead','painLeg','painNape'])NHU15['hero/'+q]='dau';
+for(const q of ['namfall/a','namprone/a','back48/b1','back48/b2','back48/b3','prone48/p1','prone48/p2','prone48/p3'])NHU15[q]='dau';   // đang ngồi / bò mà trúng đòn: nhổm dậy qua vài dáng rồi mới sang dáng đau
+const bang15=(a,b)=>S.noi15[a+'>'+b]||S.noi15[a+'>'+NHU15[b]];
+// Nam xách quạ, bê xác: hình vẽ riêng có cả con quạ / cái xác
+function quavac15(k,f,x,y,face,alpha){
+  const a=k.slice(4);
+  if(a==='toss')return drawCrowToss(P,x,y,alpha);
+  ctx.save();ctx.translate(x,y);ctx.scale(face,1);ctx.globalAlpha=alpha;
+  if(k[0]==='h'){const c=S[a].cols;blit(ctx,IMG[a],false,(f%c)*320,Math.floor(f/c)*272,320,272,-146,-252,320,272)}
+  else if(a==='jump'||a==='stand'){
+    const c=a==='jump'?6:4,q=1/1.17;
+    blit(ctx,IMG.cqua[a],false,(f%c)*384,Math.floor(f/c)*352,384,352,-187*q,-335*q-(a==='jump'?QJ_TUCK[f]:0),384*q,352*q)
+  }else cellBlit(ctx,'cqua',featherFrames['q'+a][f],false,-151,-253);
+  ctx.restore()
+}
+function hinh15(k,f,x,y,face,s,flash,alpha,tf){
+  if(k.startsWith('qua/')||k.startsWith('hau/'))return quavac15(k,f,x,y,face,alpha);
+  if(k==='air')return airPose(f,x,y,face,s,flash,alpha);
+  const i=k.indexOf('/'),n=k.slice(0,i),a=k.slice(i+1);
+  if(a.startsWith('slash#'))return drawSprite(n,'slash',f,x,y,face,s,flash,alpha,tf);
+  drawSprite(n,a,f,x,y,face,s*co15(n,a,f),flash,alpha,tf||null)
+}
+// Áp sát rồi vào hình chung Nam + Bi (a: cú vồ, T: nhịp áp sát dài bao lâu, dx: chỗ Nam so với Bi trong hình chung; k,f: hình game định vẽ).
+// Thân Nam đi liền một mạch tới đúng chỗ thân ở hình chung đầu tiên (moc15['cap/ten']), đoạn cuối mượn vài dáng dẫn tới hình đó.
+function vao15(a,T,ten,dx,k,f){
+  const d=a.d,M=S.moc15,c=M['cap/'+ten],m0=M[k],n=P.n15,y=GROUND-P.z;
+  if(!c||!m0||!(f*3<m0.length))return hinh15(k,f,P.x-camX,y,d,1,0,1,null);
+  const v=a.v15??={x:n?.ok?n.rx+n.ox:P.x+d*m0[f*3],v:n?.ok?n.tv:0,q:null,b:0},con=T-a.lead;
+  if(!v.q){const q=doc15(S.noi15[k+'>cap/'+ten]?.[f])||[],b=Math.min(1/30,T/(q.length+1));if(con<=q.length*b+1e-6){v.q=q;v.b=b}}
+  if(v.q?.length){const h=v.q[clamp(Math.floor((v.q.length*v.b-con)/v.b+1e-6),0,v.q.length-1)];k=h[0];f=h[1]}
+  hinh15(k,f,den15(v,a.root+d*(dx+c[0]),a.lead/T,T)-d*M[k][f*3]-camX,y,d,1,0,1,null)
+}
+// Đi từ chỗ v.x (đang chạy với vận tốc v.v) tới X trong T giây, tới nơi thì đứng lại; u: 0..1
+function den15(v,X,u,T){
+  u=clamp(u,0,1);const h=u*u*(3-2*u);
+  return v.x+(X-v.x)*h+u*(1-u)*(1-u)*T*clamp(v.v,-600,600)
+}
+// Mười hai hình đầu của cú cắn vào kiếm (counter93): nửa sau thân Nam đi một mạch tới đúng chỗ thân ở hình chung kế tiếp
+function can15(a,k,i,q,T,tu,X){
+  const M=S.moc15,m=M[k],n=P.n15,y=GROUND-P.z;
+  if(q<tu||!m||!a.v15&&!n?.ok){dat15(P.x-camX,y);ve15=0;return lop15(k,i,k,i,P.x-camX,y,a.d,0,1,null)}
+  const v=a.v15??={x:n.rx+n.ox,v:n.tv,q};
+  hinh15(k,i,den15(v,X,(q-v.q)/(12-v.q),(12-v.q)*T)-a.d*m[i*3]-camX,y,a.d,1,0,1,null)
+}
+// Rời hình chung: nhớ chỗ thân Nam ở hình chung cuối cùng (neo ở x) để lớp nối đưa sang dáng kế tiếp
+function ra15(ten,x,d){
+  const k='cap/'+ten,m=S.moc15[k];if(!m)return;
+  P.n15={t:gio15(),k,f:0,goc:k,q:null,q0:0,fr:0,g:k,pk:k,pf:0,face:d,fa:d,wx:P.x,wy:GROUND-P.z,bay:P.z>0,cach:0,ax:0,ay:0,ox:0,oy:0,vx:0,vy:0,tv:0,rx:x+d*m[0],ry:GROUND+m[1],day:m[2],hc:0,ok:true}
+}
+// Đang ngồi bị hất ngửa: lùi đều qua các hình chống tay của namfall (từ hình r.tu15 xuống 16) trong đúng thời gian cũ
+function ngoi15(r){
+  let t=r.elapsed,T=0;for(let j=11;j<15;j++){T+=FALL_TIMES[j-11];if(j<r.i)t+=FALL_TIMES[j-11]}
+  const tu=r.tu15||19;return tu-Math.min(tu-16,Math.floor(t/T*(tu-15)+1e-6))
+}
+// Lăn: lúc cuộn tròn mỗi hình quay chừng 40 độ mà chỉ đổi 20 lần một giây. Giữa hai hình cho nguyên hình quay đều quanh tâm nên cú lăn liền mạch ở mọi tốc độ màn hình.
+// [góc lúc hình bắt đầu, góc lúc hết hình, tâm x, tâm y, viền ngoài (x,y so với tâm)...]; viền dùng để thân luôn lăn sát mặt đất
+const LAN15={7:[0,14,11,-62,115,17,116,31,111,40,84,55,54,62,-86,61,-95,55,-103,33,-93,-46,-27,-77,15,-78,40,-67,63,-48],8:[-18,20,12,-76,35,-83,72,-46,86,-18,88,20,75,69,60,77,-50,70,-108,10,-108,-2,-101,-18,-84,-42,-35,-74,23,-84],9:[-20,20,12,-81,78,-53,85,-37,90,12,76,45,56,67,22,80,-24,80,-55,72,-82,46,-88,15,-88,-39,-81,-52,-60,-74,22,-89],10:[-20,19,13,-87,-17,-110,3,-110,32,-99,82,-37,96,10,91,37,77,59,64,70,23,86,-27,86,-50,79,-61,72,-76,56,-94,7,-95,-13,-91,-30,-69,-59],11:[-19,18,14,-90,92,-68,101,-49,105,-26,81,37,48,80,3,90,-37,85,-59,70,-87,35,-96,11,-95,-16,-77,-53,-52,-76,19,-105],12:[-17,12,19,-90,-3,-93,10,-92,84,-66,103,0,101,18,92,40,14,90,-31,86,-53,75,-73,53,-85,21,-85,-29,-81,-38,-45,-77,-27,-87],13:[-12,0,17,-82,52,-79,97,-24,100,-15,77,71,64,80,40,83,-28,79,-69,64,-82,47,-88,26,-88,8,-82,-16,-60,-64,-36,-83,-2,-89,25,-89]};
+function lan15(f,u,x,y,fa,ve){
+  const q=LAN15[f],a=q?(u<.5?q[0]*(1-2*u):q[1]*(2*u-1))*Math.PI/180:0;
+  if(!a)return ve();
+  const c=Math.cos(a),s=Math.sin(a);let d0=-1e9,d1=-1e9;
+  for(let i=4;i<q.length;i+=2){d0=Math.max(d0,q[i+1]);d1=Math.max(d1,q[i]*s+q[i+1]*c)}
+  ctx.save();ctx.translate(x+fa*q[2],y+q[3]+d0-d1);ctx.rotate(fa*a);ctx.translate(-x-fa*q[2],-y-q[3]);ve();ctx.restore()
+}
+// k,f: hình game định vẽ (air = sheet namair, f là số hình); goc: tên động tác; cf: thứ tự hình trong động tác
+function lop15(k,f,goc,cf,x,y,face,flash,alpha,tf){
+  da15=1;
+  const t=gio15(),s=P.scale||1,wx=X15,wy=Y15;let n=P.n15,d=n?t-n.t:-1;if(d<0&&d>-1e-6)d=0;   // khựng đòn: sai số làm tròn, không phải cảnh mới
+  if(!n||d<0||d>.15||Math.abs(wx-n.wx)>120+900*d||Math.abs(wy-n.wy)>120+2200*d){
+    d=0;n=P.n15={t,k,f,goc,q:null,q0:0,fr:cf,g:'',pk:'',pf:-1,face,fa:face,wx,wy,bay:false,cach:0,ax:0,ay:0,ox:0,oy:0,vx:0,vy:0,rx:0,ry:0,day:0,hc:0,ok:false}
+  }
+  const tx0=n.ok?n.rx+n.ox:null,ty0=n.ok?n.ry+n.oy:null,ax=x+camX,ay=y,bay=P.z>0||P.z<-6||P.wet||P.dip,nga=NGA15.test(k),lat=face!==n.face,nguoc=face!==n.fa&&(!P.wet&&!P.dip||k==='air')&&!nga&&k[3]!=='/'&&!(k==='noit/turn'&&n.k===k);   // nguoc: hình đang thấy vẽ theo hướng kia, phải xoay người cho hết rồi mới vào động tác mới
+  // cach: 0 = neo ở chỗ đứng; 1 = neo ở mép bè đang bám; 2 = chỗ vẽ tính riêng cho từng hình (rơi xuống nước, bật khỏi nước), không thay hình khác vào
+  const cach=P.sheet==='cling'?1:Math.abs(ax-X15)>3||Math.abs(ay-Y15)>3?2:0;
+  if(goc!==n.goc||k!==n.k){   // sang động tác khác
+    const A=n.q?n.pk:n.k,i=n.q?n.pf:n.f;   // đang nối dở mà đổi ý: nối tiếp từ hình đang thấy
+    n.q=cach===2||NGA15.test(A)?null:nga?bay?null:doc15(bang15(A,goc)?.[i]):!cach&&nguoc?xoay15(A,i,bay,goc):!cach&&!P.wet&&!P.dip&&quay15(A,i)&&!quay15(k,f)?[[A,Math.round(i*.66),1],[A,Math.round(i*.33),1]]:doc15(bang15(A,goc)?.[i]);n.q0=t;n.bu=n.q&&!cach&&nguoc&&BU15.test(goc);n.fr=n.bu?0:cf+(n.q?n.q.length*30/NHIP15:0)
+  }else if(!cach&&lat&&(nguoc||n.q&&!P.wet&&!P.dip)){   // cùng động tác mà đổi hướng: xoay từ hình đang thấy (vừa quay xong mà bấm quay tiếp thì không xoay thừa một vòng)
+    n.q=n.pf<0?null:nguoc?xoay15(n.pk,n.pf,bay,goc):quay15(n.pk,n.pf)&&!quay15(k,f)?[[n.pk,Math.round(n.pf*.66),1],[n.pk,Math.round(n.pf*.33),1]]:null;n.q0=t
+  }else if(n.q&&t-n.q0+1e-6<n.q.length/NHIP15);
+  else if(n.bu){   // vừa xoay người xong: vào động tác từ hình đầu rồi đi nhanh cho kịp
+    n.fr=Math.min(cf,Math.max(n.fr,cf-3)+110*d);f=Math.floor(n.fr+1e-6);if(f>=cf)n.bu=false;cf=f
+  }else if(goc==='namstop/a'){   // vừa nối xong mà động tác đã chạy xa hơn (bơi đứng dậy để đỡ): đi nhanh qua các hình ở giữa, không nhảy cóc
+    n.fr=Math.min(cf,Math.max(n.fr,cf-12)+110*d);f=cf=Math.floor(n.fr+1e-6)
+  }else if(goc==='hero/jump'){   // hình nhảy tính từ vận tốc rơi: không để nhảy cóc nhiều hình một lúc
+    const con=P.vz<0?(P.wet||dropAt(P.x)===null?hz(P)+42:P.z)/-P.vz:1,v=Math.max(80,1.3*Math.abs(cf-n.fr)/Math.max(.008,con))*d;   // sắp chạm đất thì duỗi chân cho kịp
+    n.fr+=clamp(cf-n.fr,-v,v);cf=Math.round(n.fr);f=airFrames.jump[cf]
+  }
+  let pk=k,pf=f,fa=face;
+  if(n.q){const i=Math.floor((t-n.q0)*NHIP15+1e-6);if(i<n.q.length){pk=n.q[i][0];pf=n.q[i][1];fa=face*(n.q[i][2]||1)}else n.q=null}
+  if(!n.q&&goc==='hero/run'&&P.anim==='run'){
+    if(P.dap15&&f>=16&&f<=18){pk='nam15/touch';pf=f-16}
+    else if(P.ft*30>=.5&&NUA15[f]!=null&&IMG.nam15){pk='nam15/half';pf=NUA15[f]}
+  }
+  const m=S.moc15[pk],i=pf*3;
+  if(!m||!(i>=0&&i+2<m.length)||m[i]==null){P.n15=null;return hinh15(pk,pf,x,y,fa,s,flash,alpha,tf)}
+  let gx=0,gy=0;
+  if(!n.q&&!cach&&!bay){
+    const q=pk==='hero/run'||pk==='nam15/half'?P.anim==='run'&&giua15('hero/run',P.frame+Math.min(.999,P.ft*30),false):pk==='prturn/rturn'&&giua15(pk,P.rtT*RTURN_FPS,true);
+    if(q){gx=fa*s*q[0];gy=s*q[1]}
+  }
+  const rx=x+camX+fa*s*m[i]+gx,ry=y+s*m[i+1]+gy,day=s*m[i+2]+gy,g=NHOM15[pk]||(P.haul&&pk[0]==='h'&&pk[3]==='/'?pk+P.haul.phase:pk);
+  // chỉ bù phần lệch do đổi hình; thân vẫn đi theo đúng chuyển động thật của Nam (rơi nhanh dần, chạy...)
+  const dr=dropAt(P.x),nen=GROUND+(dr===null?RV?.raftDrop||0:dr+bobAt(P.x)),ho=P.wet||P.dip||cach||dr===null?1e4:Math.max(0,nen-y-day);   // chân ở hình này cách mặt đất bao nhiêu: chỉ được hạ hình xuống tới đó
+  if(n.ok&&(cach!==n.cach||cach<2&&(g!==n.g||fa!==n.fa||(n.q||!cach&&bay&&(!nga||k==='jaw78/fling'))&&(pk!==n.pk||pf!==n.pf)))){
+    const u=cach===n.cach&&cach,m=cach!==n.cach;   // m: đổi kiểu neo (chạm nước, bám bè, bật lên): thân đi tiếp với vận tốc đang có
+    const ox=n.rx+n.ox+(m?(n.tv||0)*d:(u?ax-n.ax:wx-n.wx)+n.vx*d)-rx,oy=n.ry+n.oy+(m?(n.tvy||0)*d:(u?ay-n.ay:wy-n.wy)+n.vy*d)-ry;if(m)n.vx=n.vy=0;
+    if(Math.abs(ox)>90||bay&&Math.abs(oy)>90)n.ox=n.oy=n.vx=n.vy=0;
+    else{
+      n.vx=clamp(n.vx,-600,600);const L=n.q||Math.abs(n.ox)>40?64:40;n.ox=clamp(ox,-L,L);
+      if(bay){n.vy=clamp(n.vy,-900,900);n.oy=clamp(oy,-50,Math.min(50,ho))}
+      else{n.vy=0;n.oy=clamp(oy,-Math.max(0,n.hc+(n.bay?6:0)),Math.min(50,ho))}   // vừa chạm đất: gối gập dần, không sụp một phát
+    }
+  }else if(d>0){
+    const e=Math.exp(-OM15*d);let a=n.vx+OM15*n.ox;
+    n.ox=(n.ox+a*d)*e;n.vx=(n.vx-OM15*a*d)*e;
+    const w=bay?OM15:40,h=Math.exp(-w*d);a=n.vy+w*n.oy;n.oy=(n.oy+a*d)*h;n.vy=(n.vy-w*a*d)*h;
+    if(n.oy>ho){n.oy=ho;n.vy=0}   // thân được hạ thấp cho tới khi chân chạm đất, không lún xuống
+  }
+  Object.assign(n,{t,k,f,goc,g,pk,pf,face,fa,wx,wy,bay,cach,ax,ay,rx,ry,day,tv:tx0!=null&&d>1e-4?(rx+n.ox-tx0)/d:n.tv||0,tvy:ty0!=null&&d>1e-4?clamp((ry+n.oy-ty0)/d,-2200,2200):n.tvy||0,hc:nen-(y+day+n.oy),ok:true});   // hc: chân đang cách mặt đất bao nhiêu
+  const X=x+n.ox+gx,Y=y+n.oy+gy,ve=()=>hinh15(pk,pf,X,Y,fa,s,flash,alpha,pk===k?tf:null);
+  if(pk==='proll/roll'&&P.state==='roll')lan15(pf,clamp(P.rT*ROLL.fps-pf,0,1),X,Y,fa,ve);else ve()
+}
+// Vận tốc ngang của Nam đổi dần (mỗi giây tối đa VG15) thay vì bật từ 300 về 0 trong một khung. Lệnh gốc còn ở p.vg15.
+const VG15=4200,TOC15=304,BO15=new Set(['hurt','dead','stagger','rfall','roll','pierce','latch','wind63','cseq','carry','cturn','qpick','qdrop','qhold','qthrow']);
+function muot15(p,dt){
+  const v=p.vg15=p.vx,u=p.v15;
+  if(u!=null&&p.nv15===p.n15v-1&&!BO15.has(p.state)&&!p.wet&&!p.slip&&!p.tumble&&Math.abs(v)<=TOC15&&Math.abs(u)<=TOC15)p.vx=clamp(v,u-VG15*dt,u+VG15*dt);
+  if(p.z<=0&&Math.abs(p.vx)>Math.abs(v)&&dropAt(p.x+p.vx*Math.abs(p.vx)/(2*VG15)+Math.sign(p.vx)*3)===null)p.vx=v;   // sát mép bè / mép cầu: dừng ngay như lệnh gốc, không trôi thêm xuống nước
+  p.v15=p.vx;p.nv15=p.n15v
+}
+// Đỡ đòn bị đẩy lùi: không ra khỏi mép màn / tường sảnh, và hình trượt đi trong khoảng 0,1 s (nhanh trước chậm sau) chứ không nhảy một phát
+function day15(dx){
+  const x=P.x;let to=clamp(x+dx,lock?lock.min+40:60,lock?lock.max-40:WORLD_END-60);
+  if(scene==='hall')to=clamp(to,Math.min(x,HX+HALL_EDGE),Math.max(x,HX+W-HALL_EDGE));
+  P.x=to;if(P.n15?.ok){P.n15.ox+=x-to;P.n15.vx-=OM15*(x-to)}
+}
+// Máy quay đuổi theo Nam như lò xo tắt dần tới hạn: độ trễ vẫn như cũ (1/5 s, khoá màn 1/3 s) nhưng vận tốc máy
+// không nhảy cái rụp lúc Nam quay người (điểm ngắm đổi bên) hay lúc khoá / mở màn.
+const MAY15={x:null,v:0,ngo:0,vn:0};
+function nhin15(dt){
+  const M=MAY15,to=P.face*60;if(M.x!==camX){M.ngo=to;M.vn=M.v=0}
+  const x=M.ngo-to,a=M.vn+6*x,e=Math.exp(-6*dt);M.ngo=to+(x+a*dt)*e;M.vn=(M.vn-6*a*dt)*e;return M.ngo
+}
+function cam15(to,dt,w){
+  const M=MAY15,x=camX-to,a=M.v+w*x,e=Math.exp(-w*dt);
+  M.v=(M.v-w*a*dt)*e;return M.x=clamp(to+(x+a*dt)*e,0,WORLD_END-W)
+}
 function drawEntity(e) {
+ if(e!==P)return hinhNguoi15(e);
+ ve15=da15=0;hinhNguoi15(e);ve15=0;if(!da15)P.n15=null   // Nam vẽ bằng lối riêng: lần sau nối lại từ đầu
+}
+function hinhNguoi15(e) {
  now98=e.join98||null;
  if(e===P&&P.state==='block'&&!latch){
   const b=enemies.find(o=>o.bi);
-  if(raising103(b))return drawSprite('roof94','a',30+b.frame-9,P.x-camX,GROUND,P.face,1,0,1,null);
+  if(raising103(b))return dat15(P.x-camX,GROUND),drawSprite('roof94','a',30+b.frame-9,P.x-camX,GROUND,P.face,1,0,1,null);
   const pose=raise98();
-  if(pose>=0)return drawSprite('guard94','a',21+pose,P.x-camX,GROUND,P.face,1,0,1,null)
+  if(pose>=0)return dat15(P.x-camX,GROUND),drawSprite('guard94','a',21+pose,P.x-camX,GROUND,P.face,1,0,1,null)
  }
  if(e===P&&P.surge92){
   const q=P.surge92;
-  return drawSprite('surge92','a',Math.min(34,Math.floor(q.t*35+1e-7)),P.x-camX,q.y,q.face,1,0,1,null)
+  const g=1-smooth01(clamp(q.t*3.5,0,1));
+  return drawSprite('surge92','a',Math.min(34,Math.floor(q.t*35+1e-7)),P.x-camX+q.lx*g,q.y+ha15(q)+q.ly*g,q.face,1,0,1,null)
  }
  if(P.tug89&&P.tug89.phase!==4){if(e===P.tug89.e)return;if(e===P)return paintTug89(P.tug89)}
- if(e===P&&P.ward89&&P.ward89.fold==null&&P.wet&&P.sheet==='swim')return drawSprite('ward89','a',Math.floor(P.ward89.f),P.x-camX,GROUND-hz(P),P.face,1,0,1,null);
+ if(e===P&&P.ward89&&P.ward89.fold==null&&P.wet&&P.sheet==='swim')return (ve15=1,X15=P.x,Y15=GROUND-hz(P),drawSprite)('ward89','a',Math.floor(P.ward89.f),P.x-camX,GROUND-hz(P),P.face,1,0,1,null);
  if(P.grip85){if(e===P.grip85.e)return;if(e===P)return drawGrip85(P.grip85)}
  if(latch?.counter93){if(e===latch.b)return;if(e===P)return drawCounter93(latch)}
  if(latch?.jaw78){if(e===latch.b)return;if(e===P)return drawJaw78(latch)}
@@ -9335,11 +9836,11 @@ function drawEntity(e) {
   if (e === P && !e.tumble && P.inv > 0 && !(P.recoverUntil74>clock) && P.state !== 'dead' && Math.floor(P.inv * 14) % 2) alpha = P.sheet==='swim'&&(P.anim==='ankle88'||S.namwhit.anims[P.anim]||S.rear85.anims[P.anim]) ? .88 : .55;
   if(e===P&&e.tumble?.bite69){
    const t=e.tumble;
-   if(t.contact70!=null&&t.t===0)return airPose(t.contact70,x,y,e.face,s,0,alpha);
+   if(t.contact70!=null&&t.t===0)return dat15(x,y),airPose(t.contact70,x,y,e.face,s,0,alpha);
    y-=(t.bite69==='back'?34:23)*(1-slide62(t.t,0,.16))
   }
-  const pose69=special69(e);if(pose69)return paint69(e,pose69,x,y,alpha);
-  const special67=pose67(e);if(special67)return draw67(special67,x,y,alpha);
+  const pose69=special69(e);if(pose69){if(e===P){x+=e.face*neo69[e.tumble.bite69]*slide62(e.tumble.t,0,e.tumble.duration);dat15(x,y)}return paint69(e,pose69,x,y,alpha)}
+  const special67=pose67(e);if(special67){if(e===P)dat15(x,y);return draw67(special67,x,y,alpha)}
   if(e.bi&&e.join66&&!walking72(e)){
    const f=joinPose66(e),r=frame63('g_links',f);
    return drawSprite('bi66p0','g_links',f,x,y,-e.face,r[6],e.flash,alpha,null)
@@ -9351,10 +9852,11 @@ function drawEntity(e) {
   if(e.bi&&src63[e.anim])return paintBi63(e,x,y,alpha);
   if(e===P&&P.state==='wind63'&&P.wind63){
     const f=Math.min(29,Math.floor(P.wind63.t*33)),r=frame63('g_brace',f);
-    drawSprite(src63.g_brace,'g_brace',f,x,y,P.face,r[6],0,alpha,null);return
+    dat15(x,y);drawSprite(src63.g_brace,'g_brace',f,x,y,P.face,r[6],0,alpha,null);return
   }
   if(e===P&&latch)return pairDraw57(x,y,e.face,latch,e.flash);
-  if(e===P&&painKeys.includes(e.anim)){
+  if(e===P&&thuong15()){ve15=1;X15=P.x;Y15=GROUND+bobAt(P.x)-hz(P)}
+  if(e===P&&painKeys.includes(e.anim)&&(P.state==='hurt'||P.state==='idle')){
    drawSprite('hero',e.anim,e.frame,x,y,e.face,s,e.flash,Math.max(.89,alpha),null);return
   }
   if(e===P&&P.slip){drawSprite('namslip','a',Math.min(31,Math.floor(P.slip.f)),x,y,P.slip.dir,s,P.flash,alpha,null);return}
@@ -9362,7 +9864,7 @@ function drawEntity(e) {
   if (e.hauledDry) {const name=e.dsh||'wninja',anim=e.dsh?'a':'death',m=S[name],a=m.anims[anim],r=m.fr[a.frames[a.count-1]];
     drawSprite(name,anim,a.count-1,x,y+m.anchor[1]-r[5]-r[3]+6,e.face,1,0,alpha,null);return;}
   if(e.quang)qDrawSilk(e,x,y,alpha);
-  if(e.tumble){drawFall(e,x,y,alpha);return}
+  if(e.tumble){if(e===P)dat15(x,y);drawFall(e,x,y,alpha);return}
   if(e.chu&&src62[e.anim]){
     const sheet=src62[e.anim],m=S[sheet],r=m.fr[m.anims[e.anim].start+e.frame];
     drawSprite(sheet,e.anim,e.frame,x,y,e.face,r[6],e.flash,alpha,null);return
@@ -9372,7 +9874,7 @@ function drawEntity(e) {
   if(e===P&&P.state==='pierce'&&P.target52)return drawStrike52(P,x,y,alpha);
   if(e.counter?.kill&&P.state==='pierce'&&P.target52===e.counter)return;
   if(e.fallen52)return draw44('strike52','body',0,x,y,e.face,alpha);
-  if(e===P&&P.state==='pierce')return draw44('duel44','counter',P.pF,x,y,e.face,alpha);
+  if(e===P&&P.state==='pierce')return dat15(x,y),draw44('duel44','counter',P.pF,x,y,e.face,alpha);
   if(e.react55&&!e.shove&&e.state!=='dead')return drawTroop55(e,e.react55,x,y,alpha);
   if(e.link50&&IMG['black52']&&!e.shove&&!e.counter&&!e.wet&&!e.carried&&e.state!=='dead'&&e.state!=='hurt')return drawNinjaBridge(e,x,y,alpha);
   if(e.anim==='run'&&e.state==='idle'&&!e.wet&&!e.shove&&!e.counter&&e.sheet==='ninja'){
@@ -9395,24 +9897,23 @@ function drawEntity(e) {
   if (e === P && P.state === 'roll' && S.proll) { drawSprite('proll', 'roll', P.rollF || 0, x, y, e.face, s, e.flash, 1, null); return; }   // lăn thoát khỏi góc
   if(e.bi)return small57(e,x,y,alpha);
   if (e === P && P.state==='qthrow') { drawCrowToss(P,x,y,alpha); return; }
-  if(e===P && P.anim==='run' && P.runLead>0 && !P.gw && P.state==='idle'){
-    drawSprite('carry','t6',Math.max(1,Math.ceil(P.runLead*30-1e-6)),x,y,e.face,s,e.flash,alpha,null);
+  if(e===P && P.anim==='run' && P.runLead>0 && !(P.gw>=.5) && ['idle','cgo','qgo'].includes(P.state)){
+    const i=clamp(LEAD15.length-Math.ceil(P.runLead*LF15-1e-6),0,LEAD15.length-1),q=LEAD15[i];
+    if(ve15){ve15=0;lop15(q[0],q[1],'lead15',i,x,y,e.face,e.flash,alpha,null)}else hinh15(q[0],q[1],x,y,e.face,s,e.flash,alpha,null);
     return;
   }
   if(e===P&&P.sheet==='cqua'&&P.qc&&featherFrames[P.anim]){drawFeatherPose(P,x,y,alpha);return}
   if (e === P && P.qc && (P.state==='qjump' || (P.state==='qhold' && P.anim==='qidle'))) { drawCrowPose(P,x,y,alpha); return; }
   if (e === P && P.gw > 0 && !P.wet) {   // lách cỏ: hoà từ dáng thường sang dáng khom người đi rẽ cỏ
     const Gw = (a) => drawSprite('gwalk', 'gwalk', Math.floor(P.gwF || 0), x, y, e.face, s, e.flash, a, null);
-    if (P.gw >= 1) { Gw(alpha); return; }
-    { xfade((a) => drawSprite(e.sheet, e.anim, e.rev ? S[e.sheet].anims[e.anim].count - 1 - e.frame : e.frame, x, y, e.face, s, e.flash, a, heroTf(e)), Gw, P.gw, alpha); return; }   // hoà không nhìn xuyên
+    if (P.gw >= .5 || P.sheet === 'cqua') { Gw(alpha); return; }
   }
   if (e === P && (P.state === 'charge' || P.state === 'strike') && S.pcharge) {   // gồng / bổ mạnh: sheet pcharge; gồng đủ lực thì người run nhẹ
     const j = P.state === 'charge' && P.chFull ? Math.sin(clock * 70) * 1.5 : 0;
     drawSprite('pcharge', P.state, P.chF, x + j, y, e.face, s, e.flash, alpha, null); return;
   }
   if (e === P && P.state === 'attack' && P.atk && P.atk.gl) {   // chém khi lướt: hoà nhanh từ dáng lướt sang sheet gslash
-    const m = Math.min(1, P.gsT / 0.07);
-    xfade((a) => drawSprite('glide', 'glide', 6, x, y, e.face, s, e.flash, a, null), (a) => drawSprite('gslash', 'gslash', P.gsF, x, y, e.face, s, e.flash, a, null), m, alpha); return;
+    drawSprite('gslash', 'gslash', P.gsF, x, y, e.face, s, e.flash, alpha, null); return;
   }
   if(e===P && P.anim==='jump' && P.sheet==='hero' && P.state==='idle' && P.gO>0 && P.airOpen>0){
     const pose=P.airOpen<1?48+Math.round(P.airOpen*11):60+Math.floor(P.airCycle*16)%12;
@@ -9423,7 +9924,11 @@ function drawEntity(e) {
     drawSprite(R.sh, 'a', Math.floor(R.f), x, y, e.face, s, e.flash, alpha, null); return; }
   if (e.wn && e.dsh && e.state === 'dead' && S[e.dsh]) { drawSprite(e.dsh, 'a', e.df, x, y, e.face, s, e.flash, alpha, null); return; }   // ninja nước: dáng chết thêm
   if (e.wn && e.tr && S[e.tr.sh] && !e.onRaft) { drawSprite(e.tr.sh, 'a', Math.floor(e.tr.f), x, y, e.face, s, e.flash, alpha, null); return; }   // ninja nước: anim chuyển tiếp bơi đứng / bơi / xoay
-  const g = e.ghost, k = g ? g.t / (g.T || GHOST_T) : 0;
+  if(e===P&&ve15&&P.state==='rstop'){
+    const j=clamp(Math.floor(P.sf15),0,STOP15.length-1),q=j||P.anim==='t7'?STOP15[j]:['carry/t6',0];
+    ve15=0;lop15(q[0],q[1],'stop15',j,x,y,e.face,e.flash,alpha,null);return;
+  }
+  const g = e === P ? null : e.ghost, k = g ? g.t / (g.T || GHOST_T) : 0;   // Nam: lớp nối lop15 thay cho hình cũ mờ dần
   if (g && S[g.sheet].anims[g.anim]) drawSprite(g.sheet, g.anim, g.frame, g.at ? g.at[0] - camX : x, g.at ? g.at[1] : y - g.dz, g.face, s, 0, alpha * k, null);
   if (e === P && P.jt && P.anim === 'jump' && P.state === 'idle' && P.sheet === 'hero') { drawTurn98(P, x, y, s, alpha); return; }
   if (e === P && P.wf && S.namwf && P.sheet === 'swim') { plungePose(P,x,y,s,alpha); return; }   // rơi xuống nước rồi bơi
@@ -9478,8 +9983,8 @@ function drawParts(back,layers95=null) {   // back=true: chỉ đất đá văng
       const nm = q.k === 'fxs' ? 'fxstrike' : 'fxsmash', m = S[nm], f = q.k === 'fxs' ? Math.min(q.f || 0, 17) : Math.min(17, Math.floor(u * 18));
       const y = q.k === 'fxs' ? GROUND + bobAt(q.x) - q.h + 2 : q.y;
       ctx.save(); ctx.translate(x, y); ctx.scale((q.face || 1) * q.sc, q.sc); ctx.globalAlpha = q.a || 1;
-      if (q.k === 'fxs') ctx.globalCompositeOperation = 'lighter';
-      ctx.drawImage(IMG[nm].img, (f % m.cols) * m.cell, Math.floor(f / m.cols) * m.cellH, m.cell, m.cellH, -m.anchor[0], -m.anchor[1], m.cell, m.cellH); ctx.restore();
+      const lay = () => ctx.drawImage(IMG[nm].img, (f % m.cols) * m.cell, Math.floor(f / m.cols) * m.cellH, m.cell, m.cellH, -m.anchor[0], -m.anchor[1], m.cell, m.cellH);
+      if (q.k === 'fxs') glow14(lay); else lay(); ctx.restore();
     }
     else if (q.k === 'fx') {
       if (q.l < 0 || !IMG[q.nm]) continue;   // chưa tới lúc hiện (bọt: hiện ra sau khi sóng vỡ), hoặc mạng chậm nên ảnh chưa về tới
@@ -9630,21 +10135,15 @@ function overlay(title, lines, sub) {
   if (Math.floor(clock * 1.6) % 2 === 0) { ctx.font = `700 22px ${FONT_U}`; ctx.fillStyle = '#ffcf8a'; ctx.fillText(sub, W / 2, 470); }
 }
 function render(dt) {
-  const sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
+  const sx = Math.round((Math.random() - 0.5) * shake), sy = Math.round((Math.random() - 0.5) * shake);
   const label=P.wet?'Lặn':P.z>0&&RV&&dropAt(P.x)===null?'Lao ↓':'Cúi';
   if(diveButton&&diveButton.textContent!==label){diveButton.textContent=label;diveButton.setAttribute('aria-label',label)}
   ctx.save(); ctx.translate(sx, sy);
-  // 2 lớp vẽ tách sẵn: cảnh xa trôi chậm, mặt đường (kèm cỏ/đá/lan can mọc trên nó) trôi theo nhân vật
-  if (scene === 'hall') { renderHall(); ctx.restore(); renderTop(dt); return; }
-  const shift=panWater();
-  if(shift){
-    ctx.translate(0,-shift);
-    ctx.fillStyle='#285d58';ctx.fillRect(-8,H-1,W+16,shift+10);
-  }
-  drawBG4();
+  if (scene === 'hall') { hide14(); renderHall(); ctx.restore(); renderTop(dt); return; }
+  ctx.translate(0,-panWater());
+  drawBG4(sx,sy);
   drawLeaves(false);
   drawCrows(0);
-  mist();
   drawGrass(false);
   drawKhom(false);
   drawSocs();
@@ -9681,6 +10180,7 @@ function render(dt) {
   for (const s of shots) shuriken(s.x - camX, GROUND - s.h, s.rot, s.own);
   drawParts();
   drawFront();
+  drawTip14();
   carryHint();
   drawPetals(dt);
   ctx.restore();
@@ -9697,8 +10197,9 @@ function renderHall() {
   for (const e of enemies) if (e.state === 'dead') drawEntity(e);
   for(const e of enemies)if(e.shove)drawEntity(e);
   for(const e of enemies)if(e.state!=='dead'&&!e.shove&&e.react67?.key!=='panic')drawEntity(e);
+  if(latch||P.ride68)drawEntity(P);
   for(const e of enemies)if(e.react67?.key==='panic'&&e.state!=='dead'&&!e.shove)drawEntity(e);
-  drawEntity(P);
+  if(!latch&&!P.ride68)drawEntity(P);
   for (const a of arcs) drawArc(a);
   for (const s of shots) shuriken(s.x - camX, GROUND - s.h, s.rot, s.own);
   drawParts('water'); drawParts();drawWind63();drawBits66(hair66);
@@ -10255,7 +10756,7 @@ function measure58(){
 }
 function resetInk58(){
  floor68=null;dirty68=true;
- releaseInk54();stillAt=NaN;PORT=null;mistPlate=null;
+ releaseInk54();PORT=null;mistPlate=null;
  if(plate58)plate58.hp=null;
 }
 cv.addEventListener('contextrestored',resetInk58);
@@ -10347,7 +10848,7 @@ function review82(dt){
   const savedX=camX;
   camX=KRAFT().x-1040;
   ctx.save();ctx.beginPath();ctx.rect(0,96,W,503);ctx.clip();
-  ctx.translate(0,y-krWL());drawTiles(ctx,96+krWL()-y,H);drawWater(ctx,96+krWL()-y);
+  ctx.translate(0,y-krWL());whole14(ctx);
   ctx.restore();camX=savedX;
   previewWake95??=wake95(x,y,-1,950);
   drawWake95(previewWake95,f/30,x)
@@ -10432,7 +10933,7 @@ function frame99(ts) {
   if(view57&&scene==='hall'){review57(dt);return}
   if (lw) clock += dt;   // chờ tải: đứng cảnh
   else if (state === 'play') playStep60(dt);
-  else { clock += dt; if (state === 'title') { camX = (camX + dt * 40) % 4000; } if (state === 'over' || state === 'win') { update(dt * 0.4); } }
+  else { clock += dt; dung15 += dt; if (state === 'title') { camX = (camX + dt * 40) % 4000; } if (state === 'over' || state === 'win') { update(dt * 0.4); } }
   render(dt); if (lw) loadingNote();
   if(meter58){if(state==='play')measure58();else meter58.last=0}
   for (const k in pressed) pressed[k] = false;
@@ -10568,11 +11069,9 @@ function loadingNote() {
     ctx.fillStyle = '#20352f'; ctx.fillRect(0, H / 2 - 40, W, 80); ctx.fillStyle = '#efe6d2'; ctx.fillText(`Đang tải nhân vật ${n}/${first.length}…`, W / 2, H / 2); }));
   await Promise.all([   // ảnh nền, bè... tải song song (trước đây lần lượt từng cái)
     loadImg('assets/portrait.png').then((i) => { IMG.portrait = i; }, () => { IMG.portrait = null; }),
-    Promise.all(S.bg4.tiles.map(([f]) => loadImg('assets/' + f))).then((a) => { BG.tiles = a; }),
     S.leaves && loadImg('assets/' + S.leaves.img).then((i) => { IMG.leaves = i; }),
     S.raftbits && loadImg('assets/raftbits.webp').then((i) => { IMG.raftbits = i; }),   // mảnh bè vỡ trôi (build_debris.py)
     S.longqua && loadImg('assets/' + S.longqua.img).then((i) => { IMG.longqua = i; }),
-    S.bg4.water && Promise.all(S.bg4.water.map(([f]) => loadImg('assets/' + f))).then((a) => { BG.water = a; }),
     ...(S.river ? [...S.river.rafts.map((r) => r.nm), ...(S.river.front ? ['rivfront'] : []), ...(S.cnrope ? ['cnrope'] : [])].map((nm) => loadImg('assets/' + nm + '.webp').then((i) => { IMG[nm] = i; })) : []),
   ]);
   for (const nm of ['hero', 'ninja', 'cqua']) if (S[nm]) buildFoot(nm);
